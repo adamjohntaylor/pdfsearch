@@ -11,7 +11,7 @@ for %%P in ("%LocalAppData%\Programs\Python\Python313\python.exe" "%LocalAppData
 )
 if not defined PY for /f "delims=" %%P in ('where python 2^>nul') do if not defined PY if /i not "%%~dpP"=="%LocalAppData%\Microsoft\WindowsApps\" set "PY=%%~P"
 if not defined PY (
-    echo Python 3 was not found. Run PDFSearch-setup.bat first.
+    echo Python 3 was not found. Run PDFSearch-SETUP.bat first.
     pause
     exit /b 1
 )

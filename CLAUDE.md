@@ -20,8 +20,8 @@ it was extraction diagnostics (see Issues below).
 - Program: `D:\Users\adam\Utilities\pdfSearch` on **Hannah** (Adam's own PC).
   Not in OneDrive — the `.venv` and the index would otherwise be synced.
   Layout (since 7 Nov 2026): the root holds only the three hand-launched
-  batch files (`PDFSearch-run.bat`, `PDFSearch-setup.bat`,
-  `PDFSearch-push.bat`), `CLAUDE.md`, `config\` (holding `config.json` and `config.example.json`)
+  batch files (`PDFSearch-RUN.bat`, `PDFSearch-SETUP.bat`,
+  `PDFSearch-PUSH.bat`), `CLAUDE.md`, `config\` (holding `config.json` and `config.example.json`)
   and `index\` (the index files); code is in `app\` (with `templates\` and `static\`), helper
   scripts and `PDFSearch-requirements.txt` in `tools\`, the README, notes,
   licences and the file inventory in `docs\`. **`docs\FILES.md` is the
@@ -33,7 +33,7 @@ it was extraction diagnostics (see Issues below).
 - Repository: `https://github.com/adamjohntaylor/pdfsearch` (private; branch
   `main`). Pushes must be run from Windows, where Git Credential Manager
   holds the GitHub login; the Linux shell Claude uses on Hannah can commit
-  but not authenticate. Adam double-clicks `PDFSearch-push.bat` (runs
+  but not authenticate. Adam double-clicks `PDFSearch-PUSH.bat` (runs
   `tools\push.ps1`: commits anything uncommitted after asking for a message,
   then pushes). `.gitignore` excludes `.venv`,
   `index\`, logs, `config\config.json` (template: `config.example.json`
@@ -43,7 +43,7 @@ it was extraction diagnostics (see Issues below).
 - Index: `index\index.db` (`"db": "index/index.db"` in `config\config.json`;
   a relative path is resolved against the program root).
 - Python 3.13 installed per-user via winget at
-  `%LocalAppData%\Programs\Python\Python313`; `PDFSearch-run.bat`/`tools\index.bat` locate it
+  `%LocalAppData%\Programs\Python\Python313`; `PDFSearch-RUN.bat`/`tools\index.bat` locate it
   there directly, without relying on PATH.
 - Tesseract OCR is installed at `C:\Program Files\Tesseract-OCR` and named in
   `config\config.json`.
@@ -52,7 +52,7 @@ it was extraction diagnostics (see Issues below).
   localhost is the recommended address.
 - Planned further installations: the university laptop (own index of the
   same OneDrive collection) and Adam's son Josh's PC at Christmas, both via
-  `PDFSearch-setup.bat`.
+  `PDFSearch-SETUP.bat`.
 
 ## Architecture
 
@@ -102,7 +102,7 @@ not failures.
   the 7 Nov reorganisation the two Task Scheduler jobs must be re-registered
   once (`tools\install-auto-update-task.bat`) so they point at the moved
   `auto-index.bat`; the desktop shortcut must be recreated to target
-  `PDFSearch-run.bat` (the batch file was renamed on 7 Nov).
+  `PDFSearch-RUN.bat` (the batch file was renamed on 7 Nov).
 - Not yet installed on the university laptop or Josh's PC.
 
 ## Conventions for future work
@@ -113,7 +113,7 @@ not failures.
   syntax, document in `templates/help.html` with a "try" example and in the
   syntax popup if it belongs at a glance.
 - Template edits show on the next page load; `app.py`/`indexer.py` edits need
-  the server restarted (close the console window, run `PDFSearch-run.bat`). Do not
+  the server restarted (close the console window, run `PDFSearch-RUN.bat`). Do not
   restart while an index job is running unless the user agrees (interruption
   is safe: committed files are kept, the next update resumes).
 - Never run a rebuild of the real index without asking.

@@ -7,7 +7,7 @@ PDFSearch - installing on another computer
    The .venv folder and index.db need NOT be copied; setup removes and
    rebuilds them anyway.
 
-2. Double-click PDFSearch-setup.bat and answer its questions:
+2. Double-click PDFSearch-SETUP.bat and answer its questions:
      - which folder holds the PDFs (subfolders are included)
      - where to keep the index (not in OneDrive or Google Drive)
      - whether to install Tesseract OCR (for scanned PDFs; optional)
@@ -20,7 +20,7 @@ PDFSearch - installing on another computer
    let it run through the collection (a few files a second; search works
    meanwhile). Afterwards the index keeps itself current.
 
-Day to day: the desktop shortcut (or PDFSearch-run.bat) starts PDFSearch at
+Day to day: the desktop shortcut (or PDFSearch-RUN.bat) starts PDFSearch at
 http://localhost:5055/. The console window it opens is the server; leave it
 open while searching. "Help" in the page header explains the query language.
 

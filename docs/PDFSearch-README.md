@@ -11,25 +11,33 @@ index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine.
 
 ## Installation (Windows)
 
-1. Install Python 3.11 or later from python.org if it is not already
-   installed (tick "Add python.exe to PATH").
-2. Unzip this folder to `D:\Users\adam\Utilities\PDFSearch`.
-3. Open `config\config.json` and set `"roots"` to the folder(s) holding your PDFs.
-   Use forward slashes: `"D:/Users/adam/Documents/Papers"`. Several folders
-   may be listed; subfolders are always included.
-4. Double-click `PDFSearch-run.bat`. The first run creates a private Python
-   environment and installs two libraries (Flask and PyMuPDF), which takes a
-   minute. Your browser then opens at http://127.0.0.1:5055/.
-5. Click **Update index** at the foot of the page. Born-digital papers index at a few
-   files a second; progress is shown on the page. Later runs are incremental: only new or changed files are
-   read.
+Copy the program folder to the new PC (anywhere outside OneDrive or another
+synced folder, e.g. `D:\Users\<you>\Utilities\pdfSearch`) and double-click
+**`PDFSearch-SETUP.bat`**. It installs Python 3.13 if needed, builds the
+program's private Python environment, asks which folder holds your PDFs and
+where to keep the index, offers to install Tesseract OCR, writes
+`config\config.json`, puts a PDFSearch shortcut on the desktop, registers the
+automatic index updates and starts the server. `docs\INSTALL-ON-A-NEW-PC.txt`
+has the same steps in plain language.
 
-`tools\index.bat` does the same indexing from a command window. To keep the
-index current automatically, double-click `tools\install-auto-update-task.bat`
-once: it
-registers Task Scheduler jobs that run an incremental update five minutes
-after you log on and every two hours while the PC is awake (a run missed
-while it sleeps is simply skipped). Output goes to `auto-index.log`.
+Day to day, the desktop shortcut (or `PDFSearch-RUN.bat`) starts the server
+and opens http://localhost:5055/ in your browser. Click **Update index** at
+the foot of the page to build the index the first time; born-digital papers
+index at a few files a second, and later runs are incremental, reading only
+new or changed files.
+
+To set things up by hand instead: copy `config\config.example.json` to
+`config\config.json`, set `"roots"` to the folder(s) holding your PDFs (use
+forward slashes, e.g. `"D:/Users/adam/Documents/Papers"`; subfolders are
+always included) and run `PDFSearch-RUN.bat`, which creates the Python
+environment on first run.
+
+`tools\index.bat` does the indexing from a command window (`--rebuild`,
+`--ocr`). To keep the index current automatically, double-click
+`tools\install-auto-update-task.bat` once: it registers Task Scheduler jobs
+that run an incremental update five minutes after you log on and every two
+hours while the PC is awake (a run missed while it sleeps is simply skipped).
+Output goes to `auto-index.log` in the program folder.
 
 ## Query syntax
 
@@ -114,9 +122,9 @@ scanned collection; the results are kept, so it is only done once per file.
 ## Files
 
 ```
-PDFSearch-run.bat    start the server (the desktop shortcut points here)
-PDFSearch-setup.bat  one-click installation on a new PC
-PDFSearch-push.bat   commit and push the program to GitHub
+PDFSearch-RUN.bat    start the server (the desktop shortcut points here)
+PDFSearch-SETUP.bat  one-click installation on a new PC
+PDFSearch-PUSH.bat   commit and push the program to GitHub
 docs\FILES.md        full inventory: every file, what it does, where it lives
 config\config.json          folders to index, port, OCR settings (config\config.example.json is the template)
 index\index.db       the index (created on first run; delete to rebuild)
