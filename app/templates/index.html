@@ -52,7 +52,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
     <label title="Order of the documents in the results">sort by <select name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <span class="tools">
       <select id="recent" onchange="if(this.value){location.href=this.value}" title="Your last 10 searches (kept in this browser)" aria-label="Recent searches"><option value="">recent searches…</option></select>
-      <a class="clear" href="{{ url_for('home') }}" title="Clear the query, filters and results">clear search results</a>
+      <a class="clear" href="{{ url_for('home') }}" title="Clear the query, filters and results">Clear</a>
     </span>
   </div>
 </form>
@@ -121,7 +121,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
     <tr><td><code>pastoral w/5 power</code> then <code>mentor*</code></td><td>pages about mentoring in the works that also discuss pastoral power</td></tr>
     <tr><td><code>phenomenograph*</code> then <code>"variation theory"</code></td><td>the phrase, but only in the phenomenographic literature</td></tr>
   </table>
-  <p>Refinements chain; the trail above the summary shows the steps and <strong>× back out</strong> returns to the previous set. Editing the main query and searching again keeps the restriction; <strong>clear search results</strong> drops it. Export CSV respects it. Any <code>pre/N</code> in an earlier step is treated as <code>w/N</code> when choosing documents; the current query is always evaluated exactly.</p>
+  <p>Refinements chain; the trail above the summary shows the steps and <strong>× back out</strong> returns to the previous set. Editing the main query and searching again keeps the restriction; <strong>Clear</strong> drops it. Export CSV respects it. Any <code>pre/N</code> in an earlier step is treated as <code>w/N</code> when choosing documents; the current query is always evaluated exactly.</p>
 </div>
 </dialog>
 
