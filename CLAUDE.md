@@ -19,6 +19,12 @@ it was extraction diagnostics (see Issues below).
 
 - Program: `D:\Users\adam\Utilities\pdfSearch` on **Hannah** (Adam's own PC).
   Not in OneDrive — the `.venv` and the index would otherwise be synced.
+- Repository: `https://github.com/adamjohntaylor/pdfsearch` (private; branch
+  `main`). Pushes must be run from a Windows terminal (`git push`), where Git
+  Credential Manager holds the GitHub login; the Linux shell Claude uses on
+  Hannah can commit but not authenticate. `.gitignore` excludes `.venv`,
+  `index.db`, logs, `config.json` (template: `config.example.json`) and
+  `.claude/`.
 - Collection: `O:\Nota Bene\PDFs` (OneDrive; ~4,800 PDFs, flat folder, files
   named `firstauthorYEAR.pdf`, e.g. `Foucault2007.pdf`, suffixes like `2019a`).
 - Index: `index.db` beside the program (`"db": "index.db"` in config.json).
