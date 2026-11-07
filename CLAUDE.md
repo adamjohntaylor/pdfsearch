@@ -140,6 +140,9 @@ not failures.
 
 - Edit files in place on Hannah through the connected folder; Windows batch
   files must stay CRLF, shell scripts LF (`.gitattributes` enforces both).
+- Two machines share the repository, so after committing on one run
+  `PDFSearch-UPDATE.bat` on the other before editing there (it refuses to
+  pull over uncommitted edits). `PDFSearch-PUSH.bat` commits and pushes.
 - Anything that touches the operating system (opening files, paths, scheduled
   jobs) must keep working on macOS and Linux: branch on `sys.platform` via
   the helpers in `app.py`, never call `os.startfile` or `explorer` directly.

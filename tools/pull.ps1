@@ -1,14 +1,14 @@
 # pull.ps1 - fetch the latest PDFSearch commits from GitHub and apply them here.
-# Run via PDFSearch-PULL.bat in the program folder (it bypasses the execution policy for this script only).
+# Run via PDFSearch-UPDATE.bat in the program folder (it bypasses the execution policy for this script only).
 # Use this on the machine you did NOT commit from (e.g. on Hannah after committing on the uni laptop).
 # Authentication comes from Git Credential Manager, so no token is needed here.
 
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Join-Path $PSScriptRoot "..")
 
-$host.UI.RawUI.WindowTitle = "PDFSearch - pull from GitHub"
+$host.UI.RawUI.WindowTitle = "PDFSearch - update from GitHub"
 Write-Host ""
-Write-Host "PDFSearch - pull from GitHub" -ForegroundColor Cyan
+Write-Host "PDFSearch - update from GitHub" -ForegroundColor Cyan
 Write-Host ("Repository: " + (git remote get-url origin))
 Write-Host ("Branch:     " + (git rev-parse --abbrev-ref HEAD))
 Write-Host ""
@@ -19,7 +19,7 @@ if ($changes) {
     Write-Host "You have uncommitted local changes:" -ForegroundColor Yellow
     git status --short
     Write-Host ""
-    Write-Host "Commit and push them first (PDFSearch-PUSH.bat), or discard them, then pull again." -ForegroundColor Yellow
+    Write-Host "Commit and push them first (PDFSearch-PUSH.bat), or discard them, then run PDFSearch-UPDATE.bat again." -ForegroundColor Yellow
     Read-Host "Press Enter to close"
     exit 1
 }

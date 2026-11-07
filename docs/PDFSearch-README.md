@@ -139,6 +139,7 @@ app\static\pdfjs\    bundled PDF.js viewer
 tools\index.bat      command-line indexing (--rebuild, --ocr)
 tools\auto-index.bat / install-auto-update-task.bat   unattended update (2-hourly and at logon), no admin rights needed
 PDFSearch-CLONE.cmd  the one file to give a colleague: clones from GitHub and offers to run setup
+PDFSearch-UPDATE.bat / PDFSearch-PUSH.bat   fetch the latest version from GitHub / commit and push your changes
 docs\                installation note and third-party licence texts
 ```
 

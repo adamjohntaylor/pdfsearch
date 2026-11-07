@@ -38,8 +38,9 @@ university-managed laptop as well as on your own PC.
 Day to day: the desktop shortcut (or PDFSearch-RUN.bat) starts PDFSearch at
 http://localhost:5055/. The console window it opens is the server; leave it
 open while searching. "Help" in the page header explains the query language.
-To pick up a newer version of the program later, run PDFSearch-CLONE.cmd
-again: it does "git pull" when the folder already exists.
+To pick up a newer version of the program later, double-click
+PDFSearch-UPDATE.bat in the program folder (it fetches and applies the
+latest commits from GitHub, and refuses to run over uncommitted local edits).
 
 Needs: Windows 10/11, internet access during setup, about 150 MB for Python
 and packages plus roughly 10-20% of the collection's size for the index.

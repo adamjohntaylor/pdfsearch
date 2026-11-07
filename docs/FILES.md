@@ -27,6 +27,8 @@ pdfSearch\
   PDFSearch-RUN.bat            start the server          (desktop shortcut target)
   PDFSearch-SETUP.bat          one-click install on a new PC
   PDFSearch-PUSH.bat           commit + push to GitHub
+  PDFSearch-UPDATE.bat         fetch + apply the latest commits from GitHub
+  PDFSearch-CLONE.cmd          one-file bootstrap for a colleague (clone, then offer setup)
   CLAUDE.md                    guidance for Claude (project knowledge)
   config\                      config.json (local) and config.example.json
   index\                       index.db (+ -wal, -shm), the search index (local)
@@ -48,6 +50,7 @@ pdfSearch\
 | `PDFSearch-CLONE.cmd` | The one file to give a colleague. Opens a non-elevated PowerShell window, clones the repository into `%USERPROFILE%\Utilities\PDFSearch` (or `git pull`s an existing checkout), then offers to run `PDFSearch-SETUP.bat`. Needs Git for Windows; the private repository prompts for a GitHub sign-in on first use. |
 | `PDFSearch-SETUP.bat` | One-click installation on a new PC, needing no administrator rights: installs Python 3.13 per-user via winget if absent, discards any copied `.venv`/`index\` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config\config.json`, creates the desktop shortcut (wherever Windows says the desktop is, OneDrive-redirected or not), calls `tools\install-auto-update-task.bat /quiet` for the update jobs and starts the server. |
 | `PDFSearch-PUSH.bat` | Commits and pushes to GitHub. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
+| `PDFSearch-UPDATE.bat` | The other direction: fetches and applies the latest commits from GitHub on the machine that did *not* commit them. Runs `tools\pull.ps1`, same execution-policy arrangement. |
 | `CLAUDE.md` | Guidance for Claude: what the program is, conventions, state of play. A copy is the project knowledge of the "PDFSearch Server" Claude project. |
 | `config\config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`; the default is `"db": "index/index.db"`. |
 | `config\config.example.json` | Template showing every key, with placeholder paths. |
@@ -80,6 +83,7 @@ pdfSearch\
 | `auto-index.bat` | Unattended incremental update, run by Task Scheduler or the Startup-folder shortcut; appends to `auto-index.log` in the program folder. Exits silently if `.venv` is absent. |
 | `install-auto-update-task.bat` | Registers (or replaces) the jobs that run `auto-index.bat`: "PDFSearch update 2-hourly" (from 08:00, interactive; a plain `schtasks` job that standard users may create) and "PDFSearch update at logon" (5 minutes after logon), the latter tried three ways because a managed PC refuses `schtasks /SC ONLOGON` to a standard user: `schtasks`, then `Register-ScheduledTask -AtLogOn` scoped to the user, then a shortcut `PDFSearch update at logon.lnk` in the user's Startup folder (`cmd /c timeout 300 & auto-index.bat`, minimised). Prints which route it used; `/quiet` suppresses the pause (used by setup); exit code 0/1/2 = both / 2-hourly only / neither. Run once per machine, and again if the program folder moves. Removal commands are in its header. |
 | `PDFSearch-requirements.txt` | The packages pip installs into `.venv` (Flask, PyMuPDF, …). Referenced by the run, setup and index scripts as `tools\PDFSearch-requirements.txt`. |
+| `pull.ps1` | The PowerShell behind `PDFSearch-UPDATE.bat`: works in the program folder, refuses to run over uncommitted local edits (push or discard them first), fetches, reports the incoming commits, then `git pull --ff-only` (or `--rebase` if this copy also has unpushed commits), warns when `tools\PDFSearch-requirements.txt` changed so the `.venv` can be refreshed with `PDFSearch-SETUP.bat`, and waits for Enter. |
 | `push.ps1` | The PowerShell behind `PDFSearch-PUSH.bat`: works in the program folder, lists uncommitted changes and asks for a commit message (Enter accepts a timestamped default), commits, fetches, pushes anything GitHub lacks, and waits for Enter so the result can be read. |
 
 ## `docs\` — notes and licences

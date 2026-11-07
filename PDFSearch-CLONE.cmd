@@ -3,7 +3,8 @@
 :: Double-click: it opens a normal (non-elevated) PowerShell window, clones PDFSearch
 :: from GitHub into  C:\Users\<you>\Utilities\PDFSearch  and offers to run the setup.
 :: Works on a university-managed PC: nothing here needs administrator rights.
-:: If the folder already exists it is updated with "git pull" instead.
+:: If the folder already exists it is updated with "git pull" instead (day to day, use
+:: PDFSearch-UPDATE.bat in the program folder for that).
 :: Needs Git for Windows (https://git-scm.com/download/win or the Software Center).
 :: The repository is private: a GitHub sign-in window may appear on first use; sign in
 :: with the GitHub account that has been given access.
