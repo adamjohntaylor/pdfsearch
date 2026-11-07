@@ -14,7 +14,7 @@ index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine.
 1. Install Python 3.11 or later from python.org if it is not already
    installed (tick "Add python.exe to PATH").
 2. Unzip this folder to `D:\Users\adam\Utilities\PDFSearch`.
-3. Open `config.json` and set `"roots"` to the folder(s) holding your PDFs.
+3. Open `config\config.json` and set `"roots"` to the folder(s) holding your PDFs.
    Use forward slashes: `"D:/Users/adam/Documents/Papers"`. Several folders
    may be listed; subfolders are always included.
 4. Double-click `PDFSearch-run.bat`. The first run creates a private Python
@@ -85,7 +85,7 @@ with matches marked, which is useful for OCR'd scans.
 (Nitro, if that is your default). Windows does not pass a page number
 through this route; the in-browser viewer is the way to land on the page.
 If Nitro accepts a page argument on its command line, set `open_command`
-in `config.json`, for example
+in `config\config.json`, for example
 `["C:/Program Files/Nitro/Pro/14/NitroPDF.exe", "{path}"]`
 (`{page}` is also substituted if you find a switch that takes it).
 
@@ -106,7 +106,7 @@ the next update picks them up. The list exports to CSV.
 
 Pages with no text layer are skipped unless OCR is enabled. Install
 Tesseract (the UB Mannheim build for Windows is the usual choice), set
-`"tesseract"` in `config.json` to its folder if it is not on your PATH,
+`"tesseract"` in `config\config.json` to its folder if it is not on your PATH,
 then either set `"ocr": true` or click **Update with OCR**. OCR runs at
 about one to three seconds a page, so expect a long first pass over a
 scanned collection; the results are kept, so it is only done once per file.
@@ -118,7 +118,7 @@ PDFSearch-run.bat    start the server (the desktop shortcut points here)
 PDFSearch-setup.bat  one-click installation on a new PC
 PDFSearch-push.bat   commit and push the program to GitHub
 docs\FILES.md        full inventory: every file, what it does, where it lives
-config.json          folders to index, port, OCR settings (config.example.json is the template)
+config\config.json          folders to index, port, OCR settings (config\config.example.json is the template)
 index.db             the index (created on first run; delete to rebuild)
 app\app.py           Flask web application (search UI, viewer, export, reindex)
 app\indexer.py       builds and updates the SQLite/FTS5 index

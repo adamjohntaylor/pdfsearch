@@ -1,5 +1,5 @@
 @echo off
-rem PDFSearch - (re)index the folders listed in config.json from the command line.
+rem PDFSearch - (re)index the folders listed in config\config.json from the command line.
 rem   index.bat            incremental update
 rem   index.bat --rebuild  start from scratch
 rem   index.bat --ocr      OCR pages that have no text layer (needs Tesseract)

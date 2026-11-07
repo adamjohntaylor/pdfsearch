@@ -114,7 +114,8 @@ if not defined TESS (
 set "TESSJ="
 if defined TESS set "TESSJ=!TESS:\=/!"
 
-rem ---- write config.json -------------------------------------------------------
+rem ---- write config\config.json -------------------------------------------------------
+if not exist "config" mkdir config
 (
   echo {
   echo   "roots": ["!PDFDIRJ!"],
@@ -126,9 +127,9 @@ rem ---- write config.json -----------------------------------------------------
   echo   "port": 5055,
   echo   "extensions": [".pdf"]
   echo }
-) > config.json
+) > config\config.json
 echo.
-echo  config.json written: indexing !PDFDIR!  -  index at !DBJ!
+echo  config\config.json written: indexing !PDFDIR!  -  index at !DBJ!
 
 rem ---- 5. desktop shortcut -----------------------------------------------------
 powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0PDFSearch-run.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save()" >nul 2>&1

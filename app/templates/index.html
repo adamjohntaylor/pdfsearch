@@ -180,7 +180,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 
 {% if error %}<div class="error">{{ error }}</div>{% endif %}
 {% if not stats.docs and not indexing.running %}
-<div class="indexing">Nothing is indexed yet. Put the folders holding your PDFs in <code>config.json</code> under <code>"roots"</code> (use forward slashes, e.g. <code>"D:/Users/adam/Documents/Papers"</code>), then click <strong>Update index</strong> below.</div>
+<div class="indexing">Nothing is indexed yet. Put the folders holding your PDFs in <code>config\config.json</code> under <code>"roots"</code> (use forward slashes, e.g. <code>"D:/Users/adam/Documents/Papers"</code>), then click <strong>Update index</strong> below.</div>
 {% endif %}
 
 {% if result %}
@@ -240,7 +240,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 
 <div class="admin">
   <div class="paths">
-    <div><span>Index folders</span>{{ stats.roots|join('; ') }} <em>(edit config.json to change)</em></div>
+    <div><span>Index folders</span>{{ stats.roots|join('; ') }} <em>(edit config\config.json to change)</em></div>
     <div><span>Program location</span>{{ stats.program_dir }}</div>
     <div><span>Index</span>{{ stats.db_path }}</div>
     <div class="credits"><span>Built with</span>Python, Flask, PyMuPDF, SQLite FTS5, PDF.js and Tesseract · <a href="{{ url_for('help_page') }}#licences">acknowledgements &amp; licences</a></div>

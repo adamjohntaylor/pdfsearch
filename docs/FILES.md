@@ -27,8 +27,7 @@ pdfSearch\
   PDFSearch-setup.bat          one-click install on a new PC
   PDFSearch-push.bat           commit + push to GitHub
   CLAUDE.md                    guidance for Claude (project knowledge)
-  config.json                  this machine's settings          (local)
-  config.example.json          template for config.json
+  config\                      config.json (local) and config.example.json
   index.db (+ -wal, -shm)      the search index                 (local)
   auto-index.log               log of unattended updates        (local)
   .gitignore, .gitattributes   git housekeeping
@@ -44,22 +43,22 @@ pdfSearch\
 | File | What it does |
 |---|---|
 | `PDFSearch-run.bat` | Starts the server. Sets up the purple "PDF SEARCH SERVER" console (100×37, 3000-line scroll-back), finds Python 3 without relying on PATH, creates `.venv` and installs the requirements on first run, then runs `app\app.py`. The desktop shortcut `PDFSearch.lnk` points here. |
-| `PDFSearch-setup.bat` | One-click installation on a new PC: installs Python 3.13 via winget if absent, discards any copied `.venv`/`index.db` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config.json`, creates the desktop shortcut, registers the two Task Scheduler jobs (against `tools\auto-index.bat`) and starts the server. |
+| `PDFSearch-setup.bat` | One-click installation on a new PC: installs Python 3.13 via winget if absent, discards any copied `.venv`/`index.db` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config\config.json`, creates the desktop shortcut, registers the two Task Scheduler jobs (against `tools\auto-index.bat`) and starts the server. |
 | `PDFSearch-push.bat` | Commits and pushes to GitHub. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
 | `CLAUDE.md` | Guidance for Claude: what the program is, conventions, state of play. A copy is the project knowledge of the "PDFSearch Server" Claude project. |
-| `config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup; machine-specific, so not in the repository. |
-| `config.example.json` | Template showing every key, with placeholder paths. |
+| `config\config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`, so `"db": "index.db"` keeps the index beside the batch files. |
+| `config\config.example.json` | Template showing every key, with placeholder paths. |
 | `index.db`, `index.db-wal`, `index.db-shm` *(local)* | The SQLite/FTS5 index and its write-ahead-log files. Delete all three to rebuild from nothing (or use the Rebuild button). |
 | `auto-index.log` *(local)* | Appended to by every unattended update (`tools\auto-index.bat`). |
-| `.gitignore` | Keeps `.venv`, `__pycache__`, the index files, logs, `config.json` and `.claude\` out of the repository. |
+| `.gitignore` | Keeps `.venv`, `__pycache__`, the index files, logs, `config\config.json` and `.claude\` out of the repository. |
 | `.gitattributes` | Line-ending rules: `.bat`, `.ps1` and `.txt` are CRLF on checkout; `.py`, `.html`, `.md`, `.json` are LF. |
 
 ## `app\` — the program
 
 | File | What it does |
 |---|---|
-| `app.py` | The Flask web application. Routes: `/` search page; `/view/<doc>/<page>` opens the PDF.js viewer at a page with the terms highlighted; `/pdf/…` serves the file; `/page/<id>` shows the indexed text of a page with matches marked; `/export.csv`; `/issues` and `/issues.csv` (extraction problems); `/open/<doc>` and `/reveal/<doc>` (open in the PDF app / show in folder); `/reindex` (POST, runs the indexer in a background thread); `/status` (JSON progress, polled by the page); `/help`. Resolves `config.json` through `indexer.py`; template auto-reload is on. |
-| `indexer.py` | Builds and updates the index. Walks `roots`, extracts page text with PyMuPDF (Tesseract OCR as a fallback when `ocr` is on), stores `docs`, `pages`, two FTS5 tables (`fts_stem` with Porter stemming, `fts_exact`), fts5vocab tables for token positions, `issues` and `meta`. Incremental by file size and mtime; an OCR run revisits files flagged scanned/partial. The year is the four-digit year in the file name. Reads `config.json` from the program folder (the parent of `app\`) and resolves a relative `db` against it. Runnable directly (`--rebuild`, `--ocr`). |
+| `app.py` | The Flask web application. Routes: `/` search page; `/view/<doc>/<page>` opens the PDF.js viewer at a page with the terms highlighted; `/pdf/…` serves the file; `/page/<id>` shows the indexed text of a page with matches marked; `/export.csv`; `/issues` and `/issues.csv` (extraction problems); `/open/<doc>` and `/reveal/<doc>` (open in the PDF app / show in folder); `/reindex` (POST, runs the indexer in a background thread); `/status` (JSON progress, polled by the page); `/help`. Resolves `config\config.json` through `indexer.py`; template auto-reload is on. |
+| `indexer.py` | Builds and updates the index. Walks `roots`, extracts page text with PyMuPDF (Tesseract OCR as a fallback when `ocr` is on), stores `docs`, `pages`, two FTS5 tables (`fts_stem` with Porter stemming, `fts_exact`), fts5vocab tables for token positions, `issues` and `meta`. Incremental by file size and mtime; an OCR run revisits files flagged scanned/partial. The year is the four-digit year in the file name. Reads `config\config.json` from the program folder (the parent of `app\`) and resolves a relative `db` against it. Runnable directly (`--rebuild`, `--ocr`). |
 | `query.py` | Query-language parser → AST → FTS5 expression. Implicit/explicit AND, OR, binary NOT, phrases, prefix `*`, `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
 | `search.py` | Runs a parsed query: FTS lookup, exact evaluation of `pre/N` from token positions, grouping of page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
 | `templates\base.html` | Shared layout and styles: header ("By ajt", Issues and Help links), dialog behaviour, the resizable bottom viewer pane. |

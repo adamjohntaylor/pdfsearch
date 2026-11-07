@@ -1,7 +1,7 @@
 """
 PDF collection indexer for PDFSearch.
 
-Walks the folders listed in config.json, extracts the text of every page with
+Walks the folders listed in config\config.json, extracts the text of every page with
 PyMuPDF (falling back to Tesseract OCR for pages with no text layer when
 "ocr" is enabled), and stores page records in an SQLite database with two
 FTS5 full-text indexes: one stemmed (Porter) and one exact.
@@ -31,8 +31,8 @@ from pathlib import Path
 import pymupdf
 
 HERE = Path(__file__).resolve().parent          # app\
-ROOT = HERE.parent                                # program folder (config.json, index.db)
-CONFIG_PATH = ROOT / "config.json"
+ROOT = HERE.parent                                # program folder (index.db lives here)
+CONFIG_PATH = ROOT / "config" / "config.json"
 
 
 # --------------------------------------------------------------------------- #
@@ -380,7 +380,7 @@ def main() -> None:
     args = ap.parse_args()
     cfg = load_config()
     if not cfg["roots"]:
-        sys.exit("No folders listed under \"roots\" in config.json")
+        sys.exit("No folders listed under \"roots\" in config\\config.json")
     print(f"Indexing {len(cfg['roots'])} folder(s) into {cfg['db_path']}")
     stats = run_index(cfg, rebuild=args.rebuild, force_ocr=args.ocr)
     print(

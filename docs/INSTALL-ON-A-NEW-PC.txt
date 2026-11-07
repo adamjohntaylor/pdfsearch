@@ -12,7 +12,7 @@ PDFSearch - installing on another computer
      - where to keep the index (not in OneDrive or Google Drive)
      - whether to install Tesseract OCR (for scanned PDFs; optional)
    It installs Python if needed (via winget, no administrator rights),
-   builds the program's environment, writes config.json, puts a PDFSearch
+   builds the program's environment, writes config\config.json, puts a PDFSearch
    shortcut on the desktop, registers automatic index updates (5 minutes
    after logon and every 2 hours), and starts the program.
 

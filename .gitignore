@@ -10,8 +10,8 @@ index.db-wal
 index.db-shm
 *.log
 
-# Machine-specific configuration (see config.example.json)
-config.json
+# Machine-specific configuration (see config/config.example.json)
+config/config.json
 
 # Claude Code local settings
 .claude/

@@ -21,13 +21,13 @@ it was extraction diagnostics (see Issues below).
   Not in OneDrive — the `.venv` and the index would otherwise be synced.
   Layout (since 7 Nov 2026): the root holds only the three hand-launched
   batch files (`PDFSearch-run.bat`, `PDFSearch-setup.bat`,
-  `PDFSearch-push.bat`), `CLAUDE.md`, `config.json` (+ `config.example.json`)
+  `PDFSearch-push.bat`), `CLAUDE.md`, `config\` (holding `config.json` and `config.example.json`)
   and the index; code is in `app\` (with `templates\` and `static\`), helper
   scripts and `PDFSearch-requirements.txt` in `tools\`, the README, notes,
   licences and the file inventory in `docs\`. **`docs\FILES.md` is the
   authoritative list of every file, what it does and where it lives — read it
   before touching the layout, and update it whenever a file is added, moved
-  or renamed.** `indexer.py` resolves `config.json` and a relative `db`
+  or renamed.** `indexer.py` resolves `config\config.json` and a relative `db`
   against `ROOT` (the parent of `app\`); the `tools\*.bat` files `cd` to
   `%~dp0..`.
 - Repository: `https://github.com/adamjohntaylor/pdfsearch` (private; branch
@@ -36,16 +36,17 @@ it was extraction diagnostics (see Issues below).
   but not authenticate. Adam double-clicks `PDFSearch-push.bat` (runs
   `tools\push.ps1`: commits anything uncommitted after asking for a message,
   then pushes). `.gitignore` excludes `.venv`,
-  `index.db`, logs, `config.json` (template: `config.example.json`) and
-  `.claude/`.
+  `index.db`, logs, `config\config.json` (template: `config.example.json`
+  beside it) and `.claude/`.
 - Collection: `O:\Nota Bene\PDFs` (OneDrive; ~4,800 PDFs, flat folder, files
   named `firstauthorYEAR.pdf`, e.g. `Foucault2007.pdf`, suffixes like `2019a`).
-- Index: `index.db` beside the program (`"db": "index.db"` in config.json).
+- Index: `index.db` in the program root (`"db": "index.db"` in
+  `config\config.json`; a relative path is resolved against the root).
 - Python 3.13 installed per-user via winget at
   `%LocalAppData%\Programs\Python\Python313`; `PDFSearch-run.bat`/`tools\index.bat` locate it
   there directly, without relying on PATH.
 - Tesseract OCR is installed at `C:\Program Files\Tesseract-OCR` and named in
-  config.json.
+  `config\config.json`.
 - URL: `http://localhost:5055/`. A hosts-file alias `pdfsearch` also exists;
   it shows "Not secure" in Chrome (only localhost/127.0.0.1 are exempt), so
   localhost is the recommended address.
