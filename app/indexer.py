@@ -335,6 +335,35 @@ class IndexBusy(RuntimeError):
     pass
 
 
+def _pid_alive(pid: int) -> bool:
+    """Is a process with this pid still running?  Used to recognise a lock left behind when the
+    process that made it died (the server console closed mid-run, a crash, a reboot)."""
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.windll.kernel32
+        PROCESS_QUERY_LIMITED_INFORMATION, STILL_ACTIVE = 0x1000, 259
+        handle = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not handle:
+            return False                      # no such process (or no right to see it: treat as gone)
+        try:
+            code = wintypes.DWORD()
+            if not k32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == STILL_ACTIVE
+        finally:
+            k32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True                           # exists, owned by someone else
+
+
 def acquire_lock(db_path: str) -> str:
     """Create index\\index.lock atomically; raise IndexBusy if another run holds it.
 
@@ -353,8 +382,13 @@ def acquire_lock(db_path: str) -> str:
                     info = fh.read().strip()
             except OSError:
                 age, info = 0, ""
-            if age > LOCK_STALE_SECONDS and attempt == 0:
-                os.remove(lock)                       # stale: take it over
+            # The lock is abandoned if the process that wrote it is gone (e.g. the server window was
+            # closed during a run) or, failing a readable pid, if it is simply very old.
+            m = re.match(r"pid (\d+)", info)
+            abandoned = (not _pid_alive(int(m.group(1)))) if m else (age > LOCK_STALE_SECONDS)
+            if abandoned and attempt == 0:
+                print(f"Taking over an abandoned index lock ({info or 'details unknown'})", flush=True)
+                os.remove(lock)
                 continue
             raise IndexBusy(f"another index run is in progress ({info or 'details unknown'}); "
                             f"wait for it to finish, or delete {lock} if it has crashed")

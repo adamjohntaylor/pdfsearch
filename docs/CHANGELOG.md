@@ -6,6 +6,12 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.1.3 — 8 November 2026
+
+- An index lock left behind by a process that no longer exists (the server
+  window closed during a run, a crash, a reboot) is taken over at once
+  instead of blocking **Update index** for six hours.
+
 ## 1.1.2 — 8 November 2026
 
 - Version number introduced (`app\version.py`), shown in the UI, the console
