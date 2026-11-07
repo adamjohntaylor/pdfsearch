@@ -2,14 +2,15 @@
 
 Every file in the program folder, what it does, and where it lives. Kept
 alongside `CLAUDE.md`, which refers here rather than repeating the list.
-Last revised 7 November 2026, after the folder was reorganised.
+Last revised 7 November 2026, after the folder was reorganised and the
+installation was made managed-device friendly.
 
 ## Where the program lives
 
 | Machine | Program folder | Collection indexed | Index |
 |---|---|---|---|
 | Hannah (Adam's PC) | `D:\Users\adam\Utilities\pdfSearch` | `O:\Nota Bene\PDFs` (OneDrive) | `index\index.db` |
-| University laptop | *(planned; same layout via `PDFSearch-SETUP.bat`)* | the same OneDrive collection, own index | must not be in a synced folder |
+| University laptop (managed; standard user) | `C:\Users\attaylo\Utilities\PDFSearch` (installed 7 Nov 2026 via `PDFSearch-CLONE.cmd` + `PDFSearch-SETUP.bat`) | `V:\PDFs` | `index\index.db` |
 | Josh's Mac | *(planned, Christmas 2026; by hand, per `mac\README-MAC.md`)* | his own collection | likewise |
 
 The program folder is deliberately **not** inside OneDrive: the Python
@@ -44,7 +45,8 @@ pdfSearch\
 | File | What it does |
 |---|---|
 | `PDFSearch-RUN.bat` | Starts the server. Sets up the purple "PDF SEARCH SERVER" console (100×37, 3000-line scroll-back), finds Python 3 without relying on PATH, creates `.venv` and installs the requirements on first run, then runs `app\app.py`. The desktop shortcut `PDFSearch.lnk` points here. |
-| `PDFSearch-SETUP.bat` | One-click installation on a new PC: installs Python 3.13 via winget if absent, discards any copied `.venv`/`index\` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config\config.json`, creates the desktop shortcut, registers the two Task Scheduler jobs (against `tools\auto-index.bat`) and starts the server. |
+| `PDFSearch-CLONE.cmd` | The one file to give a colleague. Opens a non-elevated PowerShell window, clones the repository into `%USERPROFILE%\Utilities\PDFSearch` (or `git pull`s an existing checkout), then offers to run `PDFSearch-SETUP.bat`. Needs Git for Windows; the private repository prompts for a GitHub sign-in on first use. |
+| `PDFSearch-SETUP.bat` | One-click installation on a new PC, needing no administrator rights: installs Python 3.13 per-user via winget if absent, discards any copied `.venv`/`index\` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config\config.json`, creates the desktop shortcut (wherever Windows says the desktop is, OneDrive-redirected or not), calls `tools\install-auto-update-task.bat /quiet` for the update jobs and starts the server. |
 | `PDFSearch-PUSH.bat` | Commits and pushes to GitHub. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
 | `CLAUDE.md` | Guidance for Claude: what the program is, conventions, state of play. A copy is the project knowledge of the "PDFSearch Server" Claude project. |
 | `config\config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`; the default is `"db": "index/index.db"`. |
@@ -75,8 +77,8 @@ pdfSearch\
 | File | What it does |
 |---|---|
 | `index.bat` | Command-line indexing from the program folder: `index.bat` (incremental), `index.bat --rebuild`, `index.bat --ocr`. Creates `.venv` if missing. |
-| `auto-index.bat` | Unattended incremental update, run by Task Scheduler; appends to `auto-index.log` in the program folder. Exits silently if `.venv` is absent. |
-| `install-auto-update-task.bat` | Registers (or replaces) the two Task Scheduler jobs that run `auto-index.bat`: "PDFSearch update at logon" (5 minutes after logon) and "PDFSearch update 2-hourly" (from 08:00, interactive). Run once per machine, and again if the program folder moves. Removal commands are in its header. |
+| `auto-index.bat` | Unattended incremental update, run by Task Scheduler or the Startup-folder shortcut; appends to `auto-index.log` in the program folder. Exits silently if `.venv` is absent. |
+| `install-auto-update-task.bat` | Registers (or replaces) the jobs that run `auto-index.bat`: "PDFSearch update 2-hourly" (from 08:00, interactive; a plain `schtasks` job that standard users may create) and "PDFSearch update at logon" (5 minutes after logon), the latter tried three ways because a managed PC refuses `schtasks /SC ONLOGON` to a standard user: `schtasks`, then `Register-ScheduledTask -AtLogOn` scoped to the user, then a shortcut `PDFSearch update at logon.lnk` in the user's Startup folder (`cmd /c timeout 300 & auto-index.bat`, minimised). Prints which route it used; `/quiet` suppresses the pause (used by setup); exit code 0/1/2 = both / 2-hourly only / neither. Run once per machine, and again if the program folder moves. Removal commands are in its header. |
 | `PDFSearch-requirements.txt` | The packages pip installs into `.venv` (Flask, PyMuPDF, …). Referenced by the run, setup and index scripts as `tools\PDFSearch-requirements.txt`. |
 | `push.ps1` | The PowerShell behind `PDFSearch-PUSH.bat`: works in the program folder, lists uncommitted changes and asks for a commit message (Enter accepts a timestamped default), commits, fetches, pushes anything GitHub lacks, and waits for Enter so the result can be read. |
 
@@ -107,5 +109,6 @@ Python program needs no changes (`app.py` opens and reveals files through
 |---|---|---|
 | Desktop shortcut `PDFSearch.lnk` | `PDFSearch-RUN.bat` | Created by setup; recreate if the batch file is renamed or moved. |
 | Task Scheduler jobs "PDFSearch update at logon" and "PDFSearch update 2-hourly" | `tools\auto-index.bat` | Re-run `tools\install-auto-update-task.bat` after any move or rename. |
+| Startup-folder shortcut `PDFSearch update at logon.lnk` (managed PCs only) | `tools\auto-index.bat` | Stands in for the logon task where Task Scheduler refuses one; `%AppData%\Microsoft\Windows\Start Menu\Programs\Startup`. Same re-run rule. |
 | Hosts-file alias `pdfsearch` | `127.0.0.1` | Convenience only; shows "Not secure" in Chrome, so `http://localhost:5055/` is the recommended address. |
 | Claude project "PDFSearch Server" | `CLAUDE.md` (copy) | Keep the copy current when `CLAUDE.md` changes. |

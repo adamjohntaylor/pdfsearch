@@ -37,7 +37,9 @@ environment on first run.
 `tools\install-auto-update-task.bat` once: it registers Task Scheduler jobs
 that run an incremental update five minutes after you log on and every two
 hours while the PC is awake (a run missed while it sleeps is simply skipped).
-Output goes to `auto-index.log` in the program folder.
+No administrator rights are needed; on a managed PC that refuses logon tasks
+to standard users it falls back to a shortcut in your Startup folder and says
+so. Output goes to `auto-index.log` in the program folder.
 
 ## Query syntax
 
@@ -135,7 +137,8 @@ app\search.py        runs queries, evaluates ordered proximity, groups results
 app\templates\       HTML
 app\static\pdfjs\    bundled PDF.js viewer
 tools\index.bat      command-line indexing (--rebuild, --ocr)
-tools\auto-index.bat / install-auto-update-task.bat   unattended update (at logon and 2-hourly) for Task Scheduler
+tools\auto-index.bat / install-auto-update-task.bat   unattended update (2-hourly and at logon), no admin rights needed
+PDFSearch-CLONE.cmd  the one file to give a colleague: clones from GitHub and offers to run setup
 docs\                installation note and third-party licence texts
 ```
 

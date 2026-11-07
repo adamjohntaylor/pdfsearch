@@ -1,20 +1,35 @@
 PDFSearch - installing on another computer
 ==========================================
 
-1. Copy this whole folder to the new computer, e.g. to
-   C:\Users\<name>\PDFSearch  (anywhere is fine; avoid OneDrive folders,
-   because the index file is large and rewritten often).
-   The .venv folder and index.db need NOT be copied; setup removes and
-   rebuilds them anyway.
+Nothing in the installation needs administrator rights, so it works on a
+university-managed laptop as well as on your own PC.
+
+1. Get the program folder onto the new computer. Either:
+
+   a. Double-click PDFSearch-CLONE.cmd (the one file to pass to a colleague).
+      It opens a PowerShell window, clones the program from GitHub into
+      C:\Users\<name>\Utilities\PDFSearch and offers to run the setup.
+      Needs Git for Windows; the repository is private, so a GitHub sign-in
+      window may appear the first time.
+
+   b. Or copy this whole folder, e.g. to C:\Users\<name>\Utilities\PDFSearch
+      (anywhere is fine; avoid OneDrive folders, because the index file is
+      large and rewritten often). The .venv folder and index\ need NOT be
+      copied; setup removes and rebuilds them anyway.
 
 2. Double-click PDFSearch-SETUP.bat and answer its questions:
      - which folder holds the PDFs (subfolders are included)
      - where to keep the index (not in OneDrive or Google Drive)
      - whether to install Tesseract OCR (for scanned PDFs; optional)
-   It installs Python if needed (via winget, no administrator rights),
-   builds the program's environment, writes config\config.json, puts a PDFSearch
-   shortcut on the desktop, registers automatic index updates (5 minutes
-   after logon and every 2 hours), and starts the program.
+   It installs Python if needed (via winget, per-user), builds the program's
+   environment, writes config\config.json, puts a PDFSearch shortcut on the
+   desktop, registers automatic index updates (every 2 hours, and 5 minutes
+   after logon), and starts the program.
+
+   On a managed PC a standard user may create the 2-hourly task but Windows
+   refuses a logon-triggered task through schtasks. Setup then registers
+   the logon update another way (PowerShell, or a shortcut in your Startup
+   folder) and says which it used; there is nothing further to do.
 
 3. In the browser page that opens, click "Update index" at the bottom and
    let it run through the collection (a few files a second; search works
@@ -23,6 +38,8 @@ PDFSearch - installing on another computer
 Day to day: the desktop shortcut (or PDFSearch-RUN.bat) starts PDFSearch at
 http://localhost:5055/. The console window it opens is the server; leave it
 open while searching. "Help" in the page header explains the query language.
+To pick up a newer version of the program later, run PDFSearch-CLONE.cmd
+again: it does "git pull" when the folder already exists.
 
 Needs: Windows 10/11, internet access during setup, about 150 MB for Python
 and packages plus roughly 10-20% of the collection's size for the index.

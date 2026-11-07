@@ -51,9 +51,16 @@ it was extraction diagnostics (see Issues below).
 - URL: `http://localhost:5055/`. A hosts-file alias `pdfsearch` also exists;
   it shows "Not secure" in Chrome (only localhost/127.0.0.1 are exempt), so
   localhost is the recommended address.
-- Planned further installations: the university laptop (own index of the
-  same OneDrive collection) via `PDFSearch-SETUP.bat`, and Adam's son Josh's
-  **Mac** at Christmas (see Portability below).
+- University laptop (managed device, standard user): installed 7 Nov 2026 at
+  `C:\Users\attaylo\Utilities\PDFSearch` via `PDFSearch-CLONE.cmd` then
+  `PDFSearch-SETUP.bat`, indexing `V:\PDFs`; Python and Tesseract per-user
+  under `%LocalAppData%\Programs`. Planned: Adam's son Josh's **Mac** at
+  Christmas (see Portability below).
+- Managed-device rule: nothing in the installation may need administrator
+  rights. Standard users there can create a 2-hourly `schtasks` job but get
+  "Access is denied" for `/SC ONLOGON`, so `tools\install-auto-update-task.bat`
+  tries the logon job three ways (schtasks, `Register-ScheduledTask -AtLogOn`
+  scoped to the user, then a Startup-folder shortcut) and reports which worked.
 
 ## Portability (macOS / Linux)
 
@@ -121,8 +128,13 @@ not failures.
   once (`tools\install-auto-update-task.bat`) so they point at the moved
   `auto-index.bat`; the desktop shortcut must be recreated to target
   `PDFSearch-RUN.bat` (the batch file was renamed on 7 Nov).
-- Not yet installed on the university laptop or Josh's Mac. The macOS
-  port beyond the basics above is on hold.
+- 7 Nov 2026: installation made managed-device friendly (`PDFSearch-CLONE.cmd`
+  bootstrap; setup calls `install-auto-update-task.bat /quiet`; desktop
+  shortcut path taken from Windows, not assumed). On the laptop the first
+  setup run registered only the 2-hourly task; re-run
+  `tools\install-auto-update-task.bat` once to add the logon update.
+- Not yet installed on Josh's Mac. The macOS port beyond the basics above
+  is on hold.
 
 ## Conventions for future work
 

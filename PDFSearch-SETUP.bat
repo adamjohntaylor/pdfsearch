@@ -15,8 +15,11 @@ echo    2. build the program's private Python environment
 echo    3. ask which folder holds the PDFs to index
 echo    4. offer to install Tesseract OCR for scanned PDFs
 echo    5. put a PDFSearch shortcut on the desktop
-echo    6. register automatic index updates (at logon and every 2 hours)
+echo    6. register automatic index updates (every 2 hours, and at logon)
 echo    7. start PDFSearch
+echo.
+echo  No administrator rights are needed, so this also works on a university-managed
+echo  computer (Python and Tesseract install per-user; the index update jobs run as you).
 echo.
 
 rem ---- guard: do not wipe an existing installation without consent ----------
@@ -132,17 +135,20 @@ echo.
 echo  config\config.json written: indexing !PDFDIR!  -  index at !DBJ!
 
 rem ---- 5. desktop shortcut -----------------------------------------------------
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0PDFSearch-RUN.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save()" >nul 2>&1
-if exist "%USERPROFILE%\Desktop\PDFSearch.lnk" (echo  Desktop shortcut created.) else (echo  Could not create the desktop shortcut; start PDFSearch with PDFSearch-RUN.bat.)
+rem The desktop may be redirected (e.g. into OneDrive on a managed PC), so ask
+rem Windows where it is rather than assuming %USERPROFILE%\Desktop.
+set "LNK="
+for /f "usebackq delims=" %%L in (`powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0PDFSearch-RUN.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save(); $s.FullName" 2^>nul`) do set "LNK=%%L"
+if defined LNK if exist "!LNK!" (echo  Desktop shortcut created: !LNK!) else (echo  Could not create the desktop shortcut; start PDFSearch with PDFSearch-RUN.bat.)
 
 rem ---- 6. automatic updates ----------------------------------------------
 echo.
-echo  Registering automatic index updates (5 minutes after logon, and every 2 hours) ...
-schtasks /Create /F /TN "PDFSearch update at logon" /SC ONLOGON /DELAY 0005:00 /IT /TR "\"%~dp0tools\auto-index.bat\"" >nul && set "T1=ok"
-schtasks /Create /F /TN "PDFSearch update 2-hourly" /SC HOURLY /MO 2 /ST 08:00 /IT /TR "\"%~dp0tools\auto-index.bat\"" >nul && set "T2=ok"
-if defined T1 if defined T2 (echo  Scheduled tasks registered.) 
-if not defined T1 echo  Could not register the logon task; run tools\install-auto-update-task.bat later.
-if not defined T2 echo  Could not register the 2-hourly task; run tools\install-auto-update-task.bat later.
+echo  Registering automatic index updates (every 2 hours, and 5 minutes after logon) ...
+rem tools\install-auto-update-task.bat tries the logon job three ways (schtasks,
+rem PowerShell scoped to this user, then a Startup-folder shortcut), so a managed
+rem PC that refuses logon tasks still gets one. It prints its own result lines.
+call "%~dp0tools\install-auto-update-task.bat" /quiet
+if errorlevel 2 echo  (Run tools\install-auto-update-task.bat again later, or update the index by hand.)
 
 rem ---- 7. start ----------------------------------------------------------------
 echo.
