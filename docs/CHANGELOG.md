@@ -6,6 +6,11 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.3.4 — 8 November 2026
+
+- Search page: the empty-state heading above the example-query chips now
+  reads "Query examples" instead of "Try a query".
+
 ## 1.3.3 — 8 November 2026
 
 - Help page made fluid. It was capped at a fixed 110ch column (and prose at
