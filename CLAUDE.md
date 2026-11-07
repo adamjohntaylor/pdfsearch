@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026.
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.2.0).
 
 ## What it is
 
@@ -116,6 +116,20 @@ button drops under the query box. `issues.html` and `help.html` let their
 nowrap table cells wrap at the same breakpoint. Check any new layout at ~420,
 ~760, ~1280 and ~1900px before committing.
 
+1.2.0 (8 Nov 2026): the result row is `title (minmax(16ch, 40ch)) · year ·
+pages/hits · folder · actions`; the file name is never cut by Jinja, only by
+CSS ellipsis; "open in app"/"show in folder" (`.acts`) appear on hover, focus
+or open (always below 820px). Before the first query a `.start` section shows
+the collection size, six example-query chips and the recent searches (from
+`localStorage`, shared with the "recent searches…" dropdown). The FTS5
+expression is a "query as sent" `<details>` at the end of the summary line.
+All colours are tokens on `:root` in `base.html` with a
+`prefers-color-scheme: dark` set — **never write a hex colour in a template;
+add or reuse a token.** `:focus-visible` draws a 2px accent ring everywhere.
+`toggleAll()` lives in its own script block outside the indexing conditional
+(it was inside it until 1.2.0, so the links were dead unless a job ran).
+Counts use `'{:,}'.format(...)`.
+
 Issues page: files grouped by cause (scanned/no text layer, encrypted,
 corrupt, encoding/symbols, partial extraction, unknown), red = nothing
 indexed, amber = partly; open/folder buttons; CSV export. Rows are replaced
@@ -157,6 +171,10 @@ not failures.
 - 8 Nov 2026, **1.1.2**: version numbering introduced (`app\version.py`,
   `docs\CHANGELOG.md`), fluid layout, "Clear" button. The server must be
   restarted once for the version to appear (`app.py` changed).
+- 8 Nov 2026, **1.2.0** (on the laptop, templates only): expand/collapse-all
+  fix, year column, hover-revealed row actions, empty state, "query as sent",
+  px typography, focus rings, dark mode, Issues "when" column. Not yet
+  pushed; run `PDFSearch-PUSH.bat`, then `PDFSearch-UPDATE.bat` on Hannah.
 
 ## Conventions for future work
 

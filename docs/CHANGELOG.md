@@ -6,6 +6,32 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.2.0 — 8 November 2026
+
+- Fix: "expand all" / "collapse all" did nothing (and jumped to the top of
+  the page) unless an index job happened to be running, because the function
+  was defined inside the indexing block of the template. Closing the PDF
+  pane when its document is collapsed was lost the same way.
+- Results: the year from the file name is shown in its own column; file names
+  are no longer cut at 25 characters (the title column takes the width left
+  over and shortens with an ellipsis only when it must); "open in app" and
+  "show in folder" appear when a row is hovered, focused or open instead of
+  on every row (always shown on narrow/touch screens); the stray collapse
+  caret at the right of each row is gone.
+- Empty state: before the first search the page shows the collection size,
+  six example queries as clickable chips, and the recent searches.
+- The FTS5 expression moved out of the middle of the summary line into a
+  "query as sent" disclosure at its end. Counts in the header, the empty
+  state, the rebuild popup and the Issues page use thousands separators.
+- Typography and accessibility: result rows use px sizes consistent with the
+  rest of the page (14px/13px instead of 10pt/9pt); a visible 2px focus ring
+  for keyboard users on every control; the year inputs are plain numeric
+  text boxes (no spinners); the red/amber severity dots on the Issues page
+  carry text for screen readers and a tooltip, and that page gains a "when
+  recorded" column.
+- Dark mode: all colours are CSS tokens in `base.html`, with a
+  `prefers-color-scheme: dark` set, so the pages follow the system theme.
+
 ## 1.1.3 — 8 November 2026
 
 - An index lock left behind by a process that no longer exists (the server

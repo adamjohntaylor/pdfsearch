@@ -7,49 +7,65 @@
 <meta name="generator" content="PDFSearch {{ version }}">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.svg') }}">
 <style>
-  :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#1d4ed8; --mark:#fde68a; --bg:#fcfcfc; }
+  :root { --ink:#1f2328; --muted:#6b7280; --faint:#9ca3af; --line:#e5e7eb; --rule:#f1f3f5; --border:#d1d5db;
+          --accent:#1d4ed8; --on-accent:#fff; --mark:#fde68a; --bg:#fcfcfc; --surface:#fff; --surface-2:#f8fafc; --code-bg:#eef2ff;
+          --snip:#374151; --info-bg:#eff6ff; --info-line:#bfdbfe; --error-bg:#fef2f2; --error-line:#fecaca; --error-ink:#991b1b; }
+  /* Dark scheme: the same tokens, re-pointed. Everything below uses the tokens, so this block is all it takes. */
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e5e7eb; --muted:#9ca3af; --faint:#6b7280; --line:#2a2f38; --rule:#232830; --border:#3b4250;
+            --accent:#7aa2ff; --on-accent:#0b1220; --mark:#6b5a12; --bg:#15181d; --surface:#1c2027; --surface-2:#20252d; --code-bg:#262c3a;
+            --snip:#c9ced6; --info-bg:#1b2436; --info-line:#2d3f66; --error-bg:#3a1c1c; --error-line:#6b2a2a; --error-ink:#fca5a5; }
+  }
   * { box-sizing: border-box; }
+  :root { color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; } }
+  a { color:var(--accent); }
+  input, select, textarea, button { color:var(--ink); }
+  input[type=text], input[type=number], select, textarea { background:var(--surface); }
+  /* Keyboard focus is visible everywhere; the mouse does not get the ring. */
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   body { margin:0; font: 15px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
   /* Layout is fluid: one side gutter that grows with the window, and a content column that uses the
      whole width up to a cap, so the page fills a wide monitor and still fits a half-screen window. */
   :root { --gutter: clamp(16px, 3vw, 40px); --content-max: 1600px; }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:18px var(--gutter); display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  header { background:var(--surface); border-bottom:1px solid var(--line); padding:18px var(--gutter); display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
   header img.logo { width:36px; height:36px; align-self:center; margin-right:-10px; }
   header .brand { display:flex; flex-direction:column; line-height:1.15; }
   header h1 { font-size:17px; margin:0; letter-spacing:.3px; font-weight:600; }
-  header .by { font-style:italic; font-size:11.5px; color:#9ca3af; }
+  header .by { font-style:italic; font-size:11.5px; color:var(--faint); }
   header .stats { color:var(--muted); font-size:13px; }
   header .stats a { color:var(--muted); }
   main { max-width: var(--content-max); margin: 0 auto; padding: 24px var(--gutter) 80px; }
 
   form.search { margin-bottom: 24px; }
   .qrow { display:flex; gap:10px; align-items:center; }
-  .qrow input.q { flex:1 1 auto; min-width:200px; font-size:15px; padding:11px 12px; border:1px solid #d1d5db; border-radius:10px; font-family: ui-monospace, Consolas, monospace; background:#fff; }
-  .qrow input.q:focus { outline:1px solid #bfdbfe; border-color:var(--accent); }
-  .qrow button.info { width:36px; height:36px; border-radius:50%; border:1px solid #cbd5e1; background:#fff; color:var(--muted); font: italic 600 15px Georgia, serif; cursor:pointer; flex:none; }
+  .qrow input.q { flex:1 1 auto; min-width:200px; font-size:15px; padding:11px 12px; border:1px solid var(--border); border-radius:10px; font-family: ui-monospace, Consolas, monospace; background:var(--surface); }
+  .qrow input.q:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--info-line); }
+  .qrow button.info { width:36px; height:36px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--muted); font: italic 600 15px Georgia, serif; cursor:pointer; flex:none; }
   .qrow button.info:hover { color:var(--accent); border-color:var(--accent); }
-  .filters button.info.small, .summary button.info.small { width:22px; height:22px; border-radius:50%; border:1px solid #cbd5e1; background:#fff; color:var(--muted); font: italic 600 12px Georgia, serif; cursor:pointer; padding:0; line-height:1; }
+  .filters button.info.small, .summary button.info.small { width:22px; height:22px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--muted); font: italic 600 12px Georgia, serif; cursor:pointer; padding:0; line-height:1; }
   .filters button.info.small:hover, .summary button.info.small:hover { color:var(--accent); border-color:var(--accent); }
   dialog.syntax p.lead { color:var(--ink); margin:12px 0 10px; }
   dialog.syntax p.lead:first-of-type { margin-top:0; }
-  .qrow button.go { font-size:14px; padding:12px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; flex:none; }
+  .qrow button.go { font-size:14px; padding:12px 18px; border:0; border-radius:10px; background:var(--accent); color:var(--on-accent); cursor:pointer; flex:none; }
   .filters { display:flex; gap:16px 20px; flex-wrap:wrap; align-items:center; margin-top:24px; font-size:13px; color:var(--muted); }
   .filters label { display:flex; align-items:center; gap:8px; }
-  .filters input[type=text], .filters input[type=number], .filters select { padding:5px 8px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; background:#fff; color:var(--ink); }
-  .filters input.narrow { width:72px; }
-  .filters .dash { color:#9ca3af; }
+  .filters input[type=text], .filters input[type=number], .filters select { padding:5px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--surface); color:var(--ink); }
+  .filters input.narrow { width:6.5ch; text-align:center; font-variant-numeric:tabular-nums; }
+  .filters .dash { color:var(--faint); }
   /* The recent-searches dropdown shrinks to whatever width is left on the year/sort line rather
      than claiming a line of its own; its caption is the placeholder option inside it. */
   .filters .tools { flex:1 1 120px; min-width:0; display:flex; gap:12px; align-items:center; }
   .filters .tools select { flex:1 1 60px; min-width:0; max-width:260px; text-overflow:ellipsis; }
   .filters a.clear { flex:none; white-space:nowrap; }
-  .filters a.clear { font-size:12.5px; padding:6px 14px; border:0; background:var(--accent); border-radius:8px; color:#fff; text-decoration:none; }
+  .filters a.clear { font-size:12.5px; padding:6px 14px; border:0; background:var(--accent); border-radius:8px; color:var(--on-accent); text-decoration:none; }
   .filters a.clear:hover { filter:brightness(1.1); }
 
   dialog.syntax { border:1px solid var(--line); border-radius:14px; padding:0; max-width:640px; box-shadow:0 20px 50px rgba(0,0,0,.15); font-size:13.5px; color:var(--ink); }
   dialog.syntax .box { padding:22px 26px; }
   dialog.syntax form.confirm { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
-  dialog.syntax form.confirm button { font-size:13.5px; padding:7px 16px; border-radius:8px; cursor:pointer; border:1px solid #d1d5db; background:#fff; color:var(--ink); }
+  dialog.syntax form.confirm button { font-size:13.5px; padding:7px 16px; border-radius:8px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--ink); }
   dialog.syntax form.confirm button.danger { background:#b91c1c; border-color:#b91c1c; color:#fff; }
   dialog.syntax::backdrop { background:rgba(30,30,40,.25); }
   .syntax-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
@@ -57,57 +73,81 @@
   dialog.syntax table { border-collapse:collapse; }
   dialog.syntax td { padding:4px 16px 4px 0; vertical-align:top; }
   dialog.syntax p { color:var(--muted); margin:12px 0 0; }
-  code { font-family: ui-monospace, Consolas, monospace; color:var(--ink); background:#eef2ff; padding:0 5px; border-radius:4px; font-size:.95em; }
+  code { font-family: ui-monospace, Consolas, monospace; color:var(--ink); background:var(--code-bg); padding:0 5px; border-radius:4px; font-size:.95em; }
 
   .summary { margin:0 0 18px; color:var(--muted); font-size:14px; display:flex; gap:18px; align-items:baseline; flex-wrap:wrap; }
   .summary form.within { margin-left:auto; display:flex; gap:6px; align-items:center; font-size:13px; }
-  .summary form.within input[type=text] { width:160px; padding:4px 8px; border:1px solid #d1d5db; border-radius:8px; font-family: ui-monospace, Consolas, monospace; font-size:12.5px; }
-  .summary form.within button { font-size:12px; padding:4px 10px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  .summary form.within input[type=text] { width:160px; padding:4px 8px; border:1px solid var(--border); border-radius:8px; font-family: ui-monospace, Consolas, monospace; font-size:12.5px; }
+  .summary form.within button { font-size:12px; padding:4px 10px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); cursor:pointer; }
   .within-trail { font-size:13px; color:var(--muted); margin:0 0 8px; }
-  .within-trail .step code { background:#eef2ff; }
+  .within-trail .step code { background:var(--code-bg); }
   .within-trail a.drop { margin-left:10px; color:var(--muted); }
   .within-trail a.drop:hover { color:var(--accent); }
-  .summary .fts { font-family: ui-monospace, Consolas, monospace; font-size:12px; color:#9ca3af; overflow-wrap:anywhere; }
-  .error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px 16px; border-radius:10px; margin:0 0 24px; }
-  .indexing { background:#eff6ff; border:1px solid #bfdbfe; padding:10px 16px; border-radius:10px; font-size:13px; margin:0 0 24px; }
+  /* The FTS5 expression is diagnostic: a small disclosure at the end of the summary line, on its own line when open. */
+  .summary details.fts { font-size:12px; color:var(--faint); }
+  .summary details.fts summary { cursor:pointer; list-style:none; white-space:nowrap; }
+  .summary details.fts summary::-webkit-details-marker { display:none; }
+  .summary details.fts summary:hover { color:var(--accent); }
+  .summary details.fts[open] { flex-basis:100%; }
+  .summary details.fts code { display:block; margin-top:4px; font-size:12px; color:var(--faint); background:none; padding:0; overflow-wrap:anywhere; }
+  /* Empty state (no query yet): the collection in larger type, example queries as chips, recent searches. */
+  .start { margin:28px 0 0; max-width:72ch; }
+  .start h2 { font-size:12px; font-weight:600; color:var(--muted); margin:0 0 8px; letter-spacing:.4px; text-transform:uppercase; }
+  .start h2 + .chips + h2 { margin-top:26px; }
+  .start .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .start .chips a { display:inline-flex; gap:8px; align-items:baseline; font-size:13px; padding:5px 12px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--muted); text-decoration:none; }
+  .start .chips a code { background:none; padding:0; color:var(--ink); }
+  .start .chips a:hover { border-color:var(--accent); } .start .chips a:hover code { color:var(--accent); }
+  .start ul.recent { list-style:none; margin:0; padding:0; }
+  .start ul.recent li { margin:0 0 5px; }
+  .start ul.recent a { font-family: ui-monospace, Consolas, monospace; font-size:13px; color:var(--accent); text-decoration:none; }
+  .start ul.recent a:hover { text-decoration:underline; }
+  .start p.none { color:var(--faint); font-size:13px; margin:0; }
+  .error { background:var(--error-bg); border:1px solid var(--error-line); color:var(--error-ink); padding:12px 16px; border-radius:10px; margin:0 0 24px; }
+  .indexing { background:var(--info-bg); border:1px solid var(--info-line); padding:10px 16px; border-radius:10px; font-size:13px; margin:0 0 24px; }
 
-  .doc { padding:1px 0; margin:0; border-bottom:1px solid #f1f3f5; line-height:1.15; font-size:10pt; }
+  .doc { padding:2px 0; margin:0; border-bottom:1px solid var(--rule); line-height:1.2; font-size:14px; }
   .doc .hits { margin:2px 0 4px 0; }
-  details.hits-wrap summary.row { display:grid; grid-template-columns: minmax(16ch, 26ch) minmax(14ch, 22ch) minmax(0, auto) auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
-  .doc .title { font-size:10pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* The title column is 40ch wide when there is room (so the year and counts line up down the list) and
+     shrinks with an ellipsis only when the window is too narrow; the other columns size to their content. */
+  details.hits-wrap summary.row { display:grid; grid-template-columns: minmax(16ch, 40ch) auto auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
+  .doc .title { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .doc .title a { color:var(--ink); text-decoration:none; }
   .doc .title a:hover { color:var(--accent); }
-  .doc .pp, .doc .folder { font-size:9pt; color:var(--muted); white-space:nowrap; }
-  .doc .folder { max-width:30ch; margin-left:24px; overflow:hidden; text-overflow:ellipsis; }
+  .doc .year { font-size:13px; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; min-width:4ch; }
+  .doc .year:empty::before { content:"—"; color:var(--faint); }
+  .doc .pp, .doc .folder { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .doc .folder { max-width:30ch; overflow:hidden; text-overflow:ellipsis; }
   .doc .folder:empty { display:none; }
-  .doc summary button:first-of-type { margin-left:24px; }
-  .doc summary button { font-size:9pt; padding:0 10px; line-height:1.5; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); white-space:nowrap; }
+  /* "open in app" / "show in folder" sit at the end of the row and appear when the row is hovered, focused
+     or open, so a list of papers reads as a list of papers; they stay in the tab order throughout. */
+  .doc summary .acts { display:flex; gap:8px; opacity:0; transition:opacity .12s; }
+  details.hits-wrap summary.row:hover .acts, details.hits-wrap summary.row:focus-within .acts, details.hits-wrap[open] summary.row .acts { opacity:1; }
+  .doc summary button { font-size:12.5px; padding:0 10px; line-height:1.6; border:1px solid var(--border); background:var(--surface); border-radius:8px; cursor:pointer; color:var(--ink); white-space:nowrap; }
   details.hits-wrap summary.row::-webkit-details-marker { display:none; }
   .doc .caret::before { content:"▼"; font-size:8px; color:var(--accent); margin-left:2px; vertical-align:middle; }
   details.hits-wrap[open] .caret::before { content:"▲"; }
-  .doc .caret.end { visibility:hidden; margin-left:8px; }
-  details.hits-wrap[open] .caret.end { visibility:visible; }
   details.hits-wrap summary.row:hover .caret::before { color:var(--ink); }
   .hits { list-style:none; margin:4px 0 0; padding:0; }
-  .hit { display:grid; grid-template-columns: 60px 1fr auto; gap:14px; padding:1px 0; border-top:1px solid #f1f3f5; align-items:start; line-height:1.25; }
+  .hit { display:grid; grid-template-columns: 60px 1fr auto; gap:14px; padding:2px 0; border-top:1px solid var(--rule); align-items:start; line-height:1.3; }
   .hit .pg a { font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
-  .hit .snip { color:#374151; }
+  .hit .snip { color:var(--snip); }
   .hit .snip a { color:inherit; text-decoration:none; }
-  .hit .snip a:hover { text-decoration:underline; text-decoration-color:#cbd5e1; }
-  .hit .txt a { font-size:9pt; color:var(--muted); white-space:nowrap; }
+  .hit .snip a:hover { text-decoration:underline; text-decoration-color:var(--border); }
+  .hit .txt a { font-size:13px; color:var(--muted); white-space:nowrap; }
   mark { background:var(--mark); padding:0 1px; border-radius:2px; }
 
   .admin { margin-top:72px; border-top:1px solid var(--line); padding-top:28px; font-size:13px; color:var(--muted); }
-  .admin .paths div.credits { color:#9ca3af; }
-  .admin .credits a { color:#9ca3af; }
+  .admin .paths div.credits { color:var(--faint); }
+  .admin .credits a { color:var(--faint); }
   .admin .credits a:hover { color:var(--accent); }
   .admin .paths div { margin:0 0 8px; }
-  .admin .paths span { display:inline-block; width:130px; color:#9ca3af; }
-  .admin .paths em { color:#9ca3af; font-style:normal; }
+  .admin .paths span { display:inline-block; width:130px; color:var(--faint); }
+  .admin .paths em { color:var(--faint); font-style:normal; }
   .admin .actions { margin-top:22px; display:flex; gap:10px; }
   .admin form { display:inline; }
-  .admin button.locked { color:#9ca3af; border-style:dashed; cursor:help; }
-  .admin button { font-size:12.5px; padding:5px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); }
+  .admin button.locked { color:var(--faint); border-style:dashed; cursor:help; }
+  .admin button { font-size:12.5px; padding:5px 14px; border:1px solid var(--border); background:var(--surface); border-radius:8px; cursor:pointer; color:var(--ink); }
   /* Indexing status: a strip pinned to the bottom of the window, beneath the PDF pane if that is open. */
   .status-bar { position:fixed; left:0; right:0; bottom:0; margin:0; border-radius:0; border-width:1px 0 0; padding:7px var(--gutter); z-index:60; }
   body.has-status { padding-bottom:40px; }
@@ -116,9 +156,9 @@
   body.has-status #pane { bottom:34px; }
   /* Split view: the clicked PDF opens in a pane across the bottom half of the window. */
   body.split { padding-bottom:50vh; }
-  #pane { position:fixed; left:0; right:0; bottom:0; height:50vh; background:#fff; border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.08); display:none; flex-direction:column; z-index:50; }
+  #pane { position:fixed; left:0; right:0; bottom:0; height:50vh; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.08); display:none; flex-direction:column; z-index:50; }
   body.split #pane { display:flex; }
-  #pane .bar { height:26px; flex:none; display:flex; align-items:center; gap:12px; padding:0 12px; font-size:12px; color:var(--muted); background:#f8fafc; border-bottom:1px solid var(--line); cursor:ns-resize; user-select:none; }
+  #pane .bar { height:26px; flex:none; display:flex; align-items:center; gap:12px; padding:0 12px; font-size:12px; color:var(--muted); background:var(--surface-2); border-bottom:1px solid var(--line); cursor:ns-resize; user-select:none; }
   #pane .bar .name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
   #pane .bar .links { flex:none; display:flex; gap:18px; align-items:center; }
   #pane .bar a, #pane .bar button { font-size:12px; color:var(--muted); background:none; border:0; cursor:pointer; padding:0; text-decoration:none; }
@@ -128,7 +168,7 @@
   html.embedded header { display:none; }
   html.embedded main { padding:12px 20px 20px; max-width:none; }
   html.embedded pre.pagetext { padding:14px 18px; font-size:13.5px; }
-  pre.pagetext { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 26px; font: 14.5px/1.65 Georgia, "Times New Roman", serif; }
+  pre.pagetext { white-space:pre-wrap; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:22px 26px; font: 14.5px/1.65 Georgia, "Times New Roman", serif; }
 
   /* Narrow windows (a half-screen window, a tablet, a phone): the result rows give up their fixed
      columns and wrap, the "search within" box takes a line of its own, and the footer paths stack. */
@@ -144,8 +184,8 @@
     .summary form.within input[type=text] { flex:1 1 auto; width:auto; min-width:0; }
     details.hits-wrap summary.row { display:flex; flex-wrap:wrap; gap:2px 12px; }
     .doc .title { flex:1 1 100%; }
-    .doc .folder { margin-left:0; max-width:100%; }
-    .doc summary button:first-of-type { margin-left:0; }
+    .doc .folder { max-width:100%; }
+    .doc summary .acts { opacity:1; }   /* no hover on a touch screen */
     .hit { grid-template-columns: 44px 1fr; gap:4px 10px; }
     .hit .txt { grid-column:2; }
     .admin { margin-top:48px; }

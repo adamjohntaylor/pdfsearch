@@ -1,15 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{% if q %}{{ q }} – {% endif %}PDFSearch{% endblock %}
 {% block header %}
-  <span class="stats">{{ stats.docs }} documents · {{ stats.pages }} pages indexed · last indexed {{ stats.last_indexed }}</span>
+  <span class="stats">{{ '{:,}'.format(stats.docs) }} documents · {{ '{:,}'.format(stats.pages) }} pages indexed · last indexed {{ stats.last_indexed }}</span>
 {% endblock %}
 {% block body %}
 
 {% if indexing.running %}
 <div class="indexing status-bar" id="idx">Indexing… <span id="idx-prog">{{ indexing.done }}/{{ indexing.total }}</span> <span id="idx-cur">{{ indexing.current }}</span></div>
 <script>
-function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach(d=>d.open=open); if(!open) closePane(); return false; }
-  document.addEventListener('toggle', function(e){ if (e.target.matches('details.hits-wrap') && !e.target.open) closePane(); }, true);
   function showBusy(){
     fetch('/status').then(r=>r.json()).then(s=>{
       document.getElementById('busy-kind').textContent = s.kind || 'Indexing';
@@ -29,8 +27,14 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 {% elif indexing.error %}
 <div class="error status-bar">Indexing failed: {{ indexing.error }}</div>
 {% endif %}
+<script>
+  // Expand/collapse all result documents, and close the PDF pane when its document is collapsed.
+  // (Defined here, outside the indexing block above, so the links work whether or not a job is running.)
+  function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach(d=>d.open=open); if(!open) closePane(); return false; }
+  document.addEventListener('toggle', function(e){ if (e.target.matches('details.hits-wrap') && !e.target.open) closePane(); }, true);
+</script>
 {% if stats.rebuild_incomplete and not indexing.running %}
-<div class="indexing">A rebuild started at {{ stats.rebuild_incomplete }} did not finish, so the index covers only the files re-read so far ({{ stats.docs }} documents). Click <strong>Update index</strong> below to carry on from where it stopped.</div>
+<div class="indexing">A rebuild started at {{ stats.rebuild_incomplete }} did not finish, so the index covers only the files re-read so far ({{ '{:,}'.format(stats.docs) }} documents). Click <strong>Update index</strong> below to carry on from where it stopped.</div>
 {% endif %}
 
 <form class="search" method="get" action="{{ url_for('home') }}">
@@ -47,7 +51,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
       <button type="button" class="info small" onclick="document.getElementById('folderinfo').showModal()" title="About the folder filter" aria-label="About the folder filter">i</button></label>
     <label title="Only PDFs whose file name contains this text, e.g. Foucault or Foucault2007 (case does not matter)">filename contains <input type="text" name="filename" value="{{ f.filename or '' }}" size="14">
       <button type="button" class="info small" onclick="document.getElementById('filenameinfo').showModal()" title="About the filename filter" aria-label="About the filename filter">i</button></label>
-    <label title="Publication year from the four digits in the file name; either end may be left empty">year <input class="narrow" type="number" name="year_from" value="{{ f.year_from or '' }}" placeholder="from"> <span class="dash">–</span> <input class="narrow" type="number" name="year_to" value="{{ f.year_to or '' }}" placeholder="to">
+    <label title="Publication year from the four digits in the file name; either end may be left empty">year <input class="narrow" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" name="year_from" value="{{ f.year_from or '' }}" placeholder="from" aria-label="Year from"> <span class="dash">–</span> <input class="narrow" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" name="year_to" value="{{ f.year_to or '' }}" placeholder="to" aria-label="Year to">
       <button type="button" class="info small" onclick="document.getElementById('yearinfo').showModal()" title="About the year filter" aria-label="About the year filter">i</button></label>
     <label title="Order of the documents in the results">sort by <select name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <span class="tools">
@@ -67,6 +71,11 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
       try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){}
     }
     list.forEach(function(r){ var o=document.createElement('option'); o.value=r.url; o.textContent=r.q; sel.appendChild(o); });
+    var ul=document.getElementById('recent-list');
+    if(ul){
+      list.forEach(function(r){ var li=document.createElement('li'), a=document.createElement('a'); a.href=r.url; a.textContent=r.q; li.appendChild(a); ul.appendChild(li); });
+      if(list.length) document.getElementById('recent-none').hidden=true;
+    }
   })();
 </script>
 
@@ -144,7 +153,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
   <div class="syntax-head"><strong>Rebuild the index from scratch?</strong><button type="button" class="close" onclick="document.getElementById('rebuild').close()" aria-label="Close">×</button></div>
   <p class="lead">This deletes the whole index and re-reads every PDF in the collection. It is the right step after a change to how files are indexed (for example the rule for deriving the year) or if the index seems inconsistent; it is not needed for new or changed files, which <strong>Update index</strong> handles in seconds.</p>
   <table>
-    <tr><td>Time</td><td>as long as the very first indexing run: {{ stats.docs }} documents, {{ stats.pages }} pages at present</td></tr>
+    <tr><td>Time</td><td>as long as the very first indexing run: {{ '{:,}'.format(stats.docs) }} documents, {{ '{:,}'.format(stats.pages) }} pages at present</td></tr>
     <tr><td>Searching meanwhile</td><td>works, but covers only the files re-indexed so far</td></tr>
     <tr><td>Issues list</td><td>cleared and regenerated as files are re-examined</td></tr>
     <tr><td>OCR text</td><td>discarded; run <strong>Update with OCR</strong> again afterwards for scanned files</td></tr>
@@ -188,6 +197,23 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 <div class="indexing">Nothing is indexed yet. Put the folders holding your PDFs in <code>config\config.json</code> under <code>"roots"</code> (use forward slashes, e.g. <code>"D:/Users/adam/Documents/Papers"</code>), then click <strong>Update index</strong> below.</div>
 {% endif %}
 
+{% if not q and stats.docs and not error %}
+<section class="start" aria-label="Getting started">
+  <h2>Try a query</h2>
+  <div class="chips">
+    <a href="{{ url_for('home', q='pastoral w/5 power') }}"><code>pastoral w/5 power</code> within 5 words, either order</a>
+    <a href="{{ url_for('home', q='pastoral pre/5 power') }}"><code>pastoral pre/5 power</code> in that order</a>
+    <a href="{{ url_for('home', q='"pastoral power"') }}"><code>"pastoral power"</code> exact phrase</a>
+    <a href="{{ url_for('home', q='(mentor OR coach) w/10 "pre-service teacher"') }}"><code>(mentor OR coach) w/10 "pre-service teacher"</code> groups as operands</a>
+    <a href="{{ url_for('home', q='leader*') }}"><code>leader*</code> prefix wildcard</a>
+    <a href="{{ url_for('home', q='mentoring NOT coaching') }}"><code>mentoring NOT coaching</code> exclude a term</a>
+  </div>
+  <h2>Recent searches</h2>
+  <ul class="recent" id="recent-list"></ul>
+  <p class="none" id="recent-none">None yet in this browser.</p>
+</section>
+{% endif %}
+
 {% if result %}
 {% if f.within %}
 <div class="within-trail">within results for
@@ -209,8 +235,8 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
       return false;
     }
   </script>{% endif %}
-  <span class="fts" title="FTS5 expression">{{ result.fts }}</span>
   {% if result.page_hits %}<span class="toggle-all"><a href="#" onclick="return toggleAll(true)">expand all</a> · <a href="#" onclick="return toggleAll(false)">collapse all</a></span>{% endif %}
+  <details class="fts"><summary title="The FTS5 expression the query was translated into">query as sent</summary><code>{{ result.fts }}</code></details>
   {% if result.docs|length > 1 %}
   <form class="within" method="get" action="{{ url_for('home') }}" title="Run a new query over only these {{ result.docs|length }} documents">
     {% for w in f.within %}<input type="hidden" name="within" value="{{ w }}">{% endfor %}
@@ -232,12 +258,14 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 <article class="doc">
   <details class="hits-wrap">
   <summary class="row">
-    {% set p0 = d.pages[0] %}<span class="title" title="{{ d.filename }}"><a href="{{ url_for('page_text', page_id=p0.page_id, q=q, stem=(1 if f.stem else 0)) }}" target="pane" data-pdf="{{ url_for('view_pdf', doc_id=d.doc_id, page=p0.page_no, hl=hl) }}">{{ d.filename|truncate(25, True, '…') }}</a></span>
+    {% set p0 = d.pages[0] %}<span class="title" title="{{ d.filename }}"><a href="{{ url_for('page_text', page_id=p0.page_id, q=q, stem=(1 if f.stem else 0)) }}" target="pane" data-pdf="{{ url_for('view_pdf', doc_id=d.doc_id, page=p0.page_no, hl=hl) }}">{{ d.filename }}</a></span>
+    <span class="year" title="{{ 'Year from the file name' if d.year else 'No year in the file name' }}">{{ d.year or '' }}</span>
     <span class="pp">{{ d.npages }} pp · {{ d.pages|length }} hit page{{ '' if d.pages|length == 1 else 's' }} <span class="caret" title="Show the hit pages"></span></span>
     {% set sub = d.folder|relfolder %}<span class="folder" title="{{ d.folder }}">{{ sub }}</span>
-    <button onclick="return fire('{{ url_for('open_pdf', doc_id=d.doc_id, page=d.pages[0].page_no) }}')" title="Open in your default PDF application">open in app</button>
-    <button onclick="return fire('{{ url_for('reveal', doc_id=d.doc_id) }}')" title="Show in Explorer">show in folder</button>
-    <span class="caret end" title="Collapse"></span>
+    <span class="acts">
+      <button onclick="return fire('{{ url_for('open_pdf', doc_id=d.doc_id, page=d.pages[0].page_no) }}')" title="Open in your default PDF application">open in app</button>
+      <button onclick="return fire('{{ url_for('reveal', doc_id=d.doc_id) }}')" title="Show in Explorer">show in folder</button>
+    </span>
   </summary>
   <ul class="hits">
   {% for p in d.pages %}
