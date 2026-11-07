@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.3.0).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.3.2).
 
 ## What it is
 
@@ -198,8 +198,14 @@ not failures.
   Issues classification, `no_text` type, `tools\diagnose-issues.py`, tests
   (see `docs\CHANGELOG.md`). Not yet pushed; run `PDFSearch-PUSH.bat`, then
   `PDFSearch-UPDATE.bat` on Hannah; restart the server on both, then run
-  **Update with OCR** once on each (the laptop's 28 Issues entries should
-  fall to 7, all "No recoverable text").
+  **Update with OCR** once on each. **1.3.1**: documentation and licence
+  summary only. **1.3.2**: `diagnose-issues.py` uses pikepdf (optional,
+  hand-installed into the `.venv`) for its structure check instead of a
+  `qpdf` command; setup deliberately unchanged. The 22 handwritten pages (Brooks2013, Sanbar2013 pp. 7–15,
+  Duignan notes) were transcribed and embedded as invisible text layers;
+  the finished copies are in `transcribed\` under the laptop's program
+  folder (not in the repository) awaiting copying over the originals in
+  `V:\PDFs`, after which the Issues page should be empty.
 
 ## Conventions for future work
 

@@ -106,20 +106,34 @@ author, year, page, snippet, path) for use in Excel or NVivo.
 
 Files that could not be indexed properly are listed under **Issues** in
 the header (the link appears only when there are some): scans with no text
-layer, password-protected files, corrupt files, fonts that extract as
-symbols, and files with many empty pages. Red means nothing usable was
-indexed; amber means partly indexed. "Update with OCR" revisits the scans;
-encrypted and corrupt files need to be repaired or replaced, after which
-the next update picks them up. The list exports to CSV.
+layer, files with many image-only pages, fonts that extract as symbols,
+files where OCR has been run and found nothing (handwriting, photographs),
+password-protected files and corrupt files. Blank pages, dividers and
+flat-coloured scanned pages are not counted. Red means nothing usable was
+indexed; amber means partly indexed. "Update with OCR" revisits the scans,
+the image-only pages and the symbol-text files; encrypted and corrupt files
+need to be repaired or replaced, after which the next update picks them up;
+"no recoverable text" files need a transcription or a better copy. The list
+exports to CSV, and `tools\diagnose-issues.py` examines the listed files in
+detail (structure, fonts, a trial OCR) from a command window; its font
+inventory and structure check need pikepdf, installed once with
+`.venv\Scripts\python.exe -m pip install pikepdf`.
 
 ## Scanned PDFs (OCR)
 
 Pages with no text layer are skipped unless OCR is enabled. Install
 Tesseract (the UB Mannheim build for Windows is the usual choice), set
 `"tesseract"` in `config\config.json` to its folder if it is not on your PATH,
-then either set `"ocr": true` or click **Update with OCR**. OCR runs at
-about one to three seconds a page, so expect a long first pass over a
-scanned collection; the results are kept, so it is only done once per file.
+then either set `"ocr": true` or click **Update with OCR**. OCR is run over
+pages with no text, image pages whose only text is a stamp such as a
+copyright line, and pages whose text extracts as symbols because the fonts
+carry no usable Unicode mapping; each page is read at a fixed resolution
+whatever its nominal size. OCR text replaces the extracted text only when it
+yields more words. It runs at about one to three seconds a page, so expect a
+long first pass over a scanned collection; the results are kept, so it is
+only done once per file. Handwriting is beyond Tesseract; a transcription
+can be embedded as an invisible text layer (as OCR tools do) and will then
+be indexed like any other page.
 
 ## Files
 
@@ -157,5 +171,8 @@ inflection; the page itself is always the right one.
 
 PDFSearch is glue around Python, Flask, PyMuPDF (AGPL v3), SQLite FTS5,
 Mozilla's PDF.js (Apache 2.0) and, optionally, Tesseract OCR (Apache 2.0).
+`tools\diagnose-issues.py` will also use pikepdf (MPL 2.0, carrying the qpdf
+library, Apache 2.0) if it has been installed by hand; it is not bundled,
+not installed by setup and not needed to run the program.
 See `docs\THIRD-PARTY-LICENCES.txt` for the licence texts, or Help >
 Acknowledgements in the app.

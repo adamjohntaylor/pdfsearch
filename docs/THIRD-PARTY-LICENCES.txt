@@ -14,12 +14,20 @@ full text of which follows. The summary table is also in the in-app Help
   SQLite with FTS5               Public domain     https://www.sqlite.org/
   PDF.js 5.4 (Mozilla)           Apache 2.0        https://mozilla.github.io/pdf.js/
   Tesseract OCR (optional)       Apache 2.0        https://github.com/tesseract-ocr/tesseract
+  pikepdf (optional, tools only) MPL 2.0           https://github.com/pikepdf/pikepdf
+    (carries the qpdf library)   Apache 2.0        https://qpdf.sourceforge.io/
 
 PyMuPDF is dual-licensed (GNU AGPL v3 or an Artifex commercial licence); it
 is used here under the AGPL. The AGPL requires that anyone who receives this
 program also be able to obtain its source, which is satisfied because
 PDFSearch is distributed as source. Tesseract is not bundled: it is called
-only if separately installed. SQLite is public domain and has no licence text.
+only if separately installed. pikepdf is likewise not bundled, not installed
+by setup and not needed to run the program: tools\diagnose-issues.py uses it
+for its structure check and font inventory only if it has been installed by
+hand (.venv\Scripts\python.exe -m pip install pikepdf), and skips those parts
+otherwise. The pikepdf wheel carries its own licence texts (MPL 2.0 for
+pikepdf; Apache 2.0 for qpdf; zlib, libjpeg-turbo and OpenSSL notices) in its
+dist-info folder, which is why they are not reproduced here. SQLite is public domain and has no licence text.
 The PDF.js bundle in static/pdfjs/ carries its own LICENSE file; its cmaps
 and ICC profile sub-folders carry theirs.
 

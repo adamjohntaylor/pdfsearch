@@ -9,8 +9,10 @@ For each file it reports the page count and size, whether it is encrypted, the p
 creator from the PDF metadata, the kinds of fonts it uses and whether they carry a ToUnicode
 map (the usual reason text comes out as symbols), how many pages have text / symbols / nothing,
 a sample of the bad text, and the result of a trial OCR of one bad page at the indexer's render
-size. Needs PyMuPDF; uses pikepdf for the font inventory when it is installed (pip install
-pikepdf) and qpdf --check when qpdf is on the PATH, and skips those parts otherwise.
+size. Needs PyMuPDF. The structure check and the font inventory need pikepdf, which is not part
+of the program's requirements: install it once into the environment with
+    .venv\Scripts\python.exe -m pip install pikepdf
+(a single wheel, no administrator rights); without it those two lines say so and the rest runs.
 
 This is the script the 8 November 2026 investigation of the Issues page was built on (see
 docs\CHANGELOG.md, 1.3.0); it does not change the index.
@@ -22,7 +24,6 @@ import collections
 import csv
 import shutil
 import sqlite3
-import subprocess
 import sys
 from pathlib import Path
 
@@ -53,19 +54,27 @@ def char_profile(t: str) -> str:
     return ", ".join(f"{k} {v / n:.0%}" for k, v in c.most_common(3))
 
 
-def qpdf_check(path: Path) -> str:
-    if not shutil.which("qpdf"):
-        return "qpdf not installed"
-    r = subprocess.run(["qpdf", "--check", str(path)], capture_output=True, text=True, timeout=300)
-    bad = [l for l in (r.stdout + r.stderr).splitlines() if "WARNING" in l or "error" in l.lower()]
-    return "clean" if r.returncode == 0 else f"exit {r.returncode}, {len(bad)} warning(s): {bad[0][:80] if bad else ''}"
+def structure_check(path: Path) -> str:
+    """qpdf's syntax check, through pikepdf (which carries the qpdf library)."""
+    try:
+        import pikepdf
+    except ImportError:
+        return "pikepdf not installed (pip install pikepdf)"
+    try:
+        with pikepdf.open(path) as pdf:
+            problems = pdf.check_pdf_syntax()
+    except pikepdf.PasswordError:
+        return "password-protected"
+    except Exception as exc:  # noqa: BLE001
+        return f"cannot be parsed: {type(exc).__name__}: {exc}"[:120]
+    return "clean" if not problems else f"{len(problems)} warning(s): {problems[0][:90]}"
 
 
 def font_summary(path: Path) -> str:
     try:
         import pikepdf
     except ImportError:
-        return "pikepdf not installed"
+        return "pikepdf not installed (pip install pikepdf)"
     kinds: collections.Counter = collections.Counter()
     seen = set()
     try:
@@ -94,7 +103,7 @@ def font_summary(path: Path) -> str:
 
 def diagnose(path: Path, language: str) -> dict:
     rec = {"file": path.name, "path": str(path), "size_mb": round(path.stat().st_size / 1e6, 2)}
-    rec["structure"] = qpdf_check(path)
+    rec["structure"] = structure_check(path)
     try:
         doc = pymupdf.open(path)
     except Exception as exc:  # noqa: BLE001

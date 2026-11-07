@@ -6,6 +6,40 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.3.3 — 8 November 2026
+
+- Help page made fluid. It was capped at a fixed 110ch column (and prose at
+  78ch) hugging the left of the window, so on a wide screen it occupied a
+  narrow strip. The column now fills `main` (centred, up to `--content-max`)
+  like the search page, and prose, notes and tables all span the whole
+  column; the type scales gently with the window (14–17px). Below 1100px the long
+  example queries may wrap inside their cell; below 560px the tables stack
+  (query above meaning). Checked at 420, 760, 1000, 1280 and 1900px with
+  no horizontal scroll.
+
+## 1.3.2 — 8 November 2026
+
+- `tools\diagnose-issues.py` no longer looks for a separately installed
+  `qpdf` command: its structure check goes through pikepdf's
+  `check_pdf_syntax()`, so pikepdf (one pip wheel, no administrator rights)
+  is the only optional extra, and the script says how to install it when
+  it is missing. Setup is deliberately unchanged: the program itself needs
+  nothing new, and the licence texts that pikepdf's wheel would bring with
+  it (MPL 2.0, qpdf, zlib, libjpeg-turbo, OpenSSL) are not worth carrying
+  for a diagnostic that most installations will never run.
+
+## 1.3.1 — 8 November 2026
+
+- Documentation only: the README's "Extraction issues" and "Scanned PDFs
+  (OCR)" sections describe the 1.3.0 behaviour; the licence summary
+  (`docs\THIRD-PARTY-LICENCES.txt`), Help > Acknowledgements and the README
+  name pikepdf (MPL 2.0, carrying qpdf, Apache 2.0), which is optional, not
+  bundled and used only by `tools\diagnose-issues.py` when present.
+- Handwritten pages in three files of the collection (Brooks2013,
+  Sanbar2013 pp. 7–15, Duignan notes) were transcribed and the
+  transcriptions embedded as invisible text layers, the remedy the Issues
+  page now suggests for "No recoverable text".
+
 ## 1.3.0 — 8 November 2026
 
 Extraction and OCR, after a file-by-file examination of the 28 entries on the

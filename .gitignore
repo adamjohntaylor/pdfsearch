@@ -16,3 +16,6 @@ config/config.json
 
 # Claude Code local settings
 .claude/
+
+# Transcribed copies of collection PDFs awaiting copying into the collection (not source)
+transcribed/
