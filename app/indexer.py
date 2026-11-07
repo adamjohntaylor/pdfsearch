@@ -13,7 +13,7 @@ removed from the index.
 Usage:
     python indexer.py            # incremental
     python indexer.py --rebuild  # drop and rebuild everything
-    python indexer.py --ocr      # force OCR on text-less pages this run
+    python indexer.py --ocr      # OCR text-less, image-only and symbol-text pages this run
 """
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS issues (
     path        TEXT PRIMARY KEY,
     filename    TEXT NOT NULL,
-    issue_type  TEXT NOT NULL,   -- scanned_pdf | encrypted | corrupted | encoding_issues | partial_extraction | unknown_error
+    issue_type  TEXT NOT NULL,   -- scanned_pdf | partial_extraction | encoding_issues | no_text | encrypted | corrupted | unknown_error
     severity    TEXT NOT NULL,   -- error (nothing usable indexed) | warning (partly indexed)
     details     TEXT,
     pages_affected TEXT,
@@ -131,12 +131,66 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
+OCR_TARGET_PX = 2200     # long edge of the image given to Tesseract, whatever the page's nominal size
+OCR_MIN_DPI = 200        # but never below this for an ordinary page
+OCR_MAX_PX = 4500        # and never above this (posters, plans)
+OCR_SHORT_TEXT = 300     # a page with less text than this that is mostly image is treated as a scan
+IMAGE_PAGE_COVER = 0.5   # fraction of the page covered by images for it to count as "mostly image"
+WORD = re.compile(r"[^\W\d_]{3,}")
+
+
+def word_count(text: str) -> int:
+    """Alphabetic words of three or more letters: the measure of whether text is real."""
+    return len(WORD.findall(text))
+
+
+def image_cover(page: pymupdf.Page) -> float:
+    """Fraction of the page area covered by images (clipped to the page; overlaps may exceed 1)."""
+    try:
+        area = abs(page.rect)
+        if not area:
+            return 0.0
+        total = 0.0
+        for info in page.get_image_info():
+            r = pymupdf.Rect(info["bbox"]) & page.rect
+            if not r.is_empty:
+                total += abs(r)
+        return total / area
+    except Exception:
+        return 0.0
+
+
+def page_is_uniform(page: pymupdf.Page) -> bool:
+    """Does the page render as (nearly) one flat colour -- a blank scan, a coloured divider?"""
+    try:
+        pix = page.get_pixmap(dpi=12, colorspace=pymupdf.csGRAY)
+        s = pix.samples
+        if not s:
+            return True
+        hist = [0] * 256
+        for b in s:
+            hist[b] += 1
+        mode = max(range(256), key=hist.__getitem__)
+        # Pixels well away from the dominant shade: ink, a photograph, scanner shading is ignored
+        off = sum(1 for b in s if abs(b - mode) > 40)
+        return off < 0.005 * len(s)
+    except Exception:
+        return False
+
+
 def ocr_page(page: pymupdf.Page, language: str) -> str:
-    """OCR a page through the tesseract command-line tool (if installed)."""
+    """OCR a page through the tesseract command-line tool (if installed).
+
+    The render is sized in pixels, not dpi: Acrobat ClearScan files, among others, declare
+    pages of ~90 x 130 pt, which at 200 dpi make a 250-pixel image that Tesseract cannot
+    read; ordinary pages still get at least 200 dpi."""
     exe = shutil.which("tesseract")
     if not exe:
         return ""
-    pix = page.get_pixmap(dpi=200, colorspace=pymupdf.csGRAY)
+    long_edge = max(page.rect.width, page.rect.height) or 1.0
+    zoom = max(OCR_MIN_DPI / 72, OCR_TARGET_PX / long_edge)
+    zoom = min(zoom, OCR_MAX_PX / long_edge)
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csGRAY)
     png = pix.tobytes("png")
     try:
         out = subprocess.run(
@@ -156,6 +210,7 @@ def text_quality_issue(text: str) -> str | None:
     t = text.strip()
     if len(t) < 40:
         return None                      # too little to judge; handled by the page-count heuristics
+    t = re.sub(r"([^\w\s])\1{2,}", r"\1", t)   # dot leaders and rules ("......", "-----") are not symbols
     n = len(t)
     if sum(t.count(c) for c in PLACEHOLDERS) > 0.1 * n:
         return "placeholder_chars"
@@ -194,60 +249,87 @@ def extract_document(path: Path, use_ocr: bool, language: str):
     title = (md.get("title") or "").strip() or None
     author = (md.get("author") or "").strip() or None
     year = extract_year(doc, path.name)
-    texts, ocr_count = [], 0
-    empty_pages, quality_pages = [], []
+    texts, ocr_count, pages_info = [], 0, []
     for i, page in enumerate(doc, start=1):
         try:
-            text = page.get_text("text")
+            text = clean_text(page.get_text("text"))
         except Exception:        # a damaged page should not sink the document
             text = ""
-        if use_ocr and len(text.strip()) < 20:
-            ocr_text = ocr_page(page, language)
-            if ocr_text.strip():
+        quality = text_quality_issue(text) if len(text) >= 20 else None
+        # Image coverage is only needed for pages that look thin or wrong (it costs a display-list pass)
+        cover = image_cover(page) if (len(text) < OCR_SHORT_TEXT or quality) else 0.0
+        scan_like = cover >= IMAGE_PAGE_COVER and len(text) < OCR_SHORT_TEXT
+        ocr_tried = False
+        # OCR a page that has no text, text that is symbols rather than words (fonts without a
+        # Unicode mapping), or an image page carrying only a residual line (a copyright or
+        # "downloaded from" stamp on a scan) -- not just text-less pages, as before 1.3.0.
+        if use_ocr and (len(text) < 20 or quality or scan_like):
+            ocr_tried = True
+            ocr_text = clean_text(ocr_page(page, language))
+            if word_count(ocr_text) > word_count(text):
                 text, ocr_count = ocr_text, ocr_count + 1
-        text = clean_text(text)
-        if len(text) < 20:
-            empty_pages.append(i)
-        else:
-            q = text_quality_issue(text)
-            if q:
-                quality_pages.append((i, q))
+                quality = text_quality_issue(text) if len(text) >= 20 else None
+            elif quality and word_count(text) < 20:
+                text, quality = "", None      # symbol salad that OCR could not better: index nothing
+            if not text and page_is_uniform(page):
+                cover, scan_like = 0.0, False  # a blank or flat-coloured scan: blank by design, not a fault
+        pages_info.append({"p": i, "chars": len(text), "quality": quality, "cover": cover,
+                           "scan_like": scan_like, "ocr_tried": ocr_tried})
         texts.append(text)
     doc.close()
-    diag = diagnose(path, texts, empty_pages, quality_pages, ocr_count)
+    diag = diagnose(texts, pages_info)
     return title, author, year, texts, ocr_count, diag
 
 
-def diagnose(path: Path, texts: list[str], empty_pages: list[int],
-             quality_pages: list[tuple[int, str]], ocr_count: int):
-    """Classify extraction problems the way the old PDF Catalog did. Returns None or a dict."""
+def diagnose(texts: list[str], pages_info: list[dict]):
+    """Classify extraction problems. Returns None or a dict for the issues table.
+
+    Page classes: blank (no text, no image: a verso, a divider -- by design); needs_ocr (an
+    image page with no or only a residual text layer that OCR has not been run over); bad
+    (text that is symbols rather than words, OCR not run); unrecovered (OCR was run over an
+    image or symbol page and found nothing -- handwriting, photographs, blank scans); good."""
     n = len(texts)
     if n == 0:
         return {"type": "corrupted", "severity": "error", "details": "no pages", "pages": ""}
-    chars = sum(len(t) for t in texts)
-    per_page = chars / n
-    usable = n - len(empty_pages)
     pages = lambda lst: ",".join(str(p) for p in lst[:60]) + (" …" if len(lst) > 60 else "")
-    size_mb = path.stat().st_size / 1e6
-    if per_page < 100 or (size_mb > 1 and per_page < 500 and len(empty_pages) > n / 2):
-        if ocr_count and usable >= n / 2:
-            return None                    # OCR has rescued it
-        return {"type": "scanned_pdf", "severity": "error" if usable == 0 else "warning",
-                "details": f"appears to be a scan without a text layer ({chars} characters over {n} pages"
-                           f"{', OCR applied to ' + str(ocr_count) + ' pages' if ocr_count else ''})",
-                "pages": pages(empty_pages)}
-    if len(quality_pages) > 0.3 * n:
-        kinds = {}
-        for _, k in quality_pages:
+    blank, needs_ocr, bad, unrecovered, good = [], [], [], [], []
+    for pi in pages_info:
+        empty = pi["chars"] < 20
+        if empty and pi["cover"] < 0.05:
+            blank.append(pi["p"])
+        elif pi["quality"]:
+            bad.append((pi["p"], pi["quality"]))
+        elif (empty or pi["scan_like"]) and not pi["ocr_tried"]:
+            needs_ocr.append(pi["p"])
+        elif empty:
+            unrecovered.append(pi["p"])        # OCR was tried and found nothing
+        else:
+            good.append(pi["p"])
+    content = n - len(blank)                   # pages that could be expected to carry text
+    if content == 0:
+        return {"type": "no_text", "severity": "error",
+                "details": f"all {n} pages are blank (no text layer and no images)", "pages": ""}
+    if needs_ocr and (len(needs_ocr) > max(2, 0.2 * content) or len(needs_ocr) == content):
+        mostly = len(needs_ocr) >= content / 2
+        return {"type": "scanned_pdf" if mostly else "partial_extraction",
+                "severity": "error" if not good else "warning",
+                "details": f"{len(needs_ocr)} of {n} pages are image-only or carry only a line or two of text"
+                           f"{' (a scan)' if mostly else ''}; run Update with OCR to read them",
+                "pages": pages(needs_ocr)}
+    if len(bad) > 0.3 * content:
+        kinds: dict[str, int] = {}
+        for _, k in bad:
             kinds[k] = kinds.get(k, 0) + 1
-        return {"type": "encoding_issues", "severity": "warning",
-                "details": f"{len(quality_pages)} of {n} pages extract as symbols or placeholders "
-                           f"({', '.join(f'{k} ×{v}' for k, v in kinds.items())}); the PDF's fonts probably lack a Unicode mapping",
-                "pages": pages([p for p, _ in quality_pages])}
-    if len(empty_pages) > max(2, 0.2 * n):
-        return {"type": "partial_extraction", "severity": "warning",
-                "details": f"{len(empty_pages)} of {n} pages yielded no text (blank, image-only or damaged pages)",
-                "pages": pages(empty_pages)}
+        return {"type": "encoding_issues", "severity": "error" if not good else "warning",
+                "details": f"{len(bad)} of {n} pages extract as symbols or placeholders "
+                           f"({', '.join(f'{k} ×{v}' for k, v in kinds.items())}); the PDF's fonts lack a usable "
+                           f"Unicode mapping; run Update with OCR to read them from the page image",
+                "pages": pages([p for p, _ in bad])}
+    if unrecovered and (not good or len(unrecovered) >= content / 2):
+        return {"type": "no_text", "severity": "error" if not good else "warning",
+                "details": f"{len(unrecovered)} of {n} pages have no recoverable text: OCR found nothing "
+                           f"(handwriting, photographs or blank scans)",
+                "pages": pages(unrecovered)}
     return None
 
 
@@ -272,9 +354,10 @@ def index_file(con: sqlite3.Connection, path: Path, cfg: dict, use_ocr: bool) ->
     st = path.stat()
     row = con.execute("SELECT id, mtime, size FROM docs WHERE path=?", (str(path),)).fetchone()
     if row and abs(row[1] - st.st_mtime) < 1 and row[2] == st.st_size:
-        # unchanged — but an OCR run should revisit files recorded as scans or with empty pages
+        # unchanged — but an OCR run should revisit files recorded as scans, with image pages, or
+        # with symbol text (OCR reads those from the page image); 'no_text' rows have had OCR already
         needs_ocr = use_ocr and con.execute(
-            "SELECT 1 FROM issues WHERE path=? AND issue_type IN ('scanned_pdf','partial_extraction')",
+            "SELECT 1 FROM issues WHERE path=? AND issue_type IN ('scanned_pdf','partial_extraction','encoding_issues')",
             (str(path),)).fetchone()
         if not needs_ocr:
             return "skipped", 0
@@ -480,7 +563,9 @@ def _run_index(cfg: dict, rebuild: bool, force_ocr: bool, progress) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rebuild", action="store_true", help="delete the index and rebuild from scratch")
-    ap.add_argument("--ocr", action="store_true", help="OCR pages without a text layer (needs tesseract)")
+    ap.add_argument("--ocr", action="store_true",
+                    help="OCR pages with no text layer, image pages with a residual line, and pages whose text "
+                         "extracts as symbols (needs tesseract)")
     args = ap.parse_args()
     cfg = load_config()
     if not cfg["roots"]:

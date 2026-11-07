@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.2.1).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.3.0).
 
 ## What it is
 
@@ -130,10 +130,28 @@ add or reuse a token.** `:focus-visible` draws a 2px accent ring everywhere.
 (it was inside it until 1.2.0, so the links were dead unless a job ran).
 Counts use `'{:,}'.format(...)`.
 
-Issues page: files grouped by cause (scanned/no text layer, encrypted,
-corrupt, encoding/symbols, partial extraction, unknown), red = nothing
-indexed, amber = partly; open/folder buttons; CSV export. Rows are replaced
-whenever a file is re-examined, so the count falls as problems are fixed.
+Issues page: files grouped by cause (scanned/no text layer, some pages
+image-only, encoding/symbols, no recoverable text, encrypted, corrupt,
+unknown), red = nothing indexed, amber = partly; open/folder buttons; CSV
+export. Rows are replaced whenever a file is re-examined, so the count falls
+as problems are fixed.
+
+Extraction and OCR (1.3.0, 8 Nov 2026, after examining all 28 flagged files
+on the laptop — see `claude/ISSUES-DIAGNOSIS-2026-11-08.md` in the project
+knowledge): `ocr_page()` renders to a fixed pixel size (`OCR_TARGET_PX`,
+2200 px on the long edge, never under 200 dpi), because ClearScan files have
+~90×130 pt pages that a 200 dpi render made unreadable. OCR is attempted on
+pages with no text, on image pages (`image_cover()` ≥ `IMAGE_PAGE_COVER`)
+with under `OCR_SHORT_TEXT` characters (a residual stamp), and on pages
+failing `text_quality_issue()` (fonts without ToUnicode); the OCR result is
+kept when it has more words (`word_count()`), and symbol text OCR cannot
+better is dropped. `diagnose()` works from per-page records (`chars`,
+`quality`, `cover`, `scan_like`, `ocr_tried`): blank pages (no text, no
+image, or a flat render per `page_is_uniform()`) are never faults;
+`scanned_pdf` / `partial_extraction` mean "OCR not yet run over these
+pages"; `no_text` means OCR ran and found nothing. The incremental skip
+revisits `scanned_pdf`, `partial_extraction` and `encoding_issues` rows on an
+OCR run. `tools\diagnose-issues.py` is the read-only investigation script.
 
 Console: one line per file actually processed (`HH:MM:SS [n/total] indexed
 Name.pdf (p pages)`), start and summary lines; Werkzeug request logging is
@@ -175,8 +193,13 @@ not failures.
   fix, year column, hover-revealed row actions, empty state, "query as sent",
   px typography, focus rings, dark mode, Issues "when" column. **1.2.1**: dark
   resting border on the query box (`--q-border`); collection figures removed
-  from the empty state. Not yet pushed; run `PDFSearch-PUSH.bat`, then
-  `PDFSearch-UPDATE.bat` on Hannah.
+  from the empty state.
+- 8 Nov 2026, **1.3.0** (on the laptop): OCR render size, OCR triggers,
+  Issues classification, `no_text` type, `tools\diagnose-issues.py`, tests
+  (see `docs\CHANGELOG.md`). Not yet pushed; run `PDFSearch-PUSH.bat`, then
+  `PDFSearch-UPDATE.bat` on Hannah; restart the server on both, then run
+  **Update with OCR** once on each (the laptop's 28 Issues entries should
+  fall to 7, all "No recoverable text").
 
 ## Conventions for future work
 

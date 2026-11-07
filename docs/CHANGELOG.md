@@ -6,6 +6,42 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.3.0 — 8 November 2026
+
+Extraction and OCR, after a file-by-file examination of the 28 entries on the
+laptop's Issues page (none of which was corrupt or encrypted):
+
+- OCR renders the page to a fixed pixel size (2,200 px on the long edge, and
+  never below 200 dpi) instead of a fixed 200 dpi. Acrobat ClearScan files
+  declare pages of about 90 × 130 pt, which at 200 dpi made a 250-pixel image
+  Tesseract could read nothing from (Foucault1977, Horner2015, Tacey2004).
+- OCR is attempted on three kinds of page, not just text-less ones: pages with
+  no text; image pages carrying only a residual line (a copyright or
+  "downloaded from" stamp on a scan: Fullan2010b, Hill1995, Merson2000,
+  Lingard2013c); and pages whose text extracts as symbols because the fonts
+  have no usable Unicode mapping (Type 3 bitmap fonts, private-use encodings,
+  CID fonts without ToUnicode: eleven files). The OCR text is kept when it
+  yields more words than the extracted text; symbol text that OCR cannot
+  better is dropped rather than indexed.
+- "Update with OCR" revisits files flagged as symbol text as well as scans.
+- The Issues classification no longer counts blank pages (no text, no image:
+  e-book versos, dividers) or flat-coloured/blank scanned pages as faults;
+  dot leaders in a contents page are no longer "symbols". Scanned / some
+  pages image-only now mean "OCR has not been run over these pages"; a new
+  type, **No recoverable text**, is recorded when OCR has been run and found
+  nothing (handwriting, photographs). Of the 28 entries, 21 are expected to
+  clear on the next "Update with OCR"; the other 7 are handwriting, blank
+  pages or a screenshot and will move to that new group.
+- `tools\diagnose-issues.py`: a read-only script that examines the files on
+  the Issues page (structure, encryption, fonts and ToUnicode maps, page
+  classes, a trial OCR) and gives a verdict per file.
+- Tests: synthetic scans (one on tiny pages) and a blank-page file; the
+  end-to-end test runs OCR over them when Tesseract can be found; unit cases
+  for the quality test and the classifier.
+
+The server must be restarted (`app.py` and `indexer.py` changed). No rebuild
+is needed: run **Update with OCR** once to re-read the flagged files.
+
 ## 1.2.1 — 8 November 2026
 
 - The query box has a dark 1.5px border when it does not have focus (it was

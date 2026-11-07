@@ -206,11 +206,12 @@ def home():
 
 
 ISSUE_LABELS = {
-    "scanned_pdf": ("Scanned, no text layer", "Image-only PDFs. Run \"Update with OCR\" (needs Tesseract), or replace with a text version."),
+    "scanned_pdf": ("Scanned, no text layer", "Image-only PDFs, or scans whose only text is a stamp such as a copyright line. Run \"Update with OCR\" (needs Tesseract), or replace with a text version."),
     "encrypted": ("Password-protected", "Could not be opened. Remove the password (Nitro: File > Protect) and re-index."),
     "corrupted": ("Corrupt or unreadable", "The PDF structure is damaged or the file is not really a PDF. Re-download or repair."),
-    "encoding_issues": ("Text extracts as symbols", "Fonts without a Unicode mapping. OCR will usually fix this: print to a new PDF, or run OCR over it."),
-    "partial_extraction": ("Some pages empty", "A fifth or more of the pages yielded no text; often blank or image pages, sometimes damage."),
+    "encoding_issues": ("Text extracts as symbols", "Fonts without a usable Unicode mapping (bitmap Type 3 fonts, private-use encodings, ClearScan). \"Update with OCR\" reads these pages from the page image instead."),
+    "partial_extraction": ("Some pages image-only", "A fifth or more of the pages are images with no text layer; \"Update with OCR\" will read them. Blank pages and dividers are not counted."),
+    "no_text": ("No recoverable text", "OCR has been run and found nothing: handwriting, photographs or blank scans. Nothing more can be done short of transcribing them."),
     "unknown_error": ("Unexpected error", "See details; report it if it recurs."),
 }
 

@@ -112,6 +112,62 @@ def _make_corpus(tmp: Path) -> tuple[dict, Path]:
     return cfg, pdfs
 
 
+def _tesseract_dir() -> str | None:
+    """The tesseract folder named in the real config, if any, so the OCR test can run on a machine
+    where tesseract is installed but not on the PATH (the laptop, Hannah)."""
+    import json
+    try:
+        with open(ROOT / "config" / "config.json", encoding="utf-8") as fh:
+            return json.load(fh).get("tesseract")
+    except (OSError, ValueError):
+        return None
+
+
+def test_text_quality_issue():
+    if not _have_pymupdf():
+        return
+    from indexer import text_quality_issue
+    assert text_quality_issue("Contents\nForeword ........................................ 3\nIntroduction ...... 5") is None
+    assert text_quality_issue("\x01\x02\x03\x04\x05\x06\x07\x08 \x05\x0e\x05\x0f\x10\x11\x11 \x12 \x13" * 4) == "non_printable"
+    assert text_quality_issue('!"#$%&\'"\n!"#$%&%"\'()*+,*&#(-.(\n%/$&.0*(12%),&*"3#()%0*#' * 2) == "excessive_symbols"
+    assert text_quality_issue("" * 20) == "non_printable"      # private-use code points
+    assert text_quality_issue("Ordinary prose with numbers 12, 34 and (brackets) – and dashes.") is None
+
+
+def test_diagnose_classes():
+    """diagnose() over hand-made page records: blank pages are not faults, image pages need OCR,
+    OCR'd-and-empty pages are 'no recoverable text', symbol pages are encoding issues."""
+    if not _have_pymupdf():
+        return
+    from indexer import diagnose
+    good = lambda p: {"p": p, "chars": 1500, "quality": None, "cover": 0.0, "scan_like": False, "ocr_tried": False}
+    blank = lambda p: {"p": p, "chars": 0, "quality": None, "cover": 0.0, "scan_like": False, "ocr_tried": False}
+    image = lambda p, tried=False: {"p": p, "chars": 0, "quality": None, "cover": 1.0, "scan_like": True, "ocr_tried": tried}
+    stamp = lambda p, tried=False: {"p": p, "chars": 40, "quality": None, "cover": 1.0, "scan_like": True, "ocr_tried": tried}
+    symbols = lambda p: {"p": p, "chars": 1200, "quality": "non_printable", "cover": 0.0, "scan_like": False, "ocr_tried": False}
+    texts = lambda infos: ["x" * i["chars"] for i in infos]
+
+    infos = [good(1)] + [blank(p) for p in range(2, 10)]                 # e-book with blank versos
+    assert diagnose(texts(infos), infos) is None
+    infos = [stamp(p) for p in range(1, 5)]                              # scan with a copyright line per page
+    d = diagnose(texts(infos), infos)
+    assert d["type"] == "scanned_pdf" and d["severity"] == "error", d
+    infos = [image(1)]                                                   # a one-page scan is still a scan
+    assert diagnose(texts(infos), infos)["type"] == "scanned_pdf"
+    infos = [good(p) for p in range(1, 8)] + [image(p) for p in range(8, 11)]   # mostly text, three image pages
+    d = diagnose(texts(infos), infos)
+    assert d["type"] == "partial_extraction" and d["severity"] == "warning", d
+    infos = [good(p) for p in range(1, 8)] + [image(p, tried=True) for p in range(8, 11)]  # ... OCR found nothing
+    assert diagnose(texts(infos), infos) is None                          # photographs: not a fault
+    infos = [image(p, tried=True) for p in range(1, 4)]                  # handwriting throughout
+    d = diagnose(texts(infos), infos)
+    assert d["type"] == "no_text" and d["severity"] == "error", d
+    infos = [good(1)] + [symbols(p) for p in range(2, 10)]
+    d = diagnose(texts(infos), infos)
+    assert d["type"] == "encoding_issues" and d["severity"] == "warning" and "OCR" in d["details"], d
+    assert diagnose([], [])["type"] == "corrupted"
+
+
 def test_end_to_end():
     if not _have_pymupdf():
         print("  (PyMuPDF not importable; end-to-end test skipped)")
@@ -123,11 +179,35 @@ def test_end_to_end():
     try:
         cfg, pdfs = _make_corpus(tmp)
         stats = run_index(cfg)
-        assert stats["added"] == 5 and stats["failed"] == 1, stats           # Locked2001 is encrypted
+        assert stats["added"] == 8 and stats["failed"] == 1, stats           # Locked2001 is encrypted
         con = connect(cfg["db_path"])
         assert con.execute("SELECT COUNT(*) FROM issues WHERE issue_type='encrypted'").fetchone()[0] == 1
         assert con.execute("SELECT year FROM docs WHERE filename='Marton1981.pdf'").fetchone()[0] == 1981
         assert con.execute("SELECT year FROM docs WHERE filename='Anonymous.pdf'").fetchone()[0] is None
+
+        # Issues: the two scans are reported (their only text is the residual line); blank pages are not
+        issues = dict(con.execute("SELECT filename, issue_type FROM issues").fetchall())
+        assert issues.get("Scan1999.pdf") == "scanned_pdf" and issues.get("Tiny2001.pdf") == "scanned_pdf", issues
+        assert "Blank2002.pdf" not in issues, issues
+        assert search(con, "metaphor").page_hits == 0                      # the scans' text is a picture
+        con.close()
+
+        # OCR: an OCR run revisits exactly the problem files and reads them, tiny pages included
+        tess = _tesseract_dir()
+        if tess:
+            os.environ["PATH"] = tess + os.pathsep + os.environ.get("PATH", "")
+        ocr_ran = bool(shutil.which("tesseract"))
+        if ocr_ran:
+            stats = run_index(dict(cfg, tesseract=tess), force_ocr=True)
+            assert stats["updated"] == 2 and stats["skipped"] == 6, stats
+            con = connect(cfg["db_path"])
+            assert con.execute("SELECT COUNT(*) FROM issues WHERE issue_type='scanned_pdf'").fetchone()[0] == 0
+            assert {d.filename for d in search(con, "metaphor").docs} == {"Scan1999.pdf", "Tiny2001.pdf"}
+            assert con.execute("SELECT ocr_pages FROM docs WHERE filename='Tiny2001.pdf'").fetchone()[0] == 2
+            con.close()
+        else:
+            print("  (tesseract not found; OCR part of the end-to-end test skipped)")
+        con = connect(cfg["db_path"])
 
         # Searching: proximity, ordering, filters, sort
         r = search(con, "pastoral w/5 power")
@@ -137,7 +217,8 @@ def test_end_to_end():
         assert search(con, "guide", stem=True).page_hits == 1              # stemming: "guides"
         assert search(con, "guide", stem=False).page_hits == 0
         assert search(con, "mentor*", stem=False).page_hits == 2           # mentor, mentoring
-        assert {d.filename for d in search(con, "pastoral").docs} == {"Foucault2007.pdf", "Ball2013a.pdf", "Anonymous.pdf"}
+        scans = {"Scan1999.pdf", "Tiny2001.pdf"} if ocr_ran else set()   # their OCR text says "pastoral" too
+        assert {d.filename for d in search(con, "pastoral").docs} == {"Foucault2007.pdf", "Ball2013a.pdf", "Anonymous.pdf"} | scans
         assert {d.filename for d in search(con, "pastoral", year_from=2010).docs} == {"Ball2013a.pdf"}
         assert [d.filename for d in search(con, "pastoral OR leadership OR phenomenograph*", sort="year").docs][:2] == \
             ["Smith2019.pdf", "Ball2013a.pdf"]
@@ -154,7 +235,7 @@ def test_end_to_end():
         stats = run_index(cfg2)
         assert stats["removal_skipped"] and stats["removed"] == 0, stats
         con = connect(cfg["db_path"])
-        assert con.execute("SELECT COUNT(*) FROM docs").fetchone()[0] == 5
+        assert con.execute("SELECT COUNT(*) FROM docs").fetchone()[0] == 8
         con.close()
 
         # ... whereas a genuinely deleted file is removed
