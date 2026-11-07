@@ -15,6 +15,11 @@
   .help .note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px 14px; font-size:14px; max-width:78ch; }
   .help nav { font-size:14px; margin-bottom:10px; }
   .help nav a { margin-right:12px; }
+  .help { max-width: 110ch; }
+  @media (max-width: 820px) {
+    .help td.q { white-space:normal; width:auto; }
+    .help th, .help td { padding:6px 8px; }
+  }
 </style>
 {% macro ex(q, meaning) -%}
 <tr><td class="q"><code>{{ q }}</code> <a class="try" href="{{ url_for('home', q=q) }}">try</a></td><td>{{ meaning|safe }}</td></tr>

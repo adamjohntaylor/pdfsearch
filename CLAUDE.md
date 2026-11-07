@@ -107,6 +107,15 @@ the implications). While a job runs the three buttons are greyed and pressing
 one opens a popup saying what is underway, since when, and progress. Header
 shows "Issues (n)" when extraction problems exist, and Help.
 
+Layout (8 Nov 2026): fluid. `base.html` sets `--gutter` (16–40px, scaling
+with the window) and `--content-max` (1600px); `main` fills the window up to
+that cap rather than a fixed 900px column. Below 820px the result rows switch
+from their grid columns to wrapping flex, "search within" takes its own line,
+the footer paths stack and dialogs go full-width; below 560px the Search
+button drops under the query box. `issues.html` and `help.html` let their
+nowrap table cells wrap at the same breakpoint. Check any new layout at ~420,
+~760, ~1280 and ~1900px before committing.
+
 Issues page: files grouped by cause (scanned/no text layer, encrypted,
 corrupt, encoding/symbols, partial extraction, unknown), red = nothing
 indexed, amber = partly; open/folder buttons; CSV export. Rows are replaced

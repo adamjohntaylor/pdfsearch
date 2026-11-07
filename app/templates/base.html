@@ -9,14 +9,17 @@
   :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#1d4ed8; --mark:#fde68a; --bg:#fcfcfc; }
   * { box-sizing: border-box; }
   body { margin:0; font: 15px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:18px 32px; display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  /* Layout is fluid: one side gutter that grows with the window, and a content column that uses the
+     whole width up to a cap, so the page fills a wide monitor and still fits a half-screen window. */
+  :root { --gutter: clamp(16px, 3vw, 40px); --content-max: 1600px; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:18px var(--gutter); display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
   header img.logo { width:36px; height:36px; align-self:center; margin-right:-10px; }
   header .brand { display:flex; flex-direction:column; line-height:1.15; }
   header h1 { font-size:17px; margin:0; letter-spacing:.3px; font-weight:600; }
   header .by { font-style:italic; font-size:11.5px; color:#9ca3af; }
   header .stats { color:var(--muted); font-size:13px; }
   header .stats a { color:var(--muted); }
-  main { max-width: 900px; margin: 0 auto; padding: 24px 32px 80px; }
+  main { max-width: var(--content-max); margin: 0 auto; padding: 24px var(--gutter) 80px; }
 
   form.search { margin-bottom: 24px; }
   .qrow { display:flex; gap:10px; align-items:center; }
@@ -63,13 +66,13 @@
   .within-trail .step code { background:#eef2ff; }
   .within-trail a.drop { margin-left:10px; color:var(--muted); }
   .within-trail a.drop:hover { color:var(--accent); }
-  .summary .fts { font-family: ui-monospace, Consolas, monospace; font-size:12px; color:#9ca3af; }
+  .summary .fts { font-family: ui-monospace, Consolas, monospace; font-size:12px; color:#9ca3af; overflow-wrap:anywhere; }
   .error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px 16px; border-radius:10px; margin:0 0 24px; }
   .indexing { background:#eff6ff; border:1px solid #bfdbfe; padding:10px 16px; border-radius:10px; font-size:13px; margin:0 0 24px; }
 
   .doc { padding:1px 0; margin:0; border-bottom:1px solid #f1f3f5; line-height:1.15; font-size:10pt; }
   .doc .hits { margin:2px 0 4px 0; }
-  details.hits-wrap summary.row { display:grid; grid-template-columns: 26ch 22ch auto auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
+  details.hits-wrap summary.row { display:grid; grid-template-columns: minmax(16ch, 26ch) minmax(14ch, 22ch) minmax(0, auto) auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
   .doc .title { font-size:10pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .doc .title a { color:var(--ink); text-decoration:none; }
   .doc .title a:hover { color:var(--accent); }
@@ -105,7 +108,7 @@
   .admin button.locked { color:#9ca3af; border-style:dashed; cursor:help; }
   .admin button { font-size:12.5px; padding:5px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); }
   /* Indexing status: a strip pinned to the bottom of the window, beneath the PDF pane if that is open. */
-  .status-bar { position:fixed; left:0; right:0; bottom:0; margin:0; border-radius:0; border-width:1px 0 0; padding:7px 32px; z-index:60; }
+  .status-bar { position:fixed; left:0; right:0; bottom:0; margin:0; border-radius:0; border-width:1px 0 0; padding:7px var(--gutter); z-index:60; }
   body.has-status { padding-bottom:40px; }
   html.embedded .status-bar { display:none; }
   body.split #pane { bottom:0; }
@@ -125,6 +128,41 @@
   html.embedded main { padding:12px 20px 20px; max-width:none; }
   html.embedded pre.pagetext { padding:14px 18px; font-size:13.5px; }
   pre.pagetext { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 26px; font: 14.5px/1.65 Georgia, "Times New Roman", serif; }
+
+  /* Narrow windows (a half-screen window, a tablet, a phone): the result rows give up their fixed
+     columns and wrap, the "search within" box takes a line of its own, and the footer paths stack. */
+  @media (max-width: 820px) {
+    header { gap:12px 20px; padding-top:12px; padding-bottom:12px; }
+    header .stats { font-size:12.5px; }
+    .filters { gap:10px 16px; }
+    .filters input[type=text] { width:9em; }
+    .filters .tools { flex-basis:100%; }
+    .summary { gap:10px 14px; }
+    .summary form.within { margin-left:0; flex:1 1 100%; }
+    .summary form.within label { flex:1 1 auto; display:flex; gap:6px; align-items:center; }
+    .summary form.within input[type=text] { flex:1 1 auto; width:auto; min-width:0; }
+    details.hits-wrap summary.row { display:flex; flex-wrap:wrap; gap:2px 12px; }
+    .doc .title { flex:1 1 100%; }
+    .doc .folder { margin-left:0; max-width:100%; }
+    .doc summary button:first-of-type { margin-left:0; }
+    .hit { grid-template-columns: 44px 1fr; gap:4px 10px; }
+    .hit .txt { grid-column:2; }
+    .admin { margin-top:48px; }
+    .admin .paths span { display:block; width:auto; }
+    .admin .paths div { overflow-wrap:anywhere; }
+    .admin .actions { flex-wrap:wrap; }
+    dialog.syntax { max-width:calc(100vw - 24px); width:calc(100vw - 24px); }
+    dialog.syntax .box { padding:16px 18px; }
+    dialog.syntax td { padding-right:10px; }
+    pre.pagetext { padding:14px 16px; }
+  }
+  @media (max-width: 560px) {
+    .qrow { flex-wrap:wrap; }
+    .qrow input.q { flex-basis:100%; min-width:0; }
+    .qrow button.info { margin-left:auto; }
+    header .brand { flex:1 1 auto; }
+    .doc summary button { padding:0 7px; }
+  }
 </style>
 </head>
 <body>
