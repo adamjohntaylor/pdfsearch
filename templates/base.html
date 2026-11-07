@@ -66,7 +66,7 @@
   .error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px 16px; border-radius:10px; margin:0 0 24px; }
   .indexing { background:#eff6ff; border:1px solid #bfdbfe; padding:10px 16px; border-radius:10px; font-size:13px; margin:0 0 24px; }
 
-  .doc { padding:3px 0; margin:0; border-bottom:1px solid #f1f3f5; line-height:1.25; font-size:10pt; }
+  .doc { padding:1px 0; margin:0; border-bottom:1px solid #f1f3f5; line-height:1.15; font-size:10pt; }
   .doc .hits { margin:2px 0 4px 0; }
   details.hits-wrap summary.row { display:grid; grid-template-columns: 26ch 22ch auto auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
   .doc .title { font-size:10pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -76,7 +76,7 @@
   .doc .folder { max-width:30ch; margin-left:24px; overflow:hidden; text-overflow:ellipsis; }
   .doc .folder:empty { display:none; }
   .doc summary button:first-of-type { margin-left:24px; }
-  .doc summary button { font-size:9pt; padding:2px 10px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); white-space:nowrap; }
+  .doc summary button { font-size:9pt; padding:0 10px; line-height:1.5; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); white-space:nowrap; }
   details.hits-wrap summary.row::-webkit-details-marker { display:none; }
   .doc .caret::before { content:"▼"; font-size:8px; color:var(--accent); margin-left:2px; vertical-align:middle; }
   details.hits-wrap[open] .caret::before { content:"▲"; }
@@ -84,7 +84,7 @@
   details.hits-wrap[open] .caret.end { visibility:visible; }
   details.hits-wrap summary.row:hover .caret::before { color:var(--ink); }
   .hits { list-style:none; margin:4px 0 0; padding:0; }
-  .hit { display:grid; grid-template-columns: 60px 1fr auto; gap:14px; padding:2px 0; border-top:1px solid #f1f3f5; align-items:start; line-height:1.25; }
+  .hit { display:grid; grid-template-columns: 60px 1fr auto; gap:14px; padding:1px 0; border-top:1px solid #f1f3f5; align-items:start; line-height:1.25; }
   .hit .pg a { font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
   .hit .snip { color:#374151; }
   .hit .snip a { color:inherit; text-decoration:none; }
@@ -93,8 +93,7 @@
   mark { background:var(--mark); padding:0 1px; border-radius:2px; }
 
   .admin { margin-top:72px; border-top:1px solid var(--line); padding-top:28px; font-size:13px; color:var(--muted); }
-  .admin { position:relative; }
-  .admin .credits { position:absolute; right:0; bottom:0; font-size:11.5px; color:#9ca3af; text-align:right; }
+  .admin .paths div.credits { color:#9ca3af; }
   .admin .credits a { color:#9ca3af; }
   .admin .credits a:hover { color:var(--accent); }
   .admin .paths div { margin:0 0 8px; }
@@ -145,6 +144,7 @@
   <div class="bar" id="pane-bar" title="Drag to resize">
     <span class="name" id="pane-name"></span>
     <span class="links">
+      <a id="pane-txt" href="#" target="pdfviewer" title="Show the indexed page text in this pane" hidden>open text page here</a>
       <a id="pane-pdf" href="#" target="pdfviewer" title="Show the PDF at this page in this pane">open PDF here</a>
       <a id="pane-pop" href="#" target="_blank" title="Open the PDF at this page in its own browser tab">open PDF in tab</a>
       <button type="button" onclick="closePane()" title="Close (Esc)">close</button>
@@ -154,16 +154,23 @@
 </div>
 <script>
   // Links targeted at "pdfviewer" load into the bottom pane instead of a new tab.
-  function openPane(url, name, pdf){
+  // paneMode remembers whether the user last chose the page text or the PDF in the pane, so that
+  // clicking another hit keeps showing the same kind of view.
+  var paneMode = 'text';
+  function openPane(url, name, pdf, txt){
     var f = document.getElementById('pane-frame');
     if (f.getAttribute('src') !== url) f.src = url;
     document.getElementById('pane-name').textContent = name || '';
-    pdf = pdf || url;
+    pdf = pdf || url; txt = txt || url;
     document.getElementById('pane-pop').href = pdf;
     document.getElementById('pane-pdf').href = pdf;
+    document.getElementById('pane-txt').href = txt;
+    document.getElementById('pane-pdf').hidden = (paneMode === 'pdf');
+    document.getElementById('pane-txt').hidden = (paneMode !== 'pdf');
     document.body.classList.add('split');
   }
   function closePane(){
+    paneMode = 'text';
     document.body.classList.remove('split');
     document.body.style.paddingBottom = '';
     document.getElementById('pane').style.height = '';
@@ -177,7 +184,17 @@
     var row = a.closest('article.doc');
     var name = row ? (row.querySelector('.title')||{}).title || '' : document.getElementById('pane-name').textContent;
     if (a.closest('.title')) { var d = a.closest('details.hits-wrap'); if (d) d.open = true; }
-    openPane(a.href, name, a.dataset.pdf || null);
+    if (a.id === 'pane-pdf') paneMode = 'pdf';
+    else if (a.id === 'pane-txt') paneMode = 'text';
+    if (a.id === 'pane-pdf' || a.id === 'pane-txt') {
+      openPane(a.href, name, document.getElementById('pane-pdf').href, document.getElementById('pane-txt').href);
+      return;
+    }
+    var txt = a.href, pdf = a.dataset.pdf || null;
+    // The PDF view persists only while the user stays within the same paper; a hit in another paper,
+    // or an explicit "page text" link, returns the pane to the text view.
+    if (name !== document.getElementById('pane-name').textContent || a.classList.contains('textlink')) paneMode = 'text';
+    openPane((paneMode === 'pdf' && pdf) ? pdf : txt, name, pdf, txt);
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('split')) closePane(); });
   // The pane closes as soon as the user clicks anywhere outside it (other than on a link that would load it).

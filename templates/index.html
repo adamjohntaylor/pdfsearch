@@ -229,7 +229,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
       {% set pdf_url = url_for('view_pdf', doc_id=d.doc_id, page=p.page_no, hl=hl) %}{% set txt_url = url_for('page_text', page_id=p.page_id, q=q, stem=(1 if f.stem else 0)) %}
       <span class="pg"><a href="{{ txt_url }}" target="pane" data-pdf="{{ pdf_url }}">p. {{ p.page_no }}</a></span>
       <span class="snip"><a href="{{ txt_url }}" target="pane" data-pdf="{{ pdf_url }}">{{ p.snippet|safe }}</a></span>
-      <span class="txt"><a href="{{ pdf_url }}" target="pdfviewer" title="Open the PDF at this page">PDF</a></span>
+      <span class="txt"><a href="{{ txt_url }}" target="pane" class="textlink" data-pdf="{{ pdf_url }}" title="Show the indexed text of this page">page text</a></span>
     </li>
   {% endfor %}
   </ul>
@@ -239,11 +239,11 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 {% endif %}
 
 <div class="admin">
-  <div class="credits">Built with Python, Flask, PyMuPDF, SQLite FTS5, PDF.js and Tesseract · <a href="{{ url_for('help_page') }}#licences">acknowledgements &amp; licences</a></div>
   <div class="paths">
     <div><span>Index folders</span>{{ stats.roots|join('; ') }} <em>(edit config.json to change)</em></div>
     <div><span>Program location</span>{{ stats.program_dir }}</div>
     <div><span>Index</span>{{ stats.db_path }}</div>
+    <div class="credits"><span>Built with</span>Python, Flask, PyMuPDF, SQLite FTS5, PDF.js and Tesseract · <a href="{{ url_for('help_page') }}#licences">acknowledgements &amp; licences</a></div>
   </div>
   <div class="actions">
   {% if indexing.running %}
