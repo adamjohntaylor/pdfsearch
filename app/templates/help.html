@@ -114,7 +114,7 @@
 <p>Refinements chain: searching within the refined results narrows the document set again, and the trail above the summary (<code>pastoral w/5 power › mentor*</code>) shows the steps, with <strong>× back out</strong> returning to the previous set. While a trail is active, editing the main query box and searching again keeps the restriction; use <strong>clear search results</strong> or back out to drop it. The earlier queries are applied at engine level, so an ordered <code>pre/N</code> in an earlier step is treated as the unordered <code>w/N</code> for the purpose of choosing documents; the current query is always evaluated exactly. Export CSV respects the restriction.</p>
 
 <h2 id="index">The index</h2>
-<p>The folders being indexed are listed at the foot of the search page and are set in <code>config.json</code>. <strong>Update index</strong> reads new and changed files, removes entries for files that have been deleted or moved, and leaves everything else untouched; it is safe to run as often as you like, and <code>index.bat</code> does the same from a command window for scheduling. <strong>Rebuild from scratch</strong> deletes the index first, which is the remedy if the index ever seems inconsistent. Searching continues to work while indexing runs; progress (file <em>n</em> of <em>N</em>, and the file being read) is shown in a strip along the bottom of the window, replaced by a one-line summary of what changed when it finishes.</p>
+<p>The folders being indexed are listed at the foot of the search page and are set in <code>config.json</code>. <strong>Update index</strong> reads new and changed files, removes entries for files that have been deleted or moved, and leaves everything else untouched; it is safe to run as often as you like, and <code>tools\index.bat</code> does the same from a command window for scheduling. <strong>Rebuild from scratch</strong> deletes the index first, which is the remedy if the index ever seems inconsistent. Searching continues to work while indexing runs; progress (file <em>n</em> of <em>N</em>, and the file being read) is shown in a strip along the bottom of the window, replaced by a one-line summary of what changed when it finishes.</p>
 <p>Pages with no text layer (scans) are skipped unless OCR is on. <strong>Update with OCR</strong> runs Tesseract over such pages; it needs Tesseract installed and either on the PATH or named in <code>config.json</code>. OCR text is indexed like any other, and the viewer still opens the original scan at the right page, though highlighting cannot work on an image.</p>
 
 <h2 id="issues">Extraction issues</h2>
@@ -129,7 +129,7 @@
 </div>
 
 <h2 id="licences">Acknowledgements and licences</h2>
-<p>PDFSearch is a small amount of glue around mature open-source components, which do the real work. Each is used unmodified and under its own licence; the licence texts are in <code>THIRD-PARTY-LICENCES.txt</code> in the program folder.</p>
+<p>PDFSearch is a small amount of glue around mature open-source components, which do the real work. Each is used unmodified and under its own licence; the licence texts are in <code>docs\THIRD-PARTY-LICENCES.txt</code> in the program folder.</p>
 <table>
 <tr><th>Component</th><th>Role here</th><th>Licence</th></tr>
 <tr><td class="q"><a href="https://www.python.org/">Python</a></td><td>the language the program is written in</td><td>PSF License</td></tr>

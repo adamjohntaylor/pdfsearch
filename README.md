@@ -24,8 +24,9 @@ index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine.
    files a second; progress is shown on the page. Later runs are incremental: only new or changed files are
    read.
 
-`index.bat` does the same indexing from a command window. To keep the index
-current automatically, double-click `install-auto-update-task.bat` once: it
+`tools\index.bat` does the same indexing from a command window. To keep the
+index current automatically, double-click `tools\install-auto-update-task.bat`
+once: it
 registers Task Scheduler jobs that run an incremental update five minutes
 after you log on and every two hours while the PC is awake (a run missed
 while it sleeps is simply skipped). Output goes to `auto-index.log`.
@@ -113,15 +114,20 @@ scanned collection; the results are kept, so it is only done once per file.
 ## Files
 
 ```
-app.py        Flask web application (search UI, viewer, export, reindex)
-indexer.py    builds and updates the SQLite/FTS5 index
-query.py      parser for the query language
-search.py     runs queries, evaluates ordered proximity, groups results
-config.json   folders to index, port, OCR settings
-index.db      the index (created on first run; delete to rebuild)
-auto-index.bat / install-auto-update-task.bat   unattended index update (at logon and 2-hourly) for Task Scheduler
-static/pdfjs  bundled PDF.js viewer
-templates/    HTML
+run.bat              start the server (the desktop shortcut points here)
+setup.bat            one-click installation on a new PC
+push.bat             commit and push the program to GitHub
+config.json          folders to index, port, OCR settings (config.example.json is the template)
+index.db             the index (created on first run; delete to rebuild)
+app\app.py           Flask web application (search UI, viewer, export, reindex)
+app\indexer.py       builds and updates the SQLite/FTS5 index
+app\query.py         parser for the query language
+app\search.py        runs queries, evaluates ordered proximity, groups results
+app\templates\       HTML
+app\static\pdfjs\    bundled PDF.js viewer
+tools\index.bat      command-line indexing (--rebuild, --ocr)
+tools\auto-index.bat / install-auto-update-task.bat   unattended update (at logon and 2-hourly) for Task Scheduler
+docs\                installation note and third-party licence texts
 ```
 
 ## Limitations worth knowing
@@ -138,5 +144,5 @@ inflection; the page itself is always the right one.
 
 PDFSearch is glue around Python, Flask, PyMuPDF (AGPL v3), SQLite FTS5,
 Mozilla's PDF.js (Apache 2.0) and, optionally, Tesseract OCR (Apache 2.0).
-See `THIRD-PARTY-LICENCES.txt` for the licence texts, or Help >
+See `docs\THIRD-PARTY-LICENCES.txt` for the licence texts, or Help >
 Acknowledgements in the app.

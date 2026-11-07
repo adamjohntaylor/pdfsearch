@@ -34,7 +34,8 @@ from indexer import connect, load_config, run_index
 from query import parse
 from search import QueryError, page_text_highlighted, search, tokenize_like_index
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent          # app\
+ROOT = HERE.parent                                # program folder
 app = Flask(__name__, template_folder=str(HERE / "templates"), static_folder=str(HERE / "static"))
 CFG = load_config()
 app.config["TEMPLATES_AUTO_RELOAD"] = True   # edits to templates/ show on the next page load
@@ -72,7 +73,7 @@ def index_stats() -> dict:
         "docs": docs, "pages": pages, "issues": issues,
         "last_indexed": time.strftime("%d %b %Y %H:%M", time.localtime(float(last[0]))) if last else "never",
         "roots": CFG["roots"],
-        "program_dir": str(HERE),
+        "program_dir": str(ROOT),
         "db_path": CFG["db_path"],
     }
 
@@ -363,7 +364,7 @@ if __name__ == "__main__":
     import logging
     logging.getLogger("werkzeug").setLevel(logging.ERROR)   # keep the console for indexing output
     port = int(CFG.get("port", 5055))
-    print(f"PDF SEARCH SERVER  -  http://localhost:{port}/  -  program: {HERE}\n"
+    print(f"PDF SEARCH SERVER  -  http://localhost:{port}/  -  program: {ROOT}\n"
           f"Leave this window open; close it to stop the server.\n", flush=True)
     if "--no-browser" not in sys.argv:
         threading.Timer(1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()

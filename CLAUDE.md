@@ -19,6 +19,12 @@ it was extraction diagnostics (see Issues below).
 
 - Program: `D:\Users\adam\Utilities\pdfSearch` on **Hannah** (Adam's own PC).
   Not in OneDrive — the `.venv` and the index would otherwise be synced.
+  Layout (since 7 Nov 2026): the root holds only what is launched by hand
+  (`run.bat`, `setup.bat`, `push.bat`), `config.json`, `requirements.txt`,
+  the docs and the index; code is in `app\` (with `templates\` and
+  `static\`), helper scripts in `tools\`, notes and licences in `docs\`.
+  `indexer.py` resolves `config.json` and a relative `db` against `ROOT`
+  (the parent of `app\`); the `tools\*.bat` files `cd` to `%~dp0..`.
 - Repository: `https://github.com/adamjohntaylor/pdfsearch` (private; branch
   `main`). Pushes must be run from Windows, where Git Credential Manager
   holds the GitHub login; the Linux shell Claude uses on Hannah can commit
@@ -45,18 +51,19 @@ it was extraction diagnostics (see Issues below).
 
 | File | Role |
 |---|---|
-| `app.py` | Flask routes: `/` search, `/view/<doc>/<page>` (PDF.js viewer, hits highlighted), `/pdf/...` (serves the file), `/page/<id>` (indexed text with marks), `/export.csv`, `/issues`, `/issues.csv`, `/open/<doc>`, `/reveal/<doc>`, `/reindex` (POST, background thread), `/status` (JSON, polled by the page), `/help`. Template auto-reload is on. |
-| `indexer.py` | Walks `roots`, extracts page text with PyMuPDF (OCR fallback via Tesseract when enabled), keeps `docs`, `pages`, two FTS5 tables (`fts_stem`, Porter; `fts_exact`), fts5vocab instance tables (token positions), `issues`, `meta`. Incremental by size+mtime; an OCR run revisits files flagged scanned/partial. Year is the four-digit year in the file name (PDF dates ignored). |
-| `query.py` | Parser → AST → FTS5 expression. Grammar: implicit/explicit AND, OR, binary NOT, phrases, prefix `*` (also on the last word of a phrase), `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
-| `search.py` | Runs the FTS query, evaluates the AST exactly for `pre/N` using token positions, groups page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
-| `templates/` | `base.html` (styles, header with "By ajt", Issues/Help links, dialog close-on-outside-click/blur), `index.html` (search page, info popups, results, footer with paths and the three index buttons), `help.html` (full guide), `issues.html`, `page.html`. |
-| `static/pdfjs/` | Mozilla PDF.js 5.4 prebuilt viewer; opened as `viewer.html?file=…#page=N&search=terms&phrase=false`. Do not edit. |
+| `app\app.py` | Flask routes: `/` search, `/view/<doc>/<page>` (PDF.js viewer, hits highlighted), `/pdf/...` (serves the file), `/page/<id>` (indexed text with marks), `/export.csv`, `/issues`, `/issues.csv`, `/open/<doc>`, `/reveal/<doc>`, `/reindex` (POST, background thread), `/status` (JSON, polled by the page), `/help`. Template auto-reload is on. |
+| `app\indexer.py` | Walks `roots`, extracts page text with PyMuPDF (OCR fallback via Tesseract when enabled), keeps `docs`, `pages`, two FTS5 tables (`fts_stem`, Porter; `fts_exact`), fts5vocab instance tables (token positions), `issues`, `meta`. Incremental by size+mtime; an OCR run revisits files flagged scanned/partial. Year is the four-digit year in the file name (PDF dates ignored). |
+| `app\query.py` | Parser → AST → FTS5 expression. Grammar: implicit/explicit AND, OR, binary NOT, phrases, prefix `*` (also on the last word of a phrase), `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
+| `app\search.py` | Runs the FTS query, evaluates the AST exactly for `pre/N` using token positions, groups page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
+| `app\templates\` | `base.html` (styles, header with "By ajt", Issues/Help links, dialog close-on-outside-click/blur), `index.html` (search page, info popups, results, footer with paths and the three index buttons), `help.html` (full guide), `issues.html`, `page.html`. |
+| `app\static\pdfjs\` | Mozilla PDF.js 5.4 prebuilt viewer; opened as `viewer.html?file=…#page=N&search=terms&phrase=false`. Do not edit. |
 | `config.json` | `roots`, `db`, `ocr`, `ocr_language`, `tesseract`, `open_command`, `port`, `extensions`. |
 | `run.bat` | Starts the server: titled "PDF SEARCH SERVER", purple console, 100×37 window with 3000-line scroll-back; creates `.venv` on first run. |
-| `index.bat` | Command-line indexing (`--rebuild`, `--ocr`). |
-| `auto-index.bat`, `install-auto-update-task.bat` | Unattended incremental update, logged to `auto-index.log`; the installer registers Task Scheduler jobs "PDFSearch update at logon" (5 min after logon) and "PDFSearch update 2-hourly" (from 08:00, interactive). Hannah sleeps overnight, so no nightly task. |
-| `setup.bat`, `INSTALL-ON-A-NEW-PC.txt` | One-click setup on a new machine: installs Python via winget if absent, discards copied `.venv`/`index.db` (after confirmation if an index exists), rebuilds the environment, asks for the PDF folder and the index folder (synced folders — OneDrive, Google Drive, Dropbox, iCloud — are refused), offers Tesseract via winget, writes config.json, creates a desktop shortcut, registers the update tasks, starts the server. |
-| `setup-python.bat` | Earlier one-off Python installer; superseded by setup.bat but harmless. |
+| `tools\index.bat` | Command-line indexing (`--rebuild`, `--ocr`). |
+| `tools\auto-index.bat`, `tools\install-auto-update-task.bat` | Unattended incremental update, logged to `auto-index.log`; the installer registers Task Scheduler jobs "PDFSearch update at logon" (5 min after logon) and "PDFSearch update 2-hourly" (from 08:00, interactive). Hannah sleeps overnight, so no nightly task. |
+| `setup.bat`, `docs\INSTALL-ON-A-NEW-PC.txt` | One-click setup on a new machine: installs Python via winget if absent, discards copied `.venv`/`index.db` (after confirmation if an index exists), rebuilds the environment, asks for the PDF folder and the index folder (synced folders — OneDrive, Google Drive, Dropbox, iCloud — are refused), offers Tesseract via winget, writes config.json, creates a desktop shortcut, registers the update tasks, starts the server. |
+| `push.bat`, `tools\push.ps1` | Commit anything uncommitted (asks for a message) and push to GitHub from Windows. |
+| `docs\THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components. |
 | `README.md` | User documentation. |
 
 ## UI (as of 7 Nov 2026)
@@ -89,7 +96,10 @@ not failures.
   over the flagged files followed.
 - Year rule was changed (file-name only) after the first index; a **Rebuild
   from scratch** is still needed to re-derive years for the whole collection.
-- Automatic updates: `install-auto-update-task.bat` to be run once on Hannah.
+- Automatic updates and the desktop shortcut are installed on Hannah. After
+  the 7 Nov reorganisation the two Task Scheduler jobs must be re-registered
+  once (`tools\install-auto-update-task.bat`) so they point at the moved
+  `auto-index.bat`; the shortcut targets `run.bat`, which did not move.
 - Not yet installed on the university laptop or Josh's PC.
 
 ## Conventions for future work

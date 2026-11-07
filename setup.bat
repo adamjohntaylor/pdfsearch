@@ -32,7 +32,7 @@ if exist ".venv" (
     echo  Removing the Python environment copied from the other computer ...
     rmdir /s /q ".venv"
 )
-if exist "__pycache__" rmdir /s /q "__pycache__"
+if exist "app\__pycache__" rmdir /s /q "app\__pycache__"
 
 rem ---- 1. Python ---------------------------------------------------------------
 call :findpython
@@ -137,11 +137,11 @@ if exist "%USERPROFILE%\Desktop\PDFSearch.lnk" (echo  Desktop shortcut created.)
 rem ---- 6. automatic updates ----------------------------------------------
 echo.
 echo  Registering automatic index updates (5 minutes after logon, and every 2 hours) ...
-schtasks /Create /F /TN "PDFSearch update at logon" /SC ONLOGON /DELAY 0005:00 /IT /TR "\"%~dp0auto-index.bat\"" >nul && set "T1=ok"
-schtasks /Create /F /TN "PDFSearch update 2-hourly" /SC HOURLY /MO 2 /ST 08:00 /IT /TR "\"%~dp0auto-index.bat\"" >nul && set "T2=ok"
+schtasks /Create /F /TN "PDFSearch update at logon" /SC ONLOGON /DELAY 0005:00 /IT /TR "\"%~dp0tools\auto-index.bat\"" >nul && set "T1=ok"
+schtasks /Create /F /TN "PDFSearch update 2-hourly" /SC HOURLY /MO 2 /ST 08:00 /IT /TR "\"%~dp0tools\auto-index.bat\"" >nul && set "T2=ok"
 if defined T1 if defined T2 (echo  Scheduled tasks registered.) 
-if not defined T1 echo  Could not register the logon task; run install-auto-update-task.bat later.
-if not defined T2 echo  Could not register the 2-hourly task; run install-auto-update-task.bat later.
+if not defined T1 echo  Could not register the logon task; run tools\install-auto-update-task.bat later.
+if not defined T2 echo  Could not register the 2-hourly task; run tools\install-auto-update-task.bat later.
 
 rem ---- 7. start ----------------------------------------------------------------
 echo.

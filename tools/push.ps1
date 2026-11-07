@@ -1,10 +1,10 @@
 # push.ps1 - commit any local changes to PDFSearch and push them to GitHub.
-# Run via push.bat (which bypasses the execution policy for this script only).
+# Run via push.bat in the program folder (it bypasses the execution policy for this script only).
 # Authentication comes from Git Credential Manager (the same login the
 # Sydney dashboard uses), so no token is needed here.
 
 $ErrorActionPreference = "Stop"
-Set-Location -LiteralPath $PSScriptRoot
+Set-Location -LiteralPath (Join-Path $PSScriptRoot "..")
 
 $host.UI.RawUI.WindowTitle = "PDFSearch - push to GitHub"
 Write-Host ""

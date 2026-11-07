@@ -30,8 +30,9 @@ from pathlib import Path
 
 import pymupdf
 
-HERE = Path(__file__).resolve().parent
-CONFIG_PATH = HERE / "config.json"
+HERE = Path(__file__).resolve().parent          # app\
+ROOT = HERE.parent                                # program folder (config.json, index.db)
+CONFIG_PATH = ROOT / "config.json"
 
 
 # --------------------------------------------------------------------------- #
@@ -48,7 +49,7 @@ def load_config() -> dict:
     cfg.setdefault("extensions", [".pdf"])
     db = Path(cfg["db"])
     if not db.is_absolute():
-        db = HERE / db
+        db = ROOT / db
     cfg["db_path"] = str(db)
     return cfg
 
