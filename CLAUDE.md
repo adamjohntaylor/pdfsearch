@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 7 November 2026.
+Guidance for Claude when working on this project. Last revised 8 November 2026.
 
 ## What it is
 
@@ -136,6 +136,16 @@ not failures.
 - Not yet installed on Josh's Mac. The macOS port beyond the basics above
   is on hold.
 
+- 8 Nov 2026 (on the laptop; push, then `PDFSearch-UPDATE.bat` on Hannah): an
+  unavailable root (e.g. `V:` unmapped off-campus) no longer empties the index;
+  snippets and page text are HTML-escaped (`p < 0.05` used to break the page);
+  `index\index.lock` stops two indexers running at once; `auto-index.log` is
+  rotated at ~1 MB; a second launch of the server just opens the browser; an
+  interrupted rebuild shows a banner until a full pass completes; results can
+  be sorted by relevance, year or file name and their file names copied as
+  citation keys; parser errors name the problem; tests in
+  `tools\test_pdfsearch.py` with synthetic PDFs from `tools\make-test-pdfs.py`.
+
 ## Conventions for future work
 
 - Edit files in place on Hannah through the connected folder; Windows batch
@@ -158,4 +168,6 @@ not failures.
 - When a file is added, moved or renamed: update `docs\FILES.md`, this file,
   and the copies of both in the Claude project knowledge.
 - Test query or indexing changes against a small folder of synthetic PDFs
-  before touching the real collection.
+  before touching the real collection: `.venv\Scripts\python.exe
+  tools\test_pdfsearch.py` does this in a temporary folder; add a case to
+  `PARSER_CASES` for every change to the query language.

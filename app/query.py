@@ -155,6 +155,15 @@ def collect_terms(node, out: list[str]) -> None:
 # Tokeniser and parser
 # --------------------------------------------------------------------------- #
 def tokenize(q: str):
+    if q.count('"') % 2:
+        raise QueryError('unbalanced quotation marks: every phrase needs an opening and a closing "')
+    depth = 0
+    for ch in re.sub(r'"[^"]*"', " ", q):      # parentheses inside phrases are literal
+        depth += (ch == "(") - (ch == ")")
+        if depth < 0:
+            raise QueryError("a closing parenthesis has no matching opening one")
+    if depth:
+        raise QueryError("missing closing parenthesis")
     pos = 0
     for m in TOKEN_RE.finditer(q):
         if m.start() != pos and q[pos:m.start()].strip():
@@ -267,7 +276,18 @@ class Parser:
                 raise QueryError("missing closing parenthesis")
             return inner
         if kind is None:
+            prev = self.tokens[self.i - 2] if self.i >= 2 else (None, None)
+            if prev[0] == "op":
+                raise QueryError(f"the query ends with {prev[1]}; add a term after it")
+            if prev[0] in ("w", "pre"):
+                raise QueryError(f"the query ends with {prev[0]}/{prev[1]}; add the term that should follow")
             raise QueryError("query ends unexpectedly")
+        if kind == "op":
+            raise QueryError(f"{text} must come between two terms, e.g.  pastoral {text} power")
+        if kind in ("w", "pre"):
+            raise QueryError(f"{kind}/{text} must come between two terms, e.g.  pastoral {kind}/{text} power")
+        if kind == "rparen":
+            raise QueryError("empty parentheses, or a ) where a term was expected")
         raise QueryError(f"unexpected {text!r}")
 
     def parse_flat_group(self) -> Group:

@@ -16,6 +16,7 @@ Routes
 from __future__ import annotations
 
 import csv
+import html
 import io
 import os
 import sqlite3
@@ -32,7 +33,7 @@ from flask import (Flask, Response, abort, g, jsonify, redirect, render_template
 
 from indexer import connect, load_config, run_index
 from query import parse
-from search import QueryError, page_text_highlighted, search, tokenize_like_index
+from search import QueryError, page_text_highlighted, search, to_html, tokenize_like_index
 
 HERE = Path(__file__).resolve().parent          # app\
 ROOT = HERE.parent                                # program folder
@@ -69,9 +70,13 @@ def index_stats() -> dict:
     docs, pages = con.execute("SELECT COUNT(*), COALESCE(SUM(npages),0) FROM docs").fetchone()
     last = con.execute("SELECT value FROM meta WHERE key='last_indexed'").fetchone()
     issues = con.execute("SELECT COUNT(*) FROM issues").fetchone()[0]
+    rebuild = con.execute("SELECT value FROM meta WHERE key='rebuild_started'").fetchone()
     return {
         "docs": docs, "pages": pages, "issues": issues,
         "last_indexed": time.strftime("%d %b %Y %H:%M", time.localtime(float(last[0]))) if last else "never",
+        # An unfinished rebuild (started, then interrupted): the index covers only part of the collection
+        "rebuild_incomplete": (time.strftime("%d %b %Y %H:%M", time.localtime(float(rebuild[0])))
+                               if rebuild and not INDEX_STATE["running"] else None),
         "roots": CFG["roots"],
         "program_dir": str(ROOT),
         "db_path": CFG["db_path"],
@@ -142,7 +147,11 @@ def parse_filters():
         "year_from": intval("year_from"),
         "year_to": intval("year_to"),
         "within": [w.strip() for w in request.args.getlist("within") if w.strip()],
+        "sort": request.args.get("sort", "relevance") if request.args.get("sort") in SORTS else "relevance",
     }
+
+
+SORTS = {"relevance": "relevance", "year": "year, newest first", "year_asc": "year, oldest first", "filename": "file name"}
 
 
 def highlight_terms(con, terms: list[str], stem: bool) -> str:
@@ -191,7 +200,7 @@ def home():
         except sqlite3.OperationalError as exc:
             error = f"The search engine rejected that query: {exc}"
     return render_template("index.html", q=q, f=filters, result=result, error=error,
-                           hl=hl, stats=index_stats(), indexing=INDEX_STATE)
+                           hl=hl, stats=index_stats(), indexing=INDEX_STATE, sorts=SORTS)
 
 
 ISSUE_LABELS = {
@@ -283,7 +292,7 @@ def export_csv():
     w.writerow(["file", "folder", "title", "author", "year", "page", "snippet", "path"])
     for d in result.docs:
         for p in d.pages:
-            snippet = p.snippet.replace("<mark>", "[").replace("</mark>", "]").replace("\n", " ")
+            snippet = html.unescape(p.snippet.replace("<mark>", "[").replace("</mark>", "]")).replace("\n", " ")
             w.writerow([d.filename, d.folder, d.title or "", d.author or "", d.year or "", p.page_no, snippet, d.path])
     data = buf.getvalue().encode("utf-8-sig")
     name = "pdfsearch_" + "".join(c if c.isalnum() else "_" for c in q)[:40] + ".csv"
@@ -333,11 +342,11 @@ def page_text(page_id: int):
     hl = ""
     try:
         text = page_text_highlighted(db(), page_id, q, stem) if q else \
-            db().execute("SELECT text FROM pages WHERE id=?", (page_id,)).fetchone()[0]
+            to_html(db().execute("SELECT text FROM pages WHERE id=?", (page_id,)).fetchone()[0])
         if q:
             hl = highlight_terms(db(), parse(q).terms, stem)
     except QueryError:
-        text = db().execute("SELECT text FROM pages WHERE id=?", (page_id,)).fetchone()[0]
+        text = to_html(db().execute("SELECT text FROM pages WHERE id=?", (page_id,)).fetchone()[0])
     return render_template("page.html", text=text, page_no=page_no, doc_id=doc_id,
                            filename=filename, title=title or filename, q=q, stem=stem, hl=hl)
 
@@ -372,6 +381,18 @@ if __name__ == "__main__":
     import logging
     logging.getLogger("werkzeug").setLevel(logging.ERROR)   # keep the console for indexing output
     port = int(CFG.get("port", 5055))
+    # Already running (the shortcut was double-clicked again)? Then just show the existing server.
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(0.5)
+        already = probe.connect_ex(("127.0.0.1", port)) == 0
+    if already:
+        print(f"PDFSearch is already running at http://localhost:{port}/ - opening it in your browser.\n"
+              f"(Close this window; the other PDF SEARCH SERVER window is the live one.)", flush=True)
+        if "--no-browser" not in sys.argv:
+            webbrowser.open(f"http://127.0.0.1:{port}/")
+        time.sleep(3)
+        sys.exit(0)
     print(f"PDF SEARCH SERVER  -  http://localhost:{port}/  -  program: {ROOT}\n"
           f"Leave this window open; close it to stop the server.\n", flush=True)
     if "--no-browser" not in sys.argv:

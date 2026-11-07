@@ -323,8 +323,61 @@ def iter_pdfs(roots: list[str], extensions: list[str]):
                     yield Path(dirpath) / f
 
 
+def missing_roots(roots: list[str]) -> list[str]:
+    """Configured folders that cannot be seen right now (unmapped network drive, unmounted volume)."""
+    return [r for r in roots if not Path(r).exists()]
+
+
+LOCK_STALE_SECONDS = 6 * 3600     # a lock older than this is assumed left behind by a crash
+
+
+class IndexBusy(RuntimeError):
+    pass
+
+
+def acquire_lock(db_path: str) -> str:
+    """Create index\\index.lock atomically; raise IndexBusy if another run holds it.
+
+    The web server's background thread and the Task Scheduler job are separate processes, so
+    this is what stops them indexing the same files at once. The file holds the pid, the start
+    time and a label, which is shown in the error."""
+    lock = str(Path(db_path).with_suffix(".lock"))
+    Path(lock).parent.mkdir(parents=True, exist_ok=True)
+    for attempt in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                age = time.time() - os.path.getmtime(lock)
+                with open(lock, encoding="utf-8") as fh:
+                    info = fh.read().strip()
+            except OSError:
+                age, info = 0, ""
+            if age > LOCK_STALE_SECONDS and attempt == 0:
+                os.remove(lock)                       # stale: take it over
+                continue
+            raise IndexBusy(f"another index run is in progress ({info or 'details unknown'}); "
+                            f"wait for it to finish, or delete {lock} if it has crashed")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(f"pid {os.getpid()}, started {time.strftime('%d %b %Y %H:%M:%S')}, "
+                     f"{'web server' if 'flask' in sys.modules else 'command line / scheduled task'}")
+        return lock
+    raise IndexBusy("could not create the index lock file")
+
+
 def run_index(cfg: dict, rebuild: bool = False, force_ocr: bool = False, progress=None) -> dict:
     """Index everything under cfg['roots'].  `progress(done, total, path, result, pages)` is optional."""
+    lock = acquire_lock(cfg["db_path"])
+    try:
+        return _run_index(cfg, rebuild, force_ocr, progress)
+    finally:
+        try:
+            os.remove(lock)
+        except OSError:
+            pass
+
+
+def _run_index(cfg: dict, rebuild: bool, force_ocr: bool, progress) -> dict:
     db_path = cfg["db_path"]
     if rebuild and os.path.exists(db_path):
         for suffix in ("", "-wal", "-shm"):
@@ -333,6 +386,10 @@ def run_index(cfg: dict, rebuild: bool = False, force_ocr: bool = False, progres
             except FileNotFoundError:
                 pass
     con = connect(db_path)
+    if rebuild:
+        # Marks an unfinished rebuild; cleared when the run completes so the UI can warn meanwhile.
+        con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('rebuild_started', ?)", (str(time.time()),))
+        con.commit()
     use_ocr = bool(cfg.get("ocr")) or force_ocr
     if cfg.get("tesseract"):   # e.g. "C:/Program Files/Tesseract-OCR"
         os.environ["PATH"] = cfg["tesseract"] + os.pathsep + os.environ.get("PATH", "")
@@ -340,9 +397,11 @@ def run_index(cfg: dict, rebuild: bool = False, force_ocr: bool = False, progres
         print("  ! OCR requested but tesseract was not found; pages without a text layer will be skipped",
               file=sys.stderr)
 
+    absent = missing_roots(cfg["roots"])
     files = list(iter_pdfs(cfg["roots"], cfg["extensions"]))
     seen = set()
-    stats = {"added": 0, "updated": 0, "skipped": 0, "failed": 0, "removed": 0, "total": len(files)}
+    stats = {"added": 0, "updated": 0, "skipped": 0, "failed": 0, "removed": 0, "total": len(files),
+             "missing_roots": absent, "removal_skipped": False}
     t0 = time.time()
     for n, path in enumerate(files, start=1):
         seen.add(str(path))
@@ -355,19 +414,30 @@ def run_index(cfg: dict, rebuild: bool = False, force_ocr: bool = False, progres
         elif result != "skipped":
             print(f"[{n}/{len(files)}] {result:8s} {path.name}  ({npages} pages)")
 
-    # Remove index entries for files that no longer exist
-    for doc_id, path in con.execute("SELECT id, path FROM docs").fetchall():
-        if path not in seen:
-            delete_doc(con, doc_id)
-            stats["removed"] += 1
-    for (path,) in con.execute("SELECT path FROM issues").fetchall():
-        if path not in seen:
-            con.execute("DELETE FROM issues WHERE path=?", (path,))
+    # Remove index entries for files that no longer exist -- but not when a configured folder
+    # could not be seen at all (an unmapped network drive, say), or the walk found nothing where
+    # the index holds documents: either would wrongly empty the whole index.
+    indexed = con.execute("SELECT COUNT(*) FROM docs").fetchone()[0]
+    if absent or (not files and indexed):
+        stats["removal_skipped"] = True
+        why = f"folder(s) not found: {'; '.join(absent)}" if absent else "no files were found"
+        print(f"  ! {why}; keeping existing index entries rather than removing them", file=sys.stderr)
+    else:
+        for doc_id, path in con.execute("SELECT id, path FROM docs").fetchall():
+            if path not in seen:
+                delete_doc(con, doc_id)
+                stats["removed"] += 1
+        for (path,) in con.execute("SELECT path FROM issues").fetchall():
+            if path not in seen:
+                con.execute("DELETE FROM issues WHERE path=?", (path,))
     con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('last_indexed', ?)", (str(time.time()),))
+    if not absent:
+        con.execute("DELETE FROM meta WHERE key='rebuild_started'")   # a complete pass has been made
     con.commit()
     con.execute("INSERT INTO fts_stem(fts_stem) VALUES('optimize')")
     con.execute("INSERT INTO fts_exact(fts_exact) VALUES('optimize')")
     con.commit()
+    con.execute("PRAGMA optimize")   # refresh the query planner's statistics after the changes
     con.close()
     stats["seconds"] = round(time.time() - t0, 1)
     return stats
@@ -382,11 +452,15 @@ def main() -> None:
     if not cfg["roots"]:
         sys.exit("No folders listed under \"roots\" in config\\config.json")
     print(f"Indexing {len(cfg['roots'])} folder(s) into {cfg['db_path']}")
-    stats = run_index(cfg, rebuild=args.rebuild, force_ocr=args.ocr)
+    try:
+        stats = run_index(cfg, rebuild=args.rebuild, force_ocr=args.ocr)
+    except IndexBusy as exc:
+        sys.exit(f"Skipped: {exc}")
     print(
         f"Done in {stats['seconds']}s: {stats['added']} added, {stats['updated']} updated, "
         f"{stats['skipped']} unchanged, {stats['removed']} removed, {stats['failed']} failed "
         f"(of {stats['total']} files)."
+        + ("  Removal of vanished files was skipped because a folder was unavailable." if stats["removal_skipped"] else "")
     )
 
 

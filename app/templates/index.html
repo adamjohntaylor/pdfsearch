@@ -24,9 +24,13 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
   }); })();
 </script>
 {% elif indexing.result %}
-<div class="indexing status-bar">Index updated in {{ indexing.result.seconds }}s: {{ indexing.result.added }} added, {{ indexing.result.updated }} updated, {{ indexing.result.skipped }} unchanged, {{ indexing.result.removed }} removed, {{ indexing.result.failed }} failed.</div>
+<div class="indexing status-bar">Index updated in {{ indexing.result.seconds }}s: {{ indexing.result.added }} added, {{ indexing.result.updated }} updated, {{ indexing.result.skipped }} unchanged, {{ indexing.result.removed }} removed, {{ indexing.result.failed }} failed.
+  {% if indexing.result.removal_skipped %}<strong>Folder unavailable ({{ indexing.result.missing_roots|join('; ') or 'no files found' }}): existing entries were kept, nothing was removed.</strong>{% endif %}</div>
 {% elif indexing.error %}
 <div class="error status-bar">Indexing failed: {{ indexing.error }}</div>
+{% endif %}
+{% if stats.rebuild_incomplete and not indexing.running %}
+<div class="indexing">A rebuild started at {{ stats.rebuild_incomplete }} did not finish, so the index covers only the files re-read so far ({{ stats.docs }} documents). Click <strong>Update index</strong> below to carry on from where it stopped.</div>
 {% endif %}
 
 <form class="search" method="get" action="{{ url_for('home') }}">
@@ -45,8 +49,9 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
       <button type="button" class="info small" onclick="document.getElementById('filenameinfo').showModal()" title="About the filename filter" aria-label="About the filename filter">i</button></label>
     <label title="Publication year from the four digits in the file name; either end may be left empty">year <input class="narrow" type="number" name="year_from" value="{{ f.year_from or '' }}" placeholder="from"> <span class="dash">–</span> <input class="narrow" type="number" name="year_to" value="{{ f.year_to or '' }}" placeholder="to">
       <button type="button" class="info small" onclick="document.getElementById('yearinfo').showModal()" title="About the year filter" aria-label="About the year filter">i</button></label>
+    <label title="Order of the documents in the results">sort by <select name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <span class="tools">
-      <label>recent searches <select id="recent" onchange="if(this.value){location.href=this.value}" title="Your last 10 searches (kept in this browser)"><option value="">—</option></select></label>
+      <select id="recent" onchange="if(this.value){location.href=this.value}" title="Your last 10 searches (kept in this browser)" aria-label="Recent searches"><option value="">recent searches…</option></select>
       <a class="clear" href="{{ url_for('home') }}" title="Clear the query, filters and results">clear search results</a>
     </span>
   </div>
@@ -187,13 +192,23 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
 {% if f.within %}
 <div class="within-trail">within results for
   {% for w in f.within %}<span class="step"><code>{{ w }}</code></span>{% if not loop.last %} › {% endif %}{% endfor %}
-  <a class="drop" href="{{ url_for('home', q=f.within[-1], within=f.within[:-1], stem=(1 if f.stem else 0), folder=f.folder, filename=f.filename, year_from=f.year_from, year_to=f.year_to) }}" title="Step back out to the previous results">× back out</a>
+  <a class="drop" href="{{ url_for('home', q=f.within[-1], within=f.within[:-1], stem=(1 if f.stem else 0), sort=f.sort, folder=f.folder, filename=f.filename, year_from=f.year_from, year_to=f.year_to) }}" title="Step back out to the previous results">× back out</a>
 </div>
 {% endif %}
 <div class="summary">
   <strong>{{ result.page_hits }} page hit{{ '' if result.page_hits == 1 else 's' }} in {{ result.docs|length }} document{{ '' if result.docs|length == 1 else 's' }}</strong>
   {% if result.truncated %}<span>(showing the first 2000 pages by relevance)</span>{% endif %}
-  {% if result.page_hits %}<a href="{{ url_for('export_csv', **request.args) }}">Export CSV</a>{% endif %}
+  {% if result.page_hits %}<a href="{{ url_for('export_csv', **request.args) }}">Export CSV</a>
+  <a href="#" id="copy-names" title="Copy the file names of these documents (your citation keys) to the clipboard, comma-separated" onclick="return copyNames(this)">copy file names</a>
+  <script>
+    var RESULT_NAMES = {{ result.docs|map(attribute='filename')|map('replace', '.pdf', '')|list|tojson }};
+    function copyNames(a){
+      navigator.clipboard.writeText(RESULT_NAMES.join(', ')).then(function(){
+        var t=a.textContent; a.textContent='copied '+RESULT_NAMES.length+' names'; setTimeout(function(){a.textContent=t;},1800);
+      }, function(){ prompt('Copy the file names:', RESULT_NAMES.join(', ')); });
+      return false;
+    }
+  </script>{% endif %}
   <span class="fts" title="FTS5 expression">{{ result.fts }}</span>
   {% if result.page_hits %}<span class="toggle-all"><a href="#" onclick="return toggleAll(true)">expand all</a> · <a href="#" onclick="return toggleAll(false)">collapse all</a></span>{% endif %}
   {% if result.docs|length > 1 %}
@@ -201,6 +216,7 @@ function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach
     {% for w in f.within %}<input type="hidden" name="within" value="{{ w }}">{% endfor %}
     <input type="hidden" name="within" value="{{ q }}">
     <input type="hidden" name="stem" value="{{ 1 if f.stem else 0 }}">
+    <input type="hidden" name="sort" value="{{ f.sort }}">
     {% if f.folder %}<input type="hidden" name="folder" value="{{ f.folder }}">{% endif %}
     {% if f.filename %}<input type="hidden" name="filename" value="{{ f.filename }}">{% endif %}
     {% if f.year_from %}<input type="hidden" name="year_from" value="{{ f.year_from }}">{% endif %}

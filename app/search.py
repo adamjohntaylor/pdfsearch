@@ -5,6 +5,7 @@ by document.
 """
 from __future__ import annotations
 
+import html
 import sqlite3
 from dataclasses import dataclass, field
 
@@ -14,6 +15,16 @@ TOKENIZERS = {
     "stem": "porter unicode61 remove_diacritics 2",
     "exact": "unicode61 remove_diacritics 2",
 }
+
+# FTS5's snippet()/highlight() are given these sentinels rather than <mark> tags, so that the page
+# text itself can be HTML-escaped afterwards: a page reading "p < 0.05" must not become a broken tag.
+MARK_OPEN, MARK_CLOSE = "\x01", "\x02"
+
+
+def to_html(text: str) -> str:
+    """Escape extracted text for the templates, turning the sentinels into <mark> tags."""
+    return (html.escape(text, quote=False)
+            .replace(MARK_OPEN, "<mark>").replace(MARK_CLOSE, "</mark>"))
 
 
 @dataclass
@@ -138,9 +149,10 @@ def evaluate(con, page_id: int, node, mode: str) -> bool:
 def search(con: sqlite3.Connection, query: str, *, stem: bool = True,
            folder: str | None = None, year_from: int | None = None, year_to: int | None = None,
            filename: str | None = None, within: list[str] | None = None,
-           limit: int = 2000, snippet_words: int = 40) -> SearchResult:
+           sort: str = "relevance", limit: int = 2000, snippet_words: int = 40) -> SearchResult:
     """Run `query`. `within` is a list of earlier queries: the search is confined to documents
-    that match every one of them (anywhere in the document, not necessarily on the same page)."""
+    that match every one of them (anywhere in the document, not necessarily on the same page).
+    `sort` orders the documents: relevance (BM25), year (newest first), year_asc, or filename."""
     parsed: Parsed = parse(query)
     mode = "stem" if stem else "exact"
     fts = f"fts_{mode}"
@@ -165,7 +177,7 @@ def search(con: sqlite3.Connection, query: str, *, stem: bool = True,
 
     sql = f"""
         SELECT p.id, p.doc_id, p.page_no,
-               snippet({fts}, 0, '<mark>', '</mark>', ' … ', ?) AS snip,
+               snippet({fts}, 0, ?, ?, ' … ', ?) AS snip,
                bm25({fts}) AS rank,
                d.path, d.filename, d.folder, d.title, d.author, d.year, d.npages
         FROM {fts}
@@ -175,7 +187,7 @@ def search(con: sqlite3.Connection, query: str, *, stem: bool = True,
         ORDER BY rank
         LIMIT ?
     """
-    rows = con.execute(sql, [snippet_words] + params + [limit + 1]).fetchall()
+    rows = con.execute(sql, [MARK_OPEN, MARK_CLOSE, snippet_words] + params + [limit + 1]).fetchall()
     truncated = len(rows) > limit
     rows = rows[:limit]
 
@@ -188,12 +200,19 @@ def search(con: sqlite3.Connection, query: str, *, stem: bool = True,
         d = docs.get(doc_id)
         if d is None:
             d = docs[doc_id] = DocHit(doc_id, path, filename, folder_, title, author_, year, npages, [], rank)
-        d.pages.append(PageHit(pid, page_no, snip, rank))
+        d.pages.append(PageHit(pid, page_no, to_html(snip), rank))
         d.best_rank = min(d.best_rank, rank)
 
     for d in docs.values():
         d.pages.sort(key=lambda h: h.page_no)
-    ordered_docs = sorted(docs.values(), key=lambda d: d.best_rank)
+    if sort == "year":
+        ordered_docs = sorted(docs.values(), key=lambda d: (-(d.year or 0), d.best_rank))
+    elif sort == "year_asc":
+        ordered_docs = sorted(docs.values(), key=lambda d: (d.year or 9999, d.best_rank))
+    elif sort == "filename":
+        ordered_docs = sorted(docs.values(), key=lambda d: d.filename.lower())
+    else:
+        ordered_docs = sorted(docs.values(), key=lambda d: d.best_rank)
 
     terms = []
     for t in parsed.terms:
@@ -207,12 +226,12 @@ def page_text_highlighted(con: sqlite3.Connection, page_id: int, query: str, ste
     parsed = parse(query)
     fts = "fts_stem" if stem else "fts_exact"
     row = con.execute(
-        f"SELECT highlight({fts}, 0, '<mark>', '</mark>') FROM {fts} WHERE rowid = ? AND {fts} MATCH ?",
-        (page_id, parsed.fts)).fetchone()
+        f"SELECT highlight({fts}, 0, ?, ?) FROM {fts} WHERE rowid = ? AND {fts} MATCH ?",
+        (MARK_OPEN, MARK_CLOSE, page_id, parsed.fts)).fetchone()
     if row:
-        return row[0]
+        return to_html(row[0])
     row = con.execute("SELECT text FROM pages WHERE id = ?", (page_id,)).fetchone()
-    return row[0] if row else ""
+    return to_html(row[0]) if row else ""
 
 
 __all__ = ["search", "page_text_highlighted", "QueryError", "SearchResult", "DocHit", "PageHit"]
