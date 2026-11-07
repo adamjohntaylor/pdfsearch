@@ -2,7 +2,7 @@
 
 Every file in the program folder, what it does, and where it lives. Kept
 alongside `CLAUDE.md`, which refers here rather than repeating the list.
-Last revised 8 November 2026 (tests, lock file and log rotation added).
+Last revised 8 November 2026 (version number and change log added).
 
 ## Where the program lives
 
@@ -65,6 +65,7 @@ pdfSearch\
 | `app.py` | The Flask web application. Routes: `/` search page; `/view/<doc>/<page>` opens the PDF.js viewer at a page with the terms highlighted; `/pdf/…` serves the file; `/page/<id>` shows the indexed text of a page with matches marked; `/export.csv`; `/issues` and `/issues.csv` (extraction problems); `/open/<doc>` and `/reveal/<doc>` (open in the PDF app / show in folder); `/reindex` (POST, runs the indexer in a background thread); `/status` (JSON progress, polled by the page); `/help`. Resolves `config\config.json` through `indexer.py`; template auto-reload is on. |
 | `indexer.py` | Builds and updates the index. Walks `roots`, extracts page text with PyMuPDF (Tesseract OCR as a fallback when `ocr` is on), stores `docs`, `pages`, two FTS5 tables (`fts_stem` with Porter stemming, `fts_exact`), fts5vocab tables for token positions, `issues` and `meta`. Incremental by file size and mtime; an OCR run revisits files flagged scanned/partial. The year is the four-digit year in the file name. Reads `config\config.json` from the program folder (the parent of `app\`) and resolves a relative `db` against it. Runnable directly (`--rebuild`, `--ocr`). |
 | `query.py` | Query-language parser → AST → FTS5 expression. Implicit/explicit AND, OR, binary NOT, phrases, prefix `*`, `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
+| `version.py` | The version number, `__version__ = "1.1.2"` (MAJOR.MINOR.PATCH, meaning in the file's docstring). The only place it is written; `app.py` imports it for the page header, the footer, the console banner and `/status`. Bump it with every pushed change and add a line to `docs\CHANGELOG.md`. |
 | `search.py` | Runs a parsed query: FTS lookup, exact evaluation of `pre/N` from token positions, grouping of page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
 | `templates\base.html` | Shared layout and styles: header ("By ajt", Issues and Help links), dialog behaviour, the resizable bottom viewer pane. |
 | `templates\index.html` | The search page: query box with syntax popup, filter row, result cards, CSV export, footer with paths and the three index buttons (Update, Update with OCR, Rebuild from scratch) and their progress popups. |
@@ -85,13 +86,14 @@ pdfSearch\
 | `install-auto-update-task.bat` | Registers (or replaces) the jobs that run `auto-index.bat`: "PDFSearch update 2-hourly" (from 08:00, interactive; a plain `schtasks` job that standard users may create) and "PDFSearch update at logon" (5 minutes after logon), the latter tried three ways because a managed PC refuses `schtasks /SC ONLOGON` to a standard user: `schtasks`, then `Register-ScheduledTask -AtLogOn` scoped to the user, then a shortcut `PDFSearch update at logon.lnk` in the user's Startup folder (`cmd /c timeout 300 & auto-index.bat`, minimised). Prints which route it used; `/quiet` suppresses the pause (used by setup); exit code 0/1/2 = both / 2-hourly only / neither. Run once per machine, and again if the program folder moves. Removal commands are in its header. |
 | `PDFSearch-requirements.txt` | The packages pip installs into `.venv` (Flask, PyMuPDF, …). Referenced by the run, setup and index scripts as `tools\PDFSearch-requirements.txt`. |
 | `pull.ps1` | The PowerShell behind `PDFSearch-UPDATE.bat`: works in the program folder, refuses to run over uncommitted local edits (push or discard them first), fetches, reports the incoming commits, then `git pull --ff-only` (or `--rebase` if this copy also has unpushed commits), warns when `tools\PDFSearch-requirements.txt` changed so the `.venv` can be refreshed with `PDFSearch-SETUP.bat`, and waits for Enter. |
-| `push.ps1` | The PowerShell behind `PDFSearch-PUSH.bat`: works in the program folder, lists uncommitted changes and asks for a commit message (Enter accepts a timestamped default), commits, fetches, pushes anything GitHub lacks, and waits for Enter so the result can be read. |
+| `push.ps1` | The PowerShell behind `PDFSearch-PUSH.bat`: works in the program folder, lists uncommitted changes and asks for a commit message, which is led by the version from `app\version.py` — Enter gives `v1.1.2`, typing a note gives `v1.1.2: note` (it warns if the number is the same as in the last commit). Commits, tags the commit `v1.1.2` if no such tag exists, fetches, pushes commits and tags (`--follow-tags`), and waits for Enter so the result can be read. Falls back to a timestamped message if `version.py` is missing. |
 
 ## `docs\` — notes and licences
 
 | File | What it does |
 |---|---|
 | `FILES.md` | This inventory. |
+| `CHANGELOG.md` | What changed in each version, newest first, with the version-number rules. Started at 1.1.2 (8 Nov 2026). |
 | `PDFSearch-README.md` | User documentation: installation, query syntax, OCR, limitations, acknowledgements. (GitHub shows only a file named exactly `README.md` on the repository front page, so this one is read from the file list.) |
 | `INSTALL-ON-A-NEW-PC.txt` | Plain-language steps for installing on another computer with `PDFSearch-SETUP.bat`. |
 | `THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components: Flask, PyMuPDF (AGPL v3), SQLite, PDF.js (Apache 2.0), Tesseract (Apache 2.0). Linked from Help > Acknowledgements. |

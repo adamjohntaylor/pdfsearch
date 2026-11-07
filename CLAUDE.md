@@ -154,6 +154,9 @@ not failures.
   be sorted by relevance, year or file name and their file names copied as
   citation keys; parser errors name the problem; tests in
   `tools\test_pdfsearch.py` with synthetic PDFs from `tools\make-test-pdfs.py`.
+- 8 Nov 2026, **1.1.2**: version numbering introduced (`app\version.py`,
+  `docs\CHANGELOG.md`), fluid layout, "Clear" button. The server must be
+  restarted once for the version to appear (`app.py` changed).
 
 ## Conventions for future work
 
@@ -176,6 +179,15 @@ not failures.
 - Keep the index out of synced folders everywhere.
 - When a file is added, moved or renamed: update `docs\FILES.md`, this file,
   and the copies of both in the Claude project knowledge.
+- **Versioning (from 1.1.2, 8 Nov 2026):** the number lives only in
+  `app\version.py` (`__version__`); `app.py` shows it in the header after
+  "By ajt", in the footer, in the console banner and in `/status`. Bump it
+  with every change that is pushed (PATCH for fixes and cosmetics, MINOR for
+  a feature, MAJOR when the index must be rebuilt or the config rewritten)
+  and add a line to `docs\CHANGELOG.md` in the same commit. `PDFSearch-PUSH.bat`
+  reads the number, uses it as the commit message (`v1.1.2`, or
+  `v1.1.2: note`), tags the commit `v1.1.2` and pushes the tag with it, so a
+  forgotten bump shows up as its warning "the last commit had the same number".
 - Test query or indexing changes against a small folder of synthetic PDFs
   before touching the real collection: `.venv\Scripts\python.exe
   tools\test_pdfsearch.py` does this in a temporary folder; add a case to

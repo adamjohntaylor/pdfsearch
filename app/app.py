@@ -34,6 +34,7 @@ from flask import (Flask, Response, abort, g, jsonify, redirect, render_template
 from indexer import connect, load_config, run_index
 from query import parse
 from search import QueryError, page_text_highlighted, search, to_html, tokenize_like_index
+from version import __version__
 
 HERE = Path(__file__).resolve().parent          # app\
 ROOT = HERE.parent                                # program folder
@@ -52,10 +53,11 @@ def db() -> sqlite3.Connection:
 
 @app.context_processor
 def inject_stats():
+    # Every template gets the index statistics and the program version.
     try:
-        return {"stats": index_stats()}
+        return {"stats": index_stats(), "version": __version__}
     except sqlite3.Error:
-        return {"stats": None}
+        return {"stats": None, "version": __version__}
 
 
 @app.teardown_appcontext
@@ -130,7 +132,7 @@ def reindex():
 
 @app.get("/status")
 def status():
-    return jsonify(INDEX_STATE)
+    return jsonify(dict(INDEX_STATE, version=__version__))
 
 
 # --------------------------------------------------------------------------- #
@@ -393,7 +395,7 @@ if __name__ == "__main__":
             webbrowser.open(f"http://127.0.0.1:{port}/")
         time.sleep(3)
         sys.exit(0)
-    print(f"PDF SEARCH SERVER  -  http://localhost:{port}/  -  program: {ROOT}\n"
+    print(f"PDF SEARCH SERVER {__version__}  -  http://localhost:{port}/  -  program: {ROOT}\n"
           f"Leave this window open; close it to stop the server.\n", flush=True)
     if "--no-browser" not in sys.argv:
         threading.Timer(1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}PDFSearch{% endblock %}</title>
+<meta name="generator" content="PDFSearch {{ version }}">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.svg') }}">
 <style>
   :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#1d4ed8; --mark:#fde68a; --bg:#fcfcfc; }
@@ -172,7 +173,7 @@
 </script>
 <header>
   <img class="logo" src="{{ url_for('static', filename='icon.svg') }}" alt="" title="PDFSearch: a corpus of papers, two terms on a page, and the distance between them">
-  <div class="brand"><h1><a href="{{ url_for('home') }}" style="color:inherit;text-decoration:none">PDFSearch</a></h1><span class="by">By ajt</span></div>
+  <div class="brand"><h1><a href="{{ url_for('home') }}" style="color:inherit;text-decoration:none">PDFSearch</a></h1><span class="by">By ajt · v{{ version }}</span></div>
   {% block header %}{% endblock %}
   <span class="stats" style="margin-left:auto">{% if stats and stats.issues %}<a href="{{ url_for('issues_page') }}" title="PDFs that could not be indexed properly">Issues ({{ stats.issues }})</a> · {% endif %}<a href="{{ url_for('help_page') }}">Help</a></span>
 </header>
