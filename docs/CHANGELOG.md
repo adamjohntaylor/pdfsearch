@@ -6,6 +6,11 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.3.5 — 8 November 2026
+
+- Header: the PDFSearch title is now in the accent blue (`--accent`, the
+  colour of the Search button), in both light and dark mode.
+
 ## 1.3.4 — 8 November 2026
 
 - Search page: the empty-state heading above the example-query chips now
