@@ -24,7 +24,8 @@ it was extraction diagnostics (see Issues below).
   `PDFSearch-PUSH.bat`), `CLAUDE.md`, `config\` (holding `config.json` and `config.example.json`)
   and `index\` (the index files); code is in `app\` (with `templates\` and `static\`), helper
   scripts and `PDFSearch-requirements.txt` in `tools\`, the README, notes,
-  licences and the file inventory in `docs\`. **`docs\FILES.md` is the
+  licences and the file inventory in `docs\`, and everything macOS/Linux in
+  `mac\` (the root is Windows-only by decision). **`docs\FILES.md` is the
   authoritative list of every file, what it does and where it lives — read it
   before touching the layout, and update it whenever a file is added, moved
   or renamed.** `indexer.py` resolves `config\config.json` and a relative `db`
@@ -51,8 +52,24 @@ it was extraction diagnostics (see Issues below).
   it shows "Not secure" in Chrome (only localhost/127.0.0.1 are exempt), so
   localhost is the recommended address.
 - Planned further installations: the university laptop (own index of the
-  same OneDrive collection) and Adam's son Josh's PC at Christmas, both via
-  `PDFSearch-SETUP.bat`.
+  same OneDrive collection) via `PDFSearch-SETUP.bat`, and Adam's son Josh's
+  **Mac** at Christmas (see Portability below).
+
+## Portability (macOS / Linux)
+
+The Python code is platform-neutral: Flask and PyMuPDF have macOS wheels,
+paths go through `pathlib`, and `app.py` opens and reveals files through two
+helpers (`open_in_default_app`, `reveal_in_file_manager`) that branch on
+`sys.platform` (`os.startfile` / `open` / `xdg-open`). Everything Mac-specific
+lives in `mac\` — **the root stays Windows-only** (Adam's decision, 7 Nov
+2026): `mac\PDFSearch-RUN.sh` is the launcher (expects `python3` on PATH,
+e.g. Homebrew; `cd`s to its parent) and `mac\README-MAC.md` holds the
+hand-installation steps and the to-do list. **Deliberately not done** (on
+hold): `mac\setup.sh`, a `launchd` equivalent of the Task Scheduler jobs, a
+Finder-launchable `.command` wrapper, and macOS sync-folder detection
+(`~/Library/CloudStorage`, `~/Library/Mobile Documents`). On a Mac,
+`tesseract` can be left `null` in `config.json` when Homebrew has put it on
+PATH. Any future Mac file goes in `mac\`, never the root.
 
 ## Architecture
 
@@ -66,7 +83,8 @@ name), `query.py` (parser → AST → FTS5; AND/OR/NOT, phrases, prefix `*`,
 `search.py` (FTS lookup, exact `pre/N` evaluation, BM25 grouping, snippets,
 filters). Templates in `app\templates\`, the untouched PDF.js 5.4 viewer in
 `app\static\pdfjs\`. The batch files, PowerShell script, config keys and
-documents are all described, one row each, in **`docs\FILES.md`**.
+documents are all described, one row each, in **`docs\FILES.md`** (a copy is
+in this project as `claude/FILES.md`).
 
 ## UI (as of 7 Nov 2026)
 
@@ -103,12 +121,16 @@ not failures.
   once (`tools\install-auto-update-task.bat`) so they point at the moved
   `auto-index.bat`; the desktop shortcut must be recreated to target
   `PDFSearch-RUN.bat` (the batch file was renamed on 7 Nov).
-- Not yet installed on the university laptop or Josh's PC.
+- Not yet installed on the university laptop or Josh's Mac. The macOS
+  port beyond the basics above is on hold.
 
 ## Conventions for future work
 
 - Edit files in place on Hannah through the connected folder; Windows batch
-  files must stay CRLF.
+  files must stay CRLF, shell scripts LF (`.gitattributes` enforces both).
+- Anything that touches the operating system (opening files, paths, scheduled
+  jobs) must keep working on macOS and Linux: branch on `sys.platform` via
+  the helpers in `app.py`, never call `os.startfile` or `explorer` directly.
 - Any new query feature: parser + `fts()` in `query.py`, verify against FTS5
   syntax, document in `templates/help.html` with a "try" example and in the
   syntax popup if it belongs at a glance.
@@ -119,6 +141,6 @@ not failures.
 - Never run a rebuild of the real index without asking.
 - Keep the index out of synced folders everywhere.
 - When a file is added, moved or renamed: update `docs\FILES.md`, this file,
-  and the copy of this file in the Claude project knowledge.
+  and the copies of both in the Claude project knowledge.
 - Test query or indexing changes against a small folder of synthetic PDFs
   before touching the real collection.

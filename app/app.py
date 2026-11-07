@@ -10,7 +10,7 @@ Routes
     /pdf/<doc>/<name>      raw PDF (served to the viewer)
     /page/<page_id>        plain-text view of one indexed page with matches marked
     /open/<doc>            open the PDF in the desktop default application (e.g. Nitro)
-    /reveal/<doc>          show the file in Windows Explorer
+    /reveal/<doc>          show the file in the file manager (Explorer / Finder)
     /reindex (POST)        run the indexer in the background; /status reports progress
 """
 from __future__ import annotations
@@ -231,6 +231,26 @@ def issues_csv():
                     headers={"Content-Disposition": 'attachment; filename="pdfsearch_issues.csv"'})
 
 
+def open_in_default_app(path: str) -> None:
+    """Open a file with the operating system's default application (Windows, macOS, Linux)."""
+    if sys.platform == "win32":
+        os.startfile(path)  # type: ignore[attr-defined]
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+    else:
+        subprocess.Popen(["xdg-open", path])
+
+
+def reveal_in_file_manager(path: str) -> None:
+    """Show a file in Explorer (selected), Finder (selected) or the Linux file manager (its folder)."""
+    if sys.platform == "win32":
+        subprocess.Popen(["explorer", "/select,", path])
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", path])
+    else:
+        subprocess.Popen(["xdg-open", os.path.dirname(path)])
+
+
 @app.get("/open-path")
 def open_path():
     """Open a file that has no docs row (e.g. an encrypted PDF) in the default application."""
@@ -238,10 +258,7 @@ def open_path():
     if not path or db().execute("SELECT 1 FROM issues WHERE path=?", (path,)).fetchone() is None:
         abort(404)
     try:
-        if sys.platform == "win32":
-            os.startfile(path)  # type: ignore[attr-defined]
-        else:
-            subprocess.Popen(["xdg-open", path])
+        open_in_default_app(path)
     except OSError as exc:
         return f"Could not open the file: {exc}", 500
     return ("", 204)
@@ -333,12 +350,8 @@ def open_pdf(doc_id: int):
     try:
         if cmd:
             subprocess.Popen([c.replace("{path}", path).replace("{page}", page) for c in cmd])
-        elif sys.platform == "win32":
-            os.startfile(path)  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", path])
         else:
-            subprocess.Popen(["xdg-open", path])
+            open_in_default_app(path)
     except OSError as exc:
         return f"Could not open the file: {exc}", 500
     return ("", 204)
@@ -348,14 +361,9 @@ def open_pdf(doc_id: int):
 def reveal(doc_id: int):
     _, path, _ = doc_row(doc_id)
     try:
-        if sys.platform == "win32":
-            subprocess.Popen(["explorer", "/select,", path])
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", "-R", path])
-        else:
-            subprocess.Popen(["xdg-open", os.path.dirname(path)])
+        reveal_in_file_manager(path)
     except OSError as exc:
-        return f"Could not open Explorer: {exc}", 500
+        return f"Could not open the file manager: {exc}", 500
     return ("", 204)
 
 

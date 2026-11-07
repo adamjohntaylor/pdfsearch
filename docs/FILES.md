@@ -10,7 +10,7 @@ Last revised 7 November 2026, after the folder was reorganised.
 |---|---|---|---|
 | Hannah (Adam's PC) | `D:\Users\adam\Utilities\pdfSearch` | `O:\Nota Bene\PDFs` (OneDrive) | `index\index.db` |
 | University laptop | *(planned; same layout via `PDFSearch-SETUP.bat`)* | the same OneDrive collection, own index | must not be in a synced folder |
-| Josh's PC | *(planned, Christmas 2026)* | his own collection | likewise |
+| Josh's Mac | *(planned, Christmas 2026; by hand, per `mac\README-MAC.md`)* | his own collection | likewise |
 
 The program folder is deliberately **not** inside OneDrive: the Python
 environment and the 1.7 GB index would otherwise be synced.
@@ -34,6 +34,7 @@ pdfSearch\
   app\                         the program
   tools\                       helper scripts and the Python requirements
   docs\                        README, notes, licences, this inventory
+  mac\                         macOS / Linux launcher and notes (the root is Windows-only)
   .venv\                       private Python environment       (local)
   .git\  .claude\              repository metadata; Claude Code settings (local)
 ```
@@ -51,7 +52,7 @@ pdfSearch\
 | `index\index.db`, `index.db-wal`, `index.db-shm` *(local)* | The SQLite/FTS5 index and its write-ahead-log files, in their own folder. Delete all three to rebuild from nothing (or use the Rebuild button). `indexer.py` creates the folder if it is missing. |
 | `auto-index.log` *(local)* | Appended to by every unattended update (`tools\auto-index.bat`). |
 | `.gitignore` | Keeps `.venv`, `__pycache__`, `index\`, logs, `config\config.json` and `.claude\` out of the repository. |
-| `.gitattributes` | Line-ending rules: `.bat`, `.ps1` and `.txt` are CRLF on checkout; `.py`, `.html`, `.md`, `.json` are LF. |
+| `.gitattributes` | Line-ending rules: `.bat`, `.ps1` and `.txt` are CRLF on checkout; `.py`, `.html`, `.md`, `.json`, `.sh` are LF. |
 
 ## `app\` — the program
 
@@ -87,6 +88,18 @@ pdfSearch\
 | `PDFSearch-README.md` | User documentation: installation, query syntax, OCR, limitations, acknowledgements. (GitHub shows only a file named exactly `README.md` on the repository front page, so this one is read from the file list.) |
 | `INSTALL-ON-A-NEW-PC.txt` | Plain-language steps for installing on another computer with `PDFSearch-SETUP.bat`. |
 | `THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components: Flask, PyMuPDF (AGPL v3), SQLite, PDF.js (Apache 2.0), Tesseract (Apache 2.0). Linked from Help > Acknowledgements. |
+
+## `mac\` — macOS / Linux
+
+The root is deliberately Windows-only; anything for a Mac lives here. The
+Python program needs no changes (`app.py` opens and reveals files through
+`open_in_default_app` / `reveal_in_file_manager`, which branch on
+`sys.platform`). The port is **on hold** beyond these basics (Nov 2026).
+
+| File | What it does |
+|---|---|
+| `PDFSearch-RUN.sh` | Starts the server from a Terminal: `cd`s to the program folder (its parent), needs `python3` on PATH, creates `.venv` and installs `tools\PDFSearch-requirements.txt` on first run, then runs `app/app.py`. Counterpart of `PDFSearch-RUN.bat` without the console cosmetics. LF line endings, executable bit set. |
+| `README-MAC.md` | Hand-installation steps for a Mac (Homebrew, where to put the folder, `config.json` values) and the list of what the port still lacks (`setup.sh`, `launchd` update jobs, a `.command` wrapper, synced-folder detection). |
 
 ## Things outside the folder that point into it
 
