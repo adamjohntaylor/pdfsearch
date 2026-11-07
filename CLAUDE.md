@@ -19,24 +19,30 @@ it was extraction diagnostics (see Issues below).
 
 - Program: `D:\Users\adam\Utilities\pdfSearch` on **Hannah** (Adam's own PC).
   Not in OneDrive — the `.venv` and the index would otherwise be synced.
-  Layout (since 7 Nov 2026): the root holds only what is launched by hand
-  (`run.bat`, `setup.bat`, `push.bat`), `config.json`, `requirements.txt`,
-  the docs and the index; code is in `app\` (with `templates\` and
-  `static\`), helper scripts in `tools\`, notes and licences in `docs\`.
-  `indexer.py` resolves `config.json` and a relative `db` against `ROOT`
-  (the parent of `app\`); the `tools\*.bat` files `cd` to `%~dp0..`.
+  Layout (since 7 Nov 2026): the root holds only the three hand-launched
+  batch files (`PDFSearch-run.bat`, `PDFSearch-setup.bat`,
+  `PDFSearch-push.bat`), `CLAUDE.md`, `config.json` (+ `config.example.json`)
+  and the index; code is in `app\` (with `templates\` and `static\`), helper
+  scripts and `PDFSearch-requirements.txt` in `tools\`, the README, notes,
+  licences and the file inventory in `docs\`. **`docs\FILES.md` is the
+  authoritative list of every file, what it does and where it lives — read it
+  before touching the layout, and update it whenever a file is added, moved
+  or renamed.** `indexer.py` resolves `config.json` and a relative `db`
+  against `ROOT` (the parent of `app\`); the `tools\*.bat` files `cd` to
+  `%~dp0..`.
 - Repository: `https://github.com/adamjohntaylor/pdfsearch` (private; branch
   `main`). Pushes must be run from Windows, where Git Credential Manager
   holds the GitHub login; the Linux shell Claude uses on Hannah can commit
-  but not authenticate. Adam double-clicks `push.bat` (runs `push.ps1`:
-  commits anything uncommitted after asking for a message, then pushes). `.gitignore` excludes `.venv`,
+  but not authenticate. Adam double-clicks `PDFSearch-push.bat` (runs
+  `tools\push.ps1`: commits anything uncommitted after asking for a message,
+  then pushes). `.gitignore` excludes `.venv`,
   `index.db`, logs, `config.json` (template: `config.example.json`) and
   `.claude/`.
 - Collection: `O:\Nota Bene\PDFs` (OneDrive; ~4,800 PDFs, flat folder, files
   named `firstauthorYEAR.pdf`, e.g. `Foucault2007.pdf`, suffixes like `2019a`).
 - Index: `index.db` beside the program (`"db": "index.db"` in config.json).
 - Python 3.13 installed per-user via winget at
-  `%LocalAppData%\Programs\Python\Python313`; `run.bat`/`index.bat` locate it
+  `%LocalAppData%\Programs\Python\Python313`; `PDFSearch-run.bat`/`tools\index.bat` locate it
   there directly, without relying on PATH.
 - Tesseract OCR is installed at `C:\Program Files\Tesseract-OCR` and named in
   config.json.
@@ -45,26 +51,21 @@ it was extraction diagnostics (see Issues below).
   localhost is the recommended address.
 - Planned further installations: the university laptop (own index of the
   same OneDrive collection) and Adam's son Josh's PC at Christmas, both via
-  `setup.bat`.
+  `PDFSearch-setup.bat`.
 
 ## Architecture
 
-| File | Role |
-|---|---|
-| `app\app.py` | Flask routes: `/` search, `/view/<doc>/<page>` (PDF.js viewer, hits highlighted), `/pdf/...` (serves the file), `/page/<id>` (indexed text with marks), `/export.csv`, `/issues`, `/issues.csv`, `/open/<doc>`, `/reveal/<doc>`, `/reindex` (POST, background thread), `/status` (JSON, polled by the page), `/help`. Template auto-reload is on. |
-| `app\indexer.py` | Walks `roots`, extracts page text with PyMuPDF (OCR fallback via Tesseract when enabled), keeps `docs`, `pages`, two FTS5 tables (`fts_stem`, Porter; `fts_exact`), fts5vocab instance tables (token positions), `issues`, `meta`. Incremental by size+mtime; an OCR run revisits files flagged scanned/partial. Year is the four-digit year in the file name (PDF dates ignored). |
-| `app\query.py` | Parser → AST → FTS5 expression. Grammar: implicit/explicit AND, OR, binary NOT, phrases, prefix `*` (also on the last word of a phrase), `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
-| `app\search.py` | Runs the FTS query, evaluates the AST exactly for `pre/N` using token positions, groups page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
-| `app\templates\` | `base.html` (styles, header with "By ajt", Issues/Help links, dialog close-on-outside-click/blur), `index.html` (search page, info popups, results, footer with paths and the three index buttons), `help.html` (full guide), `issues.html`, `page.html`. |
-| `app\static\pdfjs\` | Mozilla PDF.js 5.4 prebuilt viewer; opened as `viewer.html?file=…#page=N&search=terms&phrase=false`. Do not edit. |
-| `config.json` | `roots`, `db`, `ocr`, `ocr_language`, `tesseract`, `open_command`, `port`, `extensions`. |
-| `run.bat` | Starts the server: titled "PDF SEARCH SERVER", purple console, 100×37 window with 3000-line scroll-back; creates `.venv` on first run. |
-| `tools\index.bat` | Command-line indexing (`--rebuild`, `--ocr`). |
-| `tools\auto-index.bat`, `tools\install-auto-update-task.bat` | Unattended incremental update, logged to `auto-index.log`; the installer registers Task Scheduler jobs "PDFSearch update at logon" (5 min after logon) and "PDFSearch update 2-hourly" (from 08:00, interactive). Hannah sleeps overnight, so no nightly task. |
-| `setup.bat`, `docs\INSTALL-ON-A-NEW-PC.txt` | One-click setup on a new machine: installs Python via winget if absent, discards copied `.venv`/`index.db` (after confirmation if an index exists), rebuilds the environment, asks for the PDF folder and the index folder (synced folders — OneDrive, Google Drive, Dropbox, iCloud — are refused), offers Tesseract via winget, writes config.json, creates a desktop shortcut, registers the update tasks, starts the server. |
-| `push.bat`, `tools\push.ps1` | Commit anything uncommitted (asks for a message) and push to GitHub from Windows. |
-| `docs\THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components. |
-| `README.md` | User documentation. |
+Four Python modules in `app\`: `app.py` (Flask routes: search, viewer,
+page text, CSV export, issues, open/reveal, reindex in a background thread,
+status JSON, help), `indexer.py` (PyMuPDF extraction with optional Tesseract
+OCR; SQLite with `docs`, `pages`, FTS5 `fts_stem`/`fts_exact`, fts5vocab
+positions, `issues`, `meta`; incremental by size+mtime; year from the file
+name), `query.py` (parser → AST → FTS5; AND/OR/NOT, phrases, prefix `*`,
+`w/N`, `pre/N`, groups; precedence proximity > NOT > AND > OR) and
+`search.py` (FTS lookup, exact `pre/N` evaluation, BM25 grouping, snippets,
+filters). Templates in `app\templates\`, the untouched PDF.js 5.4 viewer in
+`app\static\pdfjs\`. The batch files, PowerShell script, config keys and
+documents are all described, one row each, in **`docs\FILES.md`**.
 
 ## UI (as of 7 Nov 2026)
 
@@ -99,7 +100,8 @@ not failures.
 - Automatic updates and the desktop shortcut are installed on Hannah. After
   the 7 Nov reorganisation the two Task Scheduler jobs must be re-registered
   once (`tools\install-auto-update-task.bat`) so they point at the moved
-  `auto-index.bat`; the shortcut targets `run.bat`, which did not move.
+  `auto-index.bat`; the desktop shortcut must be recreated to target
+  `PDFSearch-run.bat` (the batch file was renamed on 7 Nov).
 - Not yet installed on the university laptop or Josh's PC.
 
 ## Conventions for future work
@@ -110,10 +112,12 @@ not failures.
   syntax, document in `templates/help.html` with a "try" example and in the
   syntax popup if it belongs at a glance.
 - Template edits show on the next page load; `app.py`/`indexer.py` edits need
-  the server restarted (close the console window, run `run.bat`). Do not
+  the server restarted (close the console window, run `PDFSearch-run.bat`). Do not
   restart while an index job is running unless the user agrees (interruption
   is safe: committed files are kept, the next update resumes).
 - Never run a rebuild of the real index without asking.
 - Keep the index out of synced folders everywhere.
+- When a file is added, moved or renamed: update `docs\FILES.md`, this file,
+  and the copy of this file in the Claude project knowledge.
 - Test query or indexing changes against a small folder of synthetic PDFs
   before touching the real collection.

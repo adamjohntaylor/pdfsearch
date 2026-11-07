@@ -17,7 +17,7 @@ index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine.
 3. Open `config.json` and set `"roots"` to the folder(s) holding your PDFs.
    Use forward slashes: `"D:/Users/adam/Documents/Papers"`. Several folders
    may be listed; subfolders are always included.
-4. Double-click `run.bat`. The first run creates a private Python
+4. Double-click `PDFSearch-run.bat`. The first run creates a private Python
    environment and installs two libraries (Flask and PyMuPDF), which takes a
    minute. Your browser then opens at http://127.0.0.1:5055/.
 5. Click **Update index** at the foot of the page. Born-digital papers index at a few
@@ -114,9 +114,10 @@ scanned collection; the results are kept, so it is only done once per file.
 ## Files
 
 ```
-run.bat              start the server (the desktop shortcut points here)
-setup.bat            one-click installation on a new PC
-push.bat             commit and push the program to GitHub
+PDFSearch-run.bat    start the server (the desktop shortcut points here)
+PDFSearch-setup.bat  one-click installation on a new PC
+PDFSearch-push.bat   commit and push the program to GitHub
+docs\FILES.md        full inventory: every file, what it does, where it lives
 config.json          folders to index, port, OCR settings (config.example.json is the template)
 index.db             the index (created on first run; delete to rebuild)
 app\app.py           Flask web application (search UI, viewer, export, reindex)

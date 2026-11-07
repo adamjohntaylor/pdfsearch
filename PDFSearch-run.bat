@@ -13,7 +13,7 @@ for %%P in ("%LocalAppData%\Programs\Python\Python313\python.exe" "%LocalAppData
 )
 if not defined PY for /f "delims=" %%P in ('where python 2^>nul') do if not defined PY if /i not "%%~dpP"=="%LocalAppData%\Microsoft\WindowsApps\" set "PY=%%~P"
 if not defined PY (
-    echo Python 3 was not found. Run setup.bat first.
+    echo Python 3 was not found. Run PDFSearch-setup.bat first.
     pause
     exit /b 1
 )
@@ -21,7 +21,7 @@ if not exist ".venv\Scripts\python.exe" (
     echo Creating Python environment with "%PY%" ...
     "%PY%" -m venv .venv
     ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
-    ".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt
+    ".venv\Scripts\python.exe" -m pip install --quiet -r tools\PDFSearch-requirements.txt
 )
 ".venv\Scripts\python.exe" app\app.py
 pause

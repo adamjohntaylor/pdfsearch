@@ -1,0 +1,99 @@
+# PDFSearch — file inventory
+
+Every file in the program folder, what it does, and where it lives. Kept
+alongside `CLAUDE.md`, which refers here rather than repeating the list.
+Last revised 7 November 2026, after the folder was reorganised.
+
+## Where the program lives
+
+| Machine | Program folder | Collection indexed | Index |
+|---|---|---|---|
+| Hannah (Adam's PC) | `D:\Users\adam\Utilities\pdfSearch` | `O:\Nota Bene\PDFs` (OneDrive) | `index.db` in the program folder |
+| University laptop | *(planned; same layout via `PDFSearch-setup.bat`)* | the same OneDrive collection, own index | must not be in a synced folder |
+| Josh's PC | *(planned, Christmas 2026)* | his own collection | likewise |
+
+The program folder is deliberately **not** inside OneDrive: the Python
+environment and the 1.7 GB index would otherwise be synced.
+
+Source of record: `https://github.com/adamjohntaylor/pdfsearch` (private,
+branch `main`). Everything below is in the repository except the rows marked
+*local*, which `.gitignore` keeps out.
+
+## Layout at a glance
+
+```
+pdfSearch\
+  PDFSearch-run.bat            start the server          (desktop shortcut target)
+  PDFSearch-setup.bat          one-click install on a new PC
+  PDFSearch-push.bat           commit + push to GitHub
+  CLAUDE.md                    guidance for Claude (project knowledge)
+  config.json                  this machine's settings          (local)
+  config.example.json          template for config.json
+  index.db (+ -wal, -shm)      the search index                 (local)
+  auto-index.log               log of unattended updates        (local)
+  .gitignore, .gitattributes   git housekeeping
+  app\                         the program
+  tools\                       helper scripts and the Python requirements
+  docs\                        README, notes, licences, this inventory
+  .venv\                       private Python environment       (local)
+  .git\  .claude\              repository metadata; Claude Code settings (local)
+```
+
+## Root
+
+| File | What it does |
+|---|---|
+| `PDFSearch-run.bat` | Starts the server. Sets up the purple "PDF SEARCH SERVER" console (100×37, 3000-line scroll-back), finds Python 3 without relying on PATH, creates `.venv` and installs the requirements on first run, then runs `app\app.py`. The desktop shortcut `PDFSearch.lnk` points here. |
+| `PDFSearch-setup.bat` | One-click installation on a new PC: installs Python 3.13 via winget if absent, discards any copied `.venv`/`index.db` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config.json`, creates the desktop shortcut, registers the two Task Scheduler jobs (against `tools\auto-index.bat`) and starts the server. |
+| `PDFSearch-push.bat` | Commits and pushes to GitHub. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
+| `CLAUDE.md` | Guidance for Claude: what the program is, conventions, state of play. A copy is the project knowledge of the "PDFSearch Server" Claude project. |
+| `config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup; machine-specific, so not in the repository. |
+| `config.example.json` | Template showing every key, with placeholder paths. |
+| `index.db`, `index.db-wal`, `index.db-shm` *(local)* | The SQLite/FTS5 index and its write-ahead-log files. Delete all three to rebuild from nothing (or use the Rebuild button). |
+| `auto-index.log` *(local)* | Appended to by every unattended update (`tools\auto-index.bat`). |
+| `.gitignore` | Keeps `.venv`, `__pycache__`, the index files, logs, `config.json` and `.claude\` out of the repository. |
+| `.gitattributes` | Line-ending rules: `.bat`, `.ps1` and `.txt` are CRLF on checkout; `.py`, `.html`, `.md`, `.json` are LF. |
+
+## `app\` — the program
+
+| File | What it does |
+|---|---|
+| `app.py` | The Flask web application. Routes: `/` search page; `/view/<doc>/<page>` opens the PDF.js viewer at a page with the terms highlighted; `/pdf/…` serves the file; `/page/<id>` shows the indexed text of a page with matches marked; `/export.csv`; `/issues` and `/issues.csv` (extraction problems); `/open/<doc>` and `/reveal/<doc>` (open in the PDF app / show in folder); `/reindex` (POST, runs the indexer in a background thread); `/status` (JSON progress, polled by the page); `/help`. Resolves `config.json` through `indexer.py`; template auto-reload is on. |
+| `indexer.py` | Builds and updates the index. Walks `roots`, extracts page text with PyMuPDF (Tesseract OCR as a fallback when `ocr` is on), stores `docs`, `pages`, two FTS5 tables (`fts_stem` with Porter stemming, `fts_exact`), fts5vocab tables for token positions, `issues` and `meta`. Incremental by file size and mtime; an OCR run revisits files flagged scanned/partial. The year is the four-digit year in the file name. Reads `config.json` from the program folder (the parent of `app\`) and resolves a relative `db` against it. Runnable directly (`--rebuild`, `--ocr`). |
+| `query.py` | Query-language parser → AST → FTS5 expression. Implicit/explicit AND, OR, binary NOT, phrases, prefix `*`, `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
+| `search.py` | Runs a parsed query: FTS lookup, exact evaluation of `pre/N` from token positions, grouping of page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
+| `templates\base.html` | Shared layout and styles: header ("By ajt", Issues and Help links), dialog behaviour, the resizable bottom viewer pane. |
+| `templates\index.html` | The search page: query box with syntax popup, filter row, result cards, CSV export, footer with paths and the three index buttons (Update, Update with OCR, Rebuild from scratch) and their progress popups. |
+| `templates\help.html` | The full user guide served at `/help`, with "try" examples for each operator. |
+| `templates\issues.html` | Extraction-problems page: files grouped by cause, red = nothing indexed, amber = partly; open/folder buttons; CSV export. |
+| `templates\page.html` | A single page's indexed text with the query terms marked. |
+| `static\icon.svg` | The favicon. |
+| `static\pdfjs\` | Mozilla PDF.js 5.4 prebuilt viewer (`build\`, `web\`, `LICENSE`), opened as `web\viewer.html?file=…#page=N&search=terms`. Third-party; do not edit. |
+
+## `tools\` — helper scripts
+
+| File | What it does |
+|---|---|
+| `index.bat` | Command-line indexing from the program folder: `index.bat` (incremental), `index.bat --rebuild`, `index.bat --ocr`. Creates `.venv` if missing. |
+| `auto-index.bat` | Unattended incremental update, run by Task Scheduler; appends to `auto-index.log` in the program folder. Exits silently if `.venv` is absent. |
+| `install-auto-update-task.bat` | Registers (or replaces) the two Task Scheduler jobs that run `auto-index.bat`: "PDFSearch update at logon" (5 minutes after logon) and "PDFSearch update 2-hourly" (from 08:00, interactive). Run once per machine, and again if the program folder moves. Removal commands are in its header. |
+| `PDFSearch-requirements.txt` | The packages pip installs into `.venv` (Flask, PyMuPDF, …). Referenced by the run, setup and index scripts as `tools\PDFSearch-requirements.txt`. |
+| `push.ps1` | The PowerShell behind `PDFSearch-push.bat`: works in the program folder, lists uncommitted changes and asks for a commit message (Enter accepts a timestamped default), commits, fetches, pushes anything GitHub lacks, and waits for Enter so the result can be read. |
+
+## `docs\` — notes and licences
+
+| File | What it does |
+|---|---|
+| `FILES.md` | This inventory. |
+| `PDFSearch-README.md` | User documentation: installation, query syntax, OCR, limitations, acknowledgements. (GitHub shows only a file named exactly `README.md` on the repository front page, so this one is read from the file list.) |
+| `INSTALL-ON-A-NEW-PC.txt` | Plain-language steps for installing on another computer with `PDFSearch-setup.bat`. |
+| `THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components: Flask, PyMuPDF (AGPL v3), SQLite, PDF.js (Apache 2.0), Tesseract (Apache 2.0). Linked from Help > Acknowledgements. |
+
+## Things outside the folder that point into it
+
+| Item | Points at | Notes |
+|---|---|---|
+| Desktop shortcut `PDFSearch.lnk` | `PDFSearch-run.bat` | Created by setup; recreate if the batch file is renamed or moved. |
+| Task Scheduler jobs "PDFSearch update at logon" and "PDFSearch update 2-hourly" | `tools\auto-index.bat` | Re-run `tools\install-auto-update-task.bat` after any move or rename. |
+| Hosts-file alias `pdfsearch` | `127.0.0.1` | Convenience only; shows "Not secure" in Chrome, so `http://localhost:5055/` is the recommended address. |
+| Claude project "PDFSearch Server" | `CLAUDE.md` (copy) | Keep the copy current when `CLAUDE.md` changes. |

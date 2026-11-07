@@ -42,12 +42,12 @@ if not defined PY (
     where winget >nul 2>&1 || (
         echo  winget is not available on this PC. Install Python from
         echo  https://www.python.org/downloads/windows/  ticking "Add python.exe to PATH",
-        echo  then run setup.bat again.
+        echo  then run PDFSearch-setup.bat again.
         pause & exit /b 1
     )
     winget install --id Python.Python.3.13 -e --accept-source-agreements --accept-package-agreements --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0"
     call :findpython
-    if not defined PY (echo  Python still not found after installation. Run setup.bat again. & pause & exit /b 1)
+    if not defined PY (echo  Python still not found after installation. Run PDFSearch-setup.bat again. & pause & exit /b 1)
 )
 echo  Using Python: !PY!
 
@@ -56,7 +56,7 @@ echo.
 echo  Building the Python environment (a minute or two) ...
 "!PY!" -m venv .venv || (echo  Could not create the environment. & pause & exit /b 1)
 ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
-".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt || (echo  Package installation failed. Check the internet connection and run setup.bat again. & pause & exit /b 1)
+".venv\Scripts\python.exe" -m pip install --quiet -r tools\PDFSearch-requirements.txt || (echo  Package installation failed. Check the internet connection and run PDFSearch-setup.bat again. & pause & exit /b 1)
 
 rem ---- 3. PDF folder -----------------------------------------------------------
 echo.
@@ -131,8 +131,8 @@ echo.
 echo  config.json written: indexing !PDFDIR!  -  index at !DBJ!
 
 rem ---- 5. desktop shortcut -----------------------------------------------------
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0run.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save()" >nul 2>&1
-if exist "%USERPROFILE%\Desktop\PDFSearch.lnk" (echo  Desktop shortcut created.) else (echo  Could not create the desktop shortcut; start PDFSearch with run.bat.)
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0PDFSearch-run.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save()" >nul 2>&1
+if exist "%USERPROFILE%\Desktop\PDFSearch.lnk" (echo  Desktop shortcut created.) else (echo  Could not create the desktop shortcut; start PDFSearch with PDFSearch-run.bat.)
 
 rem ---- 6. automatic updates ----------------------------------------------
 echo.
@@ -149,7 +149,7 @@ echo  Setup complete. Starting PDFSearch; click "Update index" on the page to bu
 echo  (On later days just use the desktop shortcut.)
 echo.
 pause
-start "PDF SEARCH SERVER" cmd /c "%~dp0run.bat"
+start "PDF SEARCH SERVER" cmd /c "%~dp0PDFSearch-run.bat"
 exit /b 0
 
 :findpython
