@@ -6,6 +6,13 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.4.1 — 8 November 2026
+
+- The console no longer opens with `SyntaxWarning: invalid escape sequence
+  '\C'`: the docstring in `app\version.py` mentioned `docs\CHANGELOG.md`,
+  which Python 3.12+ warns about in an ordinary string; it is now a raw
+  string. Nothing else changed.
+
 ## 1.4.0 — 8 November 2026
 
 - **Settings** link in the header, left of Help: choose whether the pane that
