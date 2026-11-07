@@ -22,7 +22,7 @@ it was extraction diagnostics (see Issues below).
   Layout (since 7 Nov 2026): the root holds only the three hand-launched
   batch files (`PDFSearch-RUN.bat`, `PDFSearch-SETUP.bat`,
   `PDFSearch-PUSH.bat`), `CLAUDE.md`, `config\` (holding `config.json` and `config.example.json`)
-  and `index\` (the index files); code is in `app\` (with `templates\` and `static\`), helper
+  and `index\` (the index files and `auto-index.log`); code is in `app\` (with `templates\` and `static\`), helper
   scripts and `PDFSearch-requirements.txt` in `tools\`, the README, notes,
   licences and the file inventory in `docs\`, and everything macOS/Linux in
   `mac\` (the root is Windows-only by decision). **`docs\FILES.md` is the

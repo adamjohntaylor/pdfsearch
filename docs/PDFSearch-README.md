@@ -39,7 +39,7 @@ that run an incremental update five minutes after you log on and every two
 hours while the PC is awake (a run missed while it sleeps is simply skipped).
 No administrator rights are needed; on a managed PC that refuses logon tasks
 to standard users it falls back to a shortcut in your Startup folder and says
-so. Output goes to `auto-index.log` in the program folder.
+so. Output goes to `index\auto-index.log`.
 
 ## Query syntax
 
