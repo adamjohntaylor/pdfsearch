@@ -1,0 +1,28 @@
+PDFSearch - installing on another computer
+==========================================
+
+1. Copy this whole folder to the new computer, e.g. to
+   C:\Users\<name>\PDFSearch  (anywhere is fine; avoid OneDrive folders,
+   because the index file is large and rewritten often).
+   The .venv folder and index.db need NOT be copied; setup removes and
+   rebuilds them anyway.
+
+2. Double-click setup.bat and answer its questions:
+     - which folder holds the PDFs (subfolders are included)
+     - where to keep the index (not in OneDrive or Google Drive)
+     - whether to install Tesseract OCR (for scanned PDFs; optional)
+   It installs Python if needed (via winget, no administrator rights),
+   builds the program's environment, writes config.json, puts a PDFSearch
+   shortcut on the desktop, registers automatic index updates (5 minutes
+   after logon and every 2 hours), and starts the program.
+
+3. In the browser page that opens, click "Update index" at the bottom and
+   let it run through the collection (a few files a second; search works
+   meanwhile). Afterwards the index keeps itself current.
+
+Day to day: the desktop shortcut (or run.bat) starts PDFSearch at
+http://localhost:5055/. The console window it opens is the server; leave it
+open while searching. "Help" in the page header explains the query language.
+
+Needs: Windows 10/11, internet access during setup, about 150 MB for Python
+and packages plus roughly 10-20% of the collection's size for the index.

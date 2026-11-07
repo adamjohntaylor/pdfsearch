@@ -1,0 +1,161 @@
+@echo off
+setlocal EnableDelayedExpansion
+title PDFSearch setup
+color 5F
+cd /d "%~dp0"
+
+echo.
+echo  ===========================================================
+echo   PDFSearch - setup on this computer
+echo  ===========================================================
+echo.
+echo  This will:
+echo    1. install Python 3.13 if it is not already here (via winget)
+echo    2. build the program's private Python environment
+echo    3. ask which folder holds the PDFs to index
+echo    4. offer to install Tesseract OCR for scanned PDFs
+echo    5. put a PDFSearch shortcut on the desktop
+echo    6. register automatic index updates (at logon and every 2 hours)
+echo    7. start PDFSearch
+echo.
+
+rem ---- guard: do not wipe an existing installation without consent ----------
+if exist "index.db" (
+    echo  An index already exists in this folder, so PDFSearch has been set up here before.
+    echo  Continuing will DELETE that index and the Python environment and start again.
+    echo.
+    choice /c YN /n /m "  Continue and start again? [Y/N] "
+    if errorlevel 2 (echo  Setup cancelled. & pause & exit /b 0)
+    del /q index.db index.db-wal index.db-shm auto-index.log 2>nul
+)
+if exist ".venv" (
+    echo  Removing the Python environment copied from the other computer ...
+    rmdir /s /q ".venv"
+)
+if exist "__pycache__" rmdir /s /q "__pycache__"
+
+rem ---- 1. Python ---------------------------------------------------------------
+call :findpython
+if not defined PY (
+    echo.
+    echo  Python was not found. Installing Python 3.13 with winget ...
+    where winget >nul 2>&1 || (
+        echo  winget is not available on this PC. Install Python from
+        echo  https://www.python.org/downloads/windows/  ticking "Add python.exe to PATH",
+        echo  then run setup.bat again.
+        pause & exit /b 1
+    )
+    winget install --id Python.Python.3.13 -e --accept-source-agreements --accept-package-agreements --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0"
+    call :findpython
+    if not defined PY (echo  Python still not found after installation. Run setup.bat again. & pause & exit /b 1)
+)
+echo  Using Python: !PY!
+
+rem ---- 2. environment ----------------------------------------------------------
+echo.
+echo  Building the Python environment (a minute or two) ...
+"!PY!" -m venv .venv || (echo  Could not create the environment. & pause & exit /b 1)
+".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
+".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt || (echo  Package installation failed. Check the internet connection and run setup.bat again. & pause & exit /b 1)
+
+rem ---- 3. PDF folder -----------------------------------------------------------
+echo.
+:askfolder
+set "PDFDIR="
+set /p "PDFDIR=  Folder holding the PDFs to index (subfolders are included): "
+if not defined PDFDIR goto askfolder
+set "PDFDIR=!PDFDIR:"=!"
+if not exist "!PDFDIR!\" (echo  That folder does not exist. & goto askfolder)
+set "PDFDIRJ=!PDFDIR:\=/!"
+
+rem ---- where to keep the index ---------------------------------------------
+rem The index is large and rewritten on every update, so it is not allowed in a
+rem synced folder (OneDrive, Google Drive, Dropbox, iCloud).
+set "SYNCED=onedrive google dropbox icloud"
+set "PROGSYNC="
+echo %~dp0| findstr /i "%SYNCED%" >nul && set "PROGSYNC=1"
+echo.
+echo  The index file will be large (roughly 10-20%% of the collection size) and is
+echo  rewritten on every update, so it may not live in OneDrive, Google Drive or similar.
+:askdb
+set "DBDIR="
+if defined PROGSYNC (
+    echo  This program folder is itself inside a synced folder, so the index must go elsewhere.
+    set /p "DBDIR=  Index folder (e.g. C:\PDFSearchIndex): "
+    if not defined DBDIR goto askdb
+) else (
+    set /p "DBDIR=  Index folder [Enter = beside the program]: "
+)
+if not defined DBDIR (
+    set "DBJ=index.db"
+    goto dbdone
+)
+set "DBDIR=!DBDIR:"=!"
+echo !DBDIR!| findstr /i "%SYNCED%" >nul && (echo  That is a synced folder. Choose one that is not synced. & goto askdb)
+if not exist "!DBDIR!\" mkdir "!DBDIR!" 2>nul
+if not exist "!DBDIR!\" (echo  Could not create that folder. & goto askdb)
+set "DBJ=!DBDIR:\=/!/index.db"
+:dbdone
+
+rem ---- 4. Tesseract ------------------------------------------------------------
+set "TESS="
+if exist "%ProgramFiles%\Tesseract-OCR\tesseract.exe" set "TESS=%ProgramFiles%\Tesseract-OCR"
+if exist "%LocalAppData%\Programs\Tesseract-OCR\tesseract.exe" set "TESS=%LocalAppData%\Programs\Tesseract-OCR"
+if not defined TESS (
+    echo.
+    echo  Tesseract OCR lets PDFSearch read scanned PDFs that have no text layer.
+    choice /c YN /n /m "  Install Tesseract OCR now? [Y/N] "
+    if not errorlevel 2 (
+        winget install --id UB-Mannheim.TesseractOCR -e --accept-source-agreements --accept-package-agreements
+        if exist "%ProgramFiles%\Tesseract-OCR\tesseract.exe" set "TESS=%ProgramFiles%\Tesseract-OCR"
+        if exist "%LocalAppData%\Programs\Tesseract-OCR\tesseract.exe" set "TESS=%LocalAppData%\Programs\Tesseract-OCR"
+    )
+)
+set "TESSJ="
+if defined TESS set "TESSJ=!TESS:\=/!"
+
+rem ---- write config.json -------------------------------------------------------
+(
+  echo {
+  echo   "roots": ["!PDFDIRJ!"],
+  echo   "db": "!DBJ!",
+  echo   "ocr": false,
+  echo   "ocr_language": "eng",
+  echo   "tesseract": "!TESSJ!",
+  echo   "open_command": null,
+  echo   "port": 5055,
+  echo   "extensions": [".pdf"]
+  echo }
+) > config.json
+echo.
+echo  config.json written: indexing !PDFDIR!  -  index at !DBJ!
+
+rem ---- 5. desktop shortcut -----------------------------------------------------
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0run.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save()" >nul 2>&1
+if exist "%USERPROFILE%\Desktop\PDFSearch.lnk" (echo  Desktop shortcut created.) else (echo  Could not create the desktop shortcut; start PDFSearch with run.bat.)
+
+rem ---- 6. automatic updates ----------------------------------------------
+echo.
+echo  Registering automatic index updates (5 minutes after logon, and every 2 hours) ...
+schtasks /Create /F /TN "PDFSearch update at logon" /SC ONLOGON /DELAY 0005:00 /IT /TR "\"%~dp0auto-index.bat\"" >nul && set "T1=ok"
+schtasks /Create /F /TN "PDFSearch update 2-hourly" /SC HOURLY /MO 2 /ST 08:00 /IT /TR "\"%~dp0auto-index.bat\"" >nul && set "T2=ok"
+if defined T1 if defined T2 (echo  Scheduled tasks registered.) 
+if not defined T1 echo  Could not register the logon task; run install-auto-update-task.bat later.
+if not defined T2 echo  Could not register the 2-hourly task; run install-auto-update-task.bat later.
+
+rem ---- 7. start ----------------------------------------------------------------
+echo.
+echo  Setup complete. Starting PDFSearch; click "Update index" on the page to build the index.
+echo  (On later days just use the desktop shortcut.)
+echo.
+pause
+start "PDF SEARCH SERVER" cmd /c "%~dp0run.bat"
+exit /b 0
+
+:findpython
+set "PY="
+for %%P in ("%LocalAppData%\Programs\Python\Python313\python.exe" "%LocalAppData%\Programs\Python\Python312\python.exe" "%LocalAppData%\Programs\Python\Python311\python.exe" "%ProgramFiles%\Python313\python.exe" "%ProgramFiles%\Python312\python.exe" "%ProgramFiles%\Python311\python.exe") do (
+    if not defined PY if exist "%%~P" set "PY=%%~P"
+)
+if not defined PY for /f "delims=" %%P in ('where python 2^>nul') do if not defined PY if /i not "%%~dpP"=="%LocalAppData%\Microsoft\WindowsApps\" set "PY=%%~P"
+exit /b 0

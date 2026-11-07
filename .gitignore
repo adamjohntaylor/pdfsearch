@@ -1,0 +1,17 @@
+# Local environment and build artefacts
+.venv/
+__pycache__/
+*.pyc
+
+# The search index and logs (machine-specific, large)
+index.db
+index.db-journal
+index.db-wal
+index.db-shm
+*.log
+
+# Machine-specific configuration (see config.example.json)
+config.json
+
+# Claude Code local settings
+.claude/

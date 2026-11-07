@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Extraction issues – PDFSearch{% endblock %}
+{% block header %}<span class="stats"><a href="{{ url_for('home') }}">← back to search</a></span>{% endblock %}
+{% block body %}
+<style>
+  .iss h2 { font-size:16px; margin:26px 0 4px; }
+  .iss h2 small { font-weight:normal; color:var(--muted); font-size:13px; }
+  .iss p.what { margin:0 0 8px; color:var(--muted); font-size:13.5px; max-width:80ch; }
+  .iss table { border-collapse:collapse; width:100%; font-size:13.5px; background:#fff; border:1px solid var(--line); }
+  .iss td { padding:6px 10px; border-top:1px solid var(--line); vertical-align:top; }
+  .iss td.sev { width:14px; }
+  .iss .err { color:#b91c1c; } .iss .warn { color:#b45309; }
+  .iss td.file { white-space:nowrap; }
+  .iss td.file span { display:block; color:var(--muted); font-size:11.5px; white-space:normal; }
+  .iss button { font-size:12px; padding:1px 8px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; cursor:pointer; }
+</style>
+<div class="iss">
+<p class="summary"><strong>{{ total }} file{{ '' if total == 1 else 's' }} with extraction problems</strong>
+  {% if total %}<a href="{{ url_for('issues_csv') }}">Export CSV</a>{% endif %}
+  <span>of {{ stats.docs }} indexed</span></p>
+{% if not total %}<p>Every file in the collection yielded usable text. Nothing to do.</p>{% endif %}
+{% for type, items in groups.items() %}
+<h2>{{ labels[type][0] if type in labels else type }} <small>{{ items|length }}</small></h2>
+<p class="what">{{ labels[type][1] if type in labels else '' }} <span class="err">●</span> nothing usable indexed &nbsp; <span class="warn">●</span> partly indexed</p>
+<table>
+{% for it in items %}
+<tr>
+  <td class="sev {{ 'err' if it.severity == 'error' else 'warn' }}">●</td>
+  <td class="file">{{ it.filename }}<span>{{ it.path }}</span></td>
+  <td>{{ it.details }}{% if it.pages %}<br><span style="color:var(--muted)">pages {{ it.pages }}</span>{% endif %}</td>
+  <td style="white-space:nowrap">{% if it.doc_id %}<button onclick="return fire('{{ url_for('open_pdf', doc_id=it.doc_id) }}')">open</button> <button onclick="return fire('{{ url_for('reveal', doc_id=it.doc_id) }}')">folder</button>{% else %}<button onclick="return fire('{{ url_for('open_path', p=it.path) }}')">open</button>{% endif %}</td>
+</tr>
+{% endfor %}
+</table>
+{% endfor %}
+</div>
+{% endblock %}

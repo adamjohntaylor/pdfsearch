@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PDFSearch{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.svg') }}">
+<style>
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#1d4ed8; --mark:#fde68a; --bg:#fcfcfc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:18px 32px; display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  header img.logo { width:36px; height:36px; align-self:center; margin-right:-10px; }
+  header .brand { display:flex; flex-direction:column; line-height:1.15; }
+  header h1 { font-size:17px; margin:0; letter-spacing:.3px; font-weight:600; }
+  header .by { font-style:italic; font-size:11.5px; color:#9ca3af; }
+  header .stats { color:var(--muted); font-size:13px; }
+  header .stats a { color:var(--muted); }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 32px 80px; }
+
+  form.search { margin-bottom: 24px; }
+  .qrow { display:flex; gap:10px; align-items:center; }
+  .qrow input.q { flex:1 1 auto; min-width:200px; font-size:15px; padding:11px 12px; border:1px solid #d1d5db; border-radius:10px; font-family: ui-monospace, Consolas, monospace; background:#fff; }
+  .qrow input.q:focus { outline:1px solid #bfdbfe; border-color:var(--accent); }
+  .qrow button.info { width:36px; height:36px; border-radius:50%; border:1px solid #cbd5e1; background:#fff; color:var(--muted); font: italic 600 15px Georgia, serif; cursor:pointer; flex:none; }
+  .qrow button.info:hover { color:var(--accent); border-color:var(--accent); }
+  .filters button.info.small, .summary button.info.small { width:22px; height:22px; border-radius:50%; border:1px solid #cbd5e1; background:#fff; color:var(--muted); font: italic 600 12px Georgia, serif; cursor:pointer; padding:0; line-height:1; }
+  .filters button.info.small:hover, .summary button.info.small:hover { color:var(--accent); border-color:var(--accent); }
+  dialog.syntax p.lead { color:var(--ink); margin:12px 0 10px; }
+  dialog.syntax p.lead:first-of-type { margin-top:0; }
+  .qrow button.go { font-size:14px; padding:12px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; flex:none; }
+  .filters { display:flex; gap:24px 28px; flex-wrap:wrap; align-items:center; margin-top:24px; font-size:13px; color:var(--muted); }
+  .filters label { display:flex; align-items:center; gap:8px; }
+  .filters input[type=text], .filters input[type=number], .filters select { padding:5px 8px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; background:#fff; color:var(--ink); }
+  .filters input.narrow { width:72px; }
+  .filters .dash { color:#9ca3af; }
+  .filters .tools { flex:1 1 auto; min-width:0; display:flex; gap:16px; align-items:center; }
+  .filters .tools label { flex:1 1 auto; min-width:0; }
+  .filters .tools select { flex:1 1 auto; min-width:0; }
+  .filters a.clear { flex:none; white-space:nowrap; }
+  .filters a.clear { font-size:12.5px; padding:6px 14px; border:0; background:var(--accent); border-radius:8px; color:#fff; text-decoration:none; }
+  .filters a.clear:hover { filter:brightness(1.1); }
+
+  dialog.syntax { border:1px solid var(--line); border-radius:14px; padding:0; max-width:640px; box-shadow:0 20px 50px rgba(0,0,0,.15); font-size:13.5px; color:var(--ink); }
+  dialog.syntax .box { padding:22px 26px; }
+  dialog.syntax form.confirm { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+  dialog.syntax form.confirm button { font-size:13.5px; padding:7px 16px; border-radius:8px; cursor:pointer; border:1px solid #d1d5db; background:#fff; color:var(--ink); }
+  dialog.syntax form.confirm button.danger { background:#b91c1c; border-color:#b91c1c; color:#fff; }
+  dialog.syntax::backdrop { background:rgba(30,30,40,.25); }
+  .syntax-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .syntax-head .close { border:0; background:none; font-size:22px; line-height:1; cursor:pointer; color:var(--muted); }
+  dialog.syntax table { border-collapse:collapse; }
+  dialog.syntax td { padding:4px 16px 4px 0; vertical-align:top; }
+  dialog.syntax p { color:var(--muted); margin:12px 0 0; }
+  code { font-family: ui-monospace, Consolas, monospace; color:var(--ink); background:#eef2ff; padding:0 5px; border-radius:4px; font-size:.95em; }
+
+  .summary { margin:0 0 18px; color:var(--muted); font-size:14px; display:flex; gap:18px; align-items:baseline; flex-wrap:wrap; }
+  .summary form.within { margin-left:auto; display:flex; gap:6px; align-items:center; font-size:13px; }
+  .summary form.within input[type=text] { width:160px; padding:4px 8px; border:1px solid #d1d5db; border-radius:8px; font-family: ui-monospace, Consolas, monospace; font-size:12.5px; }
+  .summary form.within button { font-size:12px; padding:4px 10px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  .within-trail { font-size:13px; color:var(--muted); margin:0 0 8px; }
+  .within-trail .step code { background:#eef2ff; }
+  .within-trail a.drop { margin-left:10px; color:var(--muted); }
+  .within-trail a.drop:hover { color:var(--accent); }
+  .summary .fts { font-family: ui-monospace, Consolas, monospace; font-size:12px; color:#9ca3af; }
+  .error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px 16px; border-radius:10px; margin:0 0 24px; }
+  .indexing { background:#eff6ff; border:1px solid #bfdbfe; padding:10px 16px; border-radius:10px; font-size:13px; margin:0 0 24px; }
+
+  .doc { padding:3px 0; margin:0; border-bottom:1px solid #f1f3f5; line-height:1.25; font-size:10pt; }
+  .doc .hits { margin:2px 0 4px 0; }
+  details.hits-wrap summary.row { display:grid; grid-template-columns: 26ch 22ch auto auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
+  .doc .title { font-size:10pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .doc .title a { color:var(--ink); text-decoration:none; }
+  .doc .title a:hover { color:var(--accent); }
+  .doc .pp, .doc .folder { font-size:9pt; color:var(--muted); white-space:nowrap; }
+  .doc .folder { max-width:30ch; margin-left:24px; overflow:hidden; text-overflow:ellipsis; }
+  .doc .folder:empty { display:none; }
+  .doc summary button:first-of-type { margin-left:24px; }
+  .doc summary button { font-size:9pt; padding:2px 10px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); white-space:nowrap; }
+  details.hits-wrap summary.row::-webkit-details-marker { display:none; }
+  .doc .caret::before { content:"▼"; font-size:8px; color:var(--accent); margin-left:2px; vertical-align:middle; }
+  details.hits-wrap[open] .caret::before { content:"▲"; }
+  .doc .caret.end { visibility:hidden; margin-left:8px; }
+  details.hits-wrap[open] .caret.end { visibility:visible; }
+  details.hits-wrap summary.row:hover .caret::before { color:var(--ink); }
+  .hits { list-style:none; margin:4px 0 0; padding:0; }
+  .hit { display:grid; grid-template-columns: 60px 1fr auto; gap:14px; padding:2px 0; border-top:1px solid #f1f3f5; align-items:start; line-height:1.25; }
+  .hit .pg a { font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
+  .hit .snip { color:#374151; }
+  .hit .snip a { color:inherit; text-decoration:none; }
+  .hit .snip a:hover { text-decoration:underline; text-decoration-color:#cbd5e1; }
+  .hit .txt a { font-size:9pt; color:var(--muted); white-space:nowrap; }
+  mark { background:var(--mark); padding:0 1px; border-radius:2px; }
+
+  .admin { margin-top:72px; border-top:1px solid var(--line); padding-top:28px; font-size:13px; color:var(--muted); }
+  .admin { position:relative; }
+  .admin .credits { position:absolute; right:0; bottom:0; font-size:11.5px; color:#9ca3af; text-align:right; }
+  .admin .credits a { color:#9ca3af; }
+  .admin .credits a:hover { color:var(--accent); }
+  .admin .paths div { margin:0 0 8px; }
+  .admin .paths span { display:inline-block; width:130px; color:#9ca3af; }
+  .admin .paths em { color:#9ca3af; font-style:normal; }
+  .admin .actions { margin-top:22px; display:flex; gap:10px; }
+  .admin form { display:inline; }
+  .admin button.locked { color:#9ca3af; border-style:dashed; cursor:help; }
+  .admin button { font-size:12.5px; padding:5px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer; color:var(--ink); }
+  /* Indexing status: a strip pinned to the bottom of the window, beneath the PDF pane if that is open. */
+  .status-bar { position:fixed; left:0; right:0; bottom:0; margin:0; border-radius:0; border-width:1px 0 0; padding:7px 32px; z-index:60; }
+  body.has-status { padding-bottom:40px; }
+  html.embedded .status-bar { display:none; }
+  body.split #pane { bottom:0; }
+  body.has-status #pane { bottom:34px; }
+  /* Split view: the clicked PDF opens in a pane across the bottom half of the window. */
+  body.split { padding-bottom:50vh; }
+  #pane { position:fixed; left:0; right:0; bottom:0; height:50vh; background:#fff; border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.08); display:none; flex-direction:column; z-index:50; }
+  body.split #pane { display:flex; }
+  #pane .bar { height:26px; flex:none; display:flex; align-items:center; gap:12px; padding:0 12px; font-size:12px; color:var(--muted); background:#f8fafc; border-bottom:1px solid var(--line); cursor:ns-resize; user-select:none; }
+  #pane .bar .name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+  #pane .bar .links { flex:none; display:flex; gap:18px; align-items:center; }
+  #pane .bar a, #pane .bar button { font-size:12px; color:var(--muted); background:none; border:0; cursor:pointer; padding:0; text-decoration:none; }
+  #pane .bar a:hover, #pane .bar button:hover { color:var(--accent); }
+  #pane iframe { flex:1 1 auto; border:0; width:100%; }
+  body.resizing iframe { pointer-events:none; }
+  html.embedded header { display:none; }
+  html.embedded main { padding:12px 20px 20px; max-width:none; }
+  html.embedded pre.pagetext { padding:14px 18px; font-size:13.5px; }
+  pre.pagetext { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 26px; font: 14.5px/1.65 Georgia, "Times New Roman", serif; }
+</style>
+</head>
+<body>
+<script>
+  if (window.top !== window) document.documentElement.classList.add('embedded');
+  document.addEventListener('DOMContentLoaded', function(){ if (document.querySelector('.status-bar')) document.body.classList.add('has-status'); });
+</script>
+<header>
+  <img class="logo" src="{{ url_for('static', filename='icon.svg') }}" alt="" title="PDFSearch: a corpus of papers, two terms on a page, and the distance between them">
+  <div class="brand"><h1><a href="{{ url_for('home') }}" style="color:inherit;text-decoration:none">PDFSearch</a></h1><span class="by">By ajt</span></div>
+  {% block header %}{% endblock %}
+  <span class="stats" style="margin-left:auto">{% if stats and stats.issues %}<a href="{{ url_for('issues_page') }}" title="PDFs that could not be indexed properly">Issues ({{ stats.issues }})</a> · {% endif %}<a href="{{ url_for('help_page') }}">Help</a></span>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+<div id="pane">
+  <div class="bar" id="pane-bar" title="Drag to resize">
+    <span class="name" id="pane-name"></span>
+    <span class="links">
+      <a id="pane-pdf" href="#" target="pdfviewer" title="Show the PDF at this page in this pane">open PDF here</a>
+      <a id="pane-pop" href="#" target="_blank" title="Open the PDF at this page in its own browser tab">open PDF in tab</a>
+      <button type="button" onclick="closePane()" title="Close (Esc)">close</button>
+    </span>
+  </div>
+  <iframe id="pane-frame" name="pdfviewer"></iframe>
+</div>
+<script>
+  // Links targeted at "pdfviewer" load into the bottom pane instead of a new tab.
+  function openPane(url, name, pdf){
+    var f = document.getElementById('pane-frame');
+    if (f.getAttribute('src') !== url) f.src = url;
+    document.getElementById('pane-name').textContent = name || '';
+    pdf = pdf || url;
+    document.getElementById('pane-pop').href = pdf;
+    document.getElementById('pane-pdf').href = pdf;
+    document.body.classList.add('split');
+  }
+  function closePane(){
+    document.body.classList.remove('split');
+    document.body.style.paddingBottom = '';
+    document.getElementById('pane').style.height = '';
+    document.getElementById('pane-frame').removeAttribute('src');
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[target="pdfviewer"], a[target="pane"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    if (window.top !== window) { location.href = a.href; return; }   // already inside the pane: navigate it
+    var row = a.closest('article.doc');
+    var name = row ? (row.querySelector('.title')||{}).title || '' : document.getElementById('pane-name').textContent;
+    if (a.closest('.title')) { var d = a.closest('details.hits-wrap'); if (d) d.open = true; }
+    openPane(a.href, name, a.dataset.pdf || null);
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('split')) closePane(); });
+  // The pane closes as soon as the user clicks anywhere outside it (other than on a link that would load it).
+  document.addEventListener('mousedown', function(e){
+    if (!document.body.classList.contains('split')) return;
+    if (e.target.closest('#pane') || e.target.closest('a[target="pdfviewer"], a[target="pane"]')) return;
+    closePane();
+  });
+  // Drag the pane's bar to change the split.
+  (function(){
+    var bar = document.getElementById('pane-bar'), pane = document.getElementById('pane');
+    bar.addEventListener('mousedown', function(e){
+      if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
+      e.preventDefault(); document.body.classList.add('resizing');
+      function move(ev){ var h = Math.min(Math.max(window.innerHeight - ev.clientY, 120), window.innerHeight - 80); pane.style.height = h + 'px'; document.body.style.paddingBottom = h + 'px'; }
+      function up(){ document.body.classList.remove('resizing'); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); }
+      window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+    });
+  })();
+  function fire(url){ fetch(url).then(r => { if(!r.ok) r.text().then(t => alert(t)); }); return false; }
+  // Info popups close on a click outside them (the backdrop), on Escape (built in), or when the window loses focus.
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  });
+  window.addEventListener('blur', () => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+</script>
+</body>
+</html>

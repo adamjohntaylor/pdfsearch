@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- PDFSearch: a corpus (a stack of papers), the top one set like a scholarly page with a footnote rule;
+       a lens finds two terms on a line and measures the span between them (w/N). -->
+  <defs>
+    <clipPath id="lens"><circle cx="41" cy="40" r="12.5"/></clipPath>
+  </defs>
+  <rect x="17" y="3" width="30" height="40" rx="2.5" fill="#f3f4f6" stroke="#9ca3af" stroke-width="2"/>
+  <rect x="13" y="7" width="30" height="40" rx="2.5" fill="#f9fafb" stroke="#6b7280" stroke-width="2"/>
+  <rect x="9" y="11" width="30" height="42" rx="2.5" fill="#fff" stroke="#1f2937" stroke-width="2.5"/>
+  <line x1="18" y1="17" x2="30" y2="17" stroke="#1f2937" stroke-width="2.5" stroke-linecap="round"/>
+  <g stroke="#9ca3af" stroke-width="2" stroke-linecap="round">
+    <line x1="17" y1="23" x2="34" y2="23"/>
+    <line x1="13" y1="28" x2="35" y2="28"/>
+    <line x1="13" y1="33" x2="35" y2="33"/>
+    <line x1="13" y1="38" x2="27" y2="38"/>
+  </g>
+  <line x1="13" y1="44" x2="22" y2="44" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="13" y1="48.5" x2="28" y2="48.5" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="41" cy="40" r="12.5" fill="#eef2ff"/>
+  <g clip-path="url(#lens)">
+    <rect x="29" y="40.5" width="8" height="6" rx="1.5" fill="#fde047"/>
+    <rect x="44" y="40.5" width="10" height="6" rx="1.5" fill="#fde047"/>
+    <line x1="27" y1="43.5" x2="56" y2="43.5" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="37" y1="33" x2="44" y2="33" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+    <line x1="37" y1="30.5" x2="37" y2="35.5" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+    <line x1="44" y1="30.5" x2="44" y2="35.5" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <circle cx="41" cy="40" r="12.5" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <line x1="50" y1="49.5" x2="58.5" y2="58" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}p. {{ page_no }} – {{ title }}{% endblock %}
+{% block header %}<span class="stats">{{ title }} · page {{ page_no }} · <a href="{{ url_for('view_pdf', doc_id=doc_id, page=page_no, hl=hl) }}" target="pdfviewer">open PDF at this page</a></span>{% endblock %}
+{% block body %}
+<pre class="pagetext">{{ text|safe }}</pre>
+{% endblock %}

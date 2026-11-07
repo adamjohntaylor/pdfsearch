@@ -1,0 +1,142 @@
+# PDFSearch
+
+A small dtSearch-style full-text search engine for a personal PDF collection.
+It indexes every page of every PDF under the folders you nominate, and lets
+you query the collection with Boolean, phrase, wildcard and proximity
+operators. Clicking a hit opens the PDF **at that page, with the search
+terms highlighted**, in a viewer in your browser.
+
+Everything runs locally on your PC: Python, SQLite's FTS5 engine for the
+index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine.
+
+## Installation (Windows)
+
+1. Install Python 3.11 or later from python.org if it is not already
+   installed (tick "Add python.exe to PATH").
+2. Unzip this folder to `D:\Users\adam\Utilities\PDFSearch`.
+3. Open `config.json` and set `"roots"` to the folder(s) holding your PDFs.
+   Use forward slashes: `"D:/Users/adam/Documents/Papers"`. Several folders
+   may be listed; subfolders are always included.
+4. Double-click `run.bat`. The first run creates a private Python
+   environment and installs two libraries (Flask and PyMuPDF), which takes a
+   minute. Your browser then opens at http://127.0.0.1:5055/.
+5. Click **Update index** at the foot of the page. Born-digital papers index at a few
+   files a second; progress is shown on the page. Later runs are incremental: only new or changed files are
+   read.
+
+`index.bat` does the same indexing from a command window. To keep the index
+current automatically, double-click `install-auto-update-task.bat` once: it
+registers Task Scheduler jobs that run an incremental update five minutes
+after you log on and every two hours while the PC is awake (a run missed
+while it sleeps is simply skipped). Output goes to `auto-index.log`.
+
+## Query syntax
+
+| Query | Meaning |
+|---|---|
+| `pastoral power` | both words on the same page (implicit AND) |
+| `pastoral AND power`, `pastoral OR care` | explicit Boolean |
+| `mentoring NOT coaching` | pages with the first but not the second |
+| `"pastoral power"` | exact phrase |
+| `leader*` | prefix wildcard: leader, leaders, leadership |
+| `pastoral w/5 power` | within 5 words of each other, either order |
+| `pastoral pre/5 power` | *pastoral* followed by *power* within 5 words |
+| `(mentor OR coach) w/10 "pre-service teacher"` | groups and phrases as proximity operands |
+| `a pre/3 b pre/3 c` | chains: each term follows the previous within 3 words |
+
+Precedence, highest first: `w/` and `pre/`, then `NOT`, then `AND`, then
+`OR`. Use parentheses to be explicit. Operators are case-insensitive;
+search terms are always case-insensitive and accent-insensitive.
+
+**Stemming.** With *stemmed* matching (the default) `mentor` also matches
+mentors, mentored and mentoring, and `care` matches caring and cared.
+Choose *exact words* to switch this off. Two separate indexes are kept, so
+either mode is instant.
+
+**Scope.** A page is the unit of retrieval: all the terms of a query must
+fall on the same page, and proximity is measured in words on that page.
+Words hyphenated across a line break are rejoined before indexing.
+
+**Filters.** Results can be restricted by a substring of the folder path,
+a substring of the file name, and a year range.
+
+**File naming.** PDFSearch takes almost nothing from a PDF's internal
+metadata, which is unreliable; it relies on the file name and the folder.
+Name files *FirstauthorYEAR.pdf* (`Foucault2007.pdf`, `Smith2019a.pdf`):
+the file name is the title shown in the results, the first four-digit
+number in it (1800–2099) is the year used by the year filter and the CSV
+export, and a consistent author spelling is what makes the filename filter
+work as an author filter (`Foucault` → all his works). Themed sub-folders
+under the root give the folder filter something to bite on. A file with no
+year in its name is left out whenever a year range is set. The in-app Help
+has the full statement of these conventions.
+
+## Reading the results
+
+Hits are grouped by document and ordered by relevance (BM25). Each page
+hit shows a snippet with the matching words marked. Clicking the page
+number or the snippet opens the PDF in the viewer at that page, with every
+occurrence of the search words highlighted and the find bar populated so
+you can step through them. *page text* shows the indexed text of that page
+with matches marked, which is useful for OCR'd scans.
+
+*open in app* launches the PDF in whatever program Windows uses for PDFs
+(Nitro, if that is your default). Windows does not pass a page number
+through this route; the in-browser viewer is the way to land on the page.
+If Nitro accepts a page argument on its command line, set `open_command`
+in `config.json`, for example
+`["C:/Program Files/Nitro/Pro/14/NitroPDF.exe", "{path}"]`
+(`{page}` is also substituted if you find a switch that takes it).
+
+**Export CSV** writes the current result list (file, folder, title,
+author, year, page, snippet, path) for use in Excel or NVivo.
+
+## Extraction issues
+
+Files that could not be indexed properly are listed under **Issues** in
+the header (the link appears only when there are some): scans with no text
+layer, password-protected files, corrupt files, fonts that extract as
+symbols, and files with many empty pages. Red means nothing usable was
+indexed; amber means partly indexed. "Update with OCR" revisits the scans;
+encrypted and corrupt files need to be repaired or replaced, after which
+the next update picks them up. The list exports to CSV.
+
+## Scanned PDFs (OCR)
+
+Pages with no text layer are skipped unless OCR is enabled. Install
+Tesseract (the UB Mannheim build for Windows is the usual choice), set
+`"tesseract"` in `config.json` to its folder if it is not on your PATH,
+then either set `"ocr": true` or click **Update with OCR**. OCR runs at
+about one to three seconds a page, so expect a long first pass over a
+scanned collection; the results are kept, so it is only done once per file.
+
+## Files
+
+```
+app.py        Flask web application (search UI, viewer, export, reindex)
+indexer.py    builds and updates the SQLite/FTS5 index
+query.py      parser for the query language
+search.py     runs queries, evaluates ordered proximity, groups results
+config.json   folders to index, port, OCR settings
+index.db      the index (created on first run; delete to rebuild)
+auto-index.bat / install-auto-update-task.bat   unattended index update (at logon and 2-hourly) for Task Scheduler
+static/pdfjs  bundled PDF.js viewer
+templates/    HTML
+```
+
+## Limitations worth knowing
+
+Proximity does not cross page boundaries. Hyphenation repair is heuristic.
+`NOT` is binary (`a NOT b`), as in FTS5; a leading `NOT` is rejected.
+Very common words are not stop-listed, so `the w/2 of` will match almost
+everything. The viewer's highlighting is a plain substring search for the
+query words and their stems, so with stemming on it may occasionally mark
+a word that the index matched for a different reason, or miss an irregular
+inflection; the page itself is always the right one.
+
+## Acknowledgements
+
+PDFSearch is glue around Python, Flask, PyMuPDF (AGPL v3), SQLite FTS5,
+Mozilla's PDF.js (Apache 2.0) and, optionally, Tesseract OCR (Apache 2.0).
+See `THIRD-PARTY-LICENCES.txt` for the licence texts, or Help >
+Acknowledgements in the app.

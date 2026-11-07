@@ -1,0 +1,14 @@
+{
+  "roots": [
+    "C:/Users/you/Documents/PDFs"
+  ],
+  "db": "index.db",
+  "ocr": false,
+  "ocr_language": "eng",
+  "tesseract": "C:/Program Files/Tesseract-OCR",
+  "open_command": null,
+  "port": 5055,
+  "extensions": [
+    ".pdf"
+  ]
+}
