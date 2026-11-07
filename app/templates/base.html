@@ -155,7 +155,7 @@
   body.split #pane { bottom:0; }
   body.has-status #pane { bottom:34px; }
   /* Split view: the clicked PDF opens in a pane across the bottom half of the window. */
-  body.split { padding-bottom:50vh; }
+  body.split:not(.side) { padding-bottom:50vh; }
   #pane { position:fixed; left:0; right:0; bottom:0; height:50vh; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.08); display:none; flex-direction:column; z-index:50; }
   body.split #pane { display:flex; }
   #pane .bar { height:26px; flex:none; display:flex; align-items:center; gap:12px; padding:0 12px; font-size:12px; color:var(--muted); background:var(--surface-2); border-bottom:1px solid var(--line); cursor:ns-resize; user-select:none; }
@@ -164,6 +164,17 @@
   #pane .bar a, #pane .bar button { font-size:12px; color:var(--muted); background:none; border:0; cursor:pointer; padding:0; text-decoration:none; }
   #pane .bar a:hover, #pane .bar button:hover { color:var(--accent); }
   #pane iframe { flex:1 1 auto; border:0; width:100%; }
+  /* Vertical split (Settings): the pane stands down the right-hand half of the window instead, with a
+     grip on its left edge for resizing; the bar then has nothing to drag. */
+  body.split.side { padding-right:50vw; }
+  body.side #pane { top:0; left:auto; right:0; width:50vw; height:auto; border-top:0; border-left:1px solid var(--line); box-shadow:-6px 0 20px rgba(0,0,0,.08); }
+  body.side #pane .bar { cursor:default; }
+  #pane .grip { display:none; position:absolute; left:-3px; top:0; bottom:0; width:7px; cursor:ew-resize; z-index:1; }
+  body.side #pane .grip { display:block; }
+  dialog.syntax label.opt { display:flex; gap:10px; align-items:flex-start; margin:12px 0 0; color:var(--ink); cursor:pointer; }
+  dialog.syntax label.opt input { margin:4px 0 0; flex:none; }
+  dialog.syntax label.opt span { color:var(--muted); }
+  dialog.syntax label.opt strong { color:var(--ink); }
   body.resizing iframe { pointer-events:none; }
   html.embedded header { display:none; }
   html.embedded main { padding:12px 20px 20px; max-width:none; }
@@ -196,6 +207,10 @@
     dialog.syntax .box { padding:16px 18px; }
     dialog.syntax td { padding-right:10px; }
     pre.pagetext { padding:14px 16px; }
+    /* Too narrow for two columns: a vertical split falls back to the bottom pane. */
+    body.split.side { padding-right:0; padding-bottom:50vh; }
+    body.side #pane { top:auto; left:0; width:auto; height:50vh; border-left:0; border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(0,0,0,.08); }
+    body.side #pane .grip { display:none; }
   }
   @media (max-width: 560px) {
     .qrow { flex-wrap:wrap; }
@@ -215,12 +230,22 @@
   <img class="logo" src="{{ url_for('static', filename='icon.svg') }}" alt="" title="PDFSearch: a corpus of papers, two terms on a page, and the distance between them">
   <div class="brand"><h1><a href="{{ url_for('home') }}" style="color:inherit;text-decoration:none">PDFSearch</a></h1><span class="by">By ajt · v{{ version }}</span></div>
   {% block header %}{% endblock %}
-  <span class="stats" style="margin-left:auto">{% if stats and stats.issues %}<a href="{{ url_for('issues_page') }}" title="PDFs that could not be indexed properly">Issues ({{ stats.issues }})</a> · {% endif %}<a href="{{ url_for('help_page') }}">Help</a></span>
+  <span class="stats" style="margin-left:auto">{% if stats and stats.issues %}<a href="{{ url_for('issues_page') }}" title="PDFs that could not be indexed properly">Issues ({{ stats.issues }})</a> · {% endif %}<a href="#" class="settings" onclick="return openSettings()" title="Where the page text or PDF opens">Settings</a> · <a href="{{ url_for('help_page') }}">Help</a></span>
 </header>
 <main>
 {% block body %}{% endblock %}
 </main>
+<dialog id="settings" class="syntax">
+<div class="box">
+  <div class="syntax-head"><strong>Settings</strong><button type="button" class="close" onclick="document.getElementById('settings').close()" aria-label="Close">×</button></div>
+  <p class="lead">Where the page text or PDF opens when a hit is clicked.</p>
+  <label class="opt"><input type="radio" name="split" value="below" onchange="setSplit(this.value)"> <span><strong>Below the results</strong> — the window splits horizontally; the pane takes the bottom half and its bar is dragged to resize it.</span></label>
+  <label class="opt"><input type="radio" name="split" value="side" onchange="setSplit(this.value)"> <span><strong>Beside the results</strong> — the window splits vertically; the pane takes the right-hand half and its left edge is dragged to resize it. A window narrower than 820px falls back to the bottom pane.</span></label>
+  <p>Settings are remembered by this browser, like the recent searches.</p>
+</div>
+</dialog>
 <div id="pane">
+  <div class="grip" id="pane-grip" title="Drag to resize"></div>
   <div class="bar" id="pane-bar" title="Drag to resize">
     <span class="name" id="pane-name"></span>
     <span class="links">
@@ -237,6 +262,14 @@
   // paneMode remembers whether the user last chose the page text or the PDF in the pane, so that
   // clicking another hit keeps showing the same kind of view.
   var paneMode = 'text';
+  // Settings: the split direction, kept in localStorage ('below' is the default, 'side' the vertical split).
+  var SPLIT_KEY = 'pdfsearch.split';
+  function splitPref(){ try { return localStorage.getItem(SPLIT_KEY) === 'side' ? 'side' : 'below'; } catch(e){ return 'below'; } }
+  function resetPaneSize(){ var p = document.getElementById('pane'); p.style.height = ''; p.style.width = ''; document.body.style.paddingBottom = ''; document.body.style.paddingRight = ''; }
+  function applySplit(v){ document.body.classList.toggle('side', v === 'side'); resetPaneSize(); }
+  function setSplit(v){ try { localStorage.setItem(SPLIT_KEY, v); } catch(e){} applySplit(v); }
+  function openSettings(){ var r = document.querySelector('#settings input[value="' + splitPref() + '"]'); if (r) r.checked = true; document.getElementById('settings').showModal(); return false; }
+  applySplit(splitPref());
   function openPane(url, name, pdf, txt){
     var f = document.getElementById('pane-frame');
     if (f.getAttribute('src') !== url) f.src = url;
@@ -252,8 +285,7 @@
   function closePane(){
     paneMode = 'text';
     document.body.classList.remove('split');
-    document.body.style.paddingBottom = '';
-    document.getElementById('pane').style.height = '';
+    resetPaneSize();
     document.getElementById('pane-frame').removeAttribute('src');
   }
   document.addEventListener('click', function(e){
@@ -280,19 +312,27 @@
   // The pane closes as soon as the user clicks anywhere outside it (other than on a link that would load it).
   document.addEventListener('mousedown', function(e){
     if (!document.body.classList.contains('split')) return;
-    if (e.target.closest('#pane') || e.target.closest('a[target="pdfviewer"], a[target="pane"]')) return;
+    if (e.target.closest('#pane, dialog, a.settings, a[target="pdfviewer"], a[target="pane"]')) return;
     closePane();
   });
-  // Drag the pane's bar to change the split.
+  // Drag the pane's bar (horizontal split) or its left-hand grip (vertical split) to change the split.
   (function(){
-    var bar = document.getElementById('pane-bar'), pane = document.getElementById('pane');
-    bar.addEventListener('mousedown', function(e){
-      if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
+    var bar = document.getElementById('pane-bar'), grip = document.getElementById('pane-grip'), pane = document.getElementById('pane');
+    function sideNow(){ return document.body.classList.contains('side') && window.innerWidth > 820; }
+    function start(e, vertical){
       e.preventDefault(); document.body.classList.add('resizing');
-      function move(ev){ var h = Math.min(Math.max(window.innerHeight - ev.clientY, 120), window.innerHeight - 80); pane.style.height = h + 'px'; document.body.style.paddingBottom = h + 'px'; }
+      function move(ev){
+        if (vertical) { var w = Math.min(Math.max(window.innerWidth - ev.clientX, 240), window.innerWidth - 240); pane.style.width = w + 'px'; document.body.style.paddingRight = w + 'px'; }
+        else { var h = Math.min(Math.max(window.innerHeight - ev.clientY, 120), window.innerHeight - 80); pane.style.height = h + 'px'; document.body.style.paddingBottom = h + 'px'; }
+      }
       function up(){ document.body.classList.remove('resizing'); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); }
       window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+    }
+    bar.addEventListener('mousedown', function(e){
+      if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON' || sideNow()) return;
+      start(e, false);
     });
+    grip.addEventListener('mousedown', function(e){ if (sideNow()) start(e, true); });
   })();
   function fire(url){ fetch(url).then(r => { if(!r.ok) r.text().then(t => alert(t)); }); return false; }
   // Info popups close on a click outside them (the backdrop), on Escape (built in), or when the window loses focus.

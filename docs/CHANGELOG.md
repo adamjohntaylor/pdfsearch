@@ -6,6 +6,15 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.4.0 — 8 November 2026
+
+- **Settings** link in the header, left of Help: choose whether the pane that
+  shows page text or the PDF splits the window horizontally (below the
+  results, the default) or vertically (down the right-hand half). The choice
+  is kept in the browser's `localStorage` (`pdfsearch.split`), like the recent
+  searches. In the vertical split the pane is resized by dragging its left
+  edge; below 820px it falls back to the bottom pane.
+
 ## 1.3.5 — 8 November 2026
 
 - Header: the PDFSearch title is now in the accent blue (`--accent`, the
