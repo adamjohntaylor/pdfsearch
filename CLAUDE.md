@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.2.0).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.2.1).
 
 ## What it is
 
@@ -173,8 +173,10 @@ not failures.
   restarted once for the version to appear (`app.py` changed).
 - 8 Nov 2026, **1.2.0** (on the laptop, templates only): expand/collapse-all
   fix, year column, hover-revealed row actions, empty state, "query as sent",
-  px typography, focus rings, dark mode, Issues "when" column. Not yet
-  pushed; run `PDFSearch-PUSH.bat`, then `PDFSearch-UPDATE.bat` on Hannah.
+  px typography, focus rings, dark mode, Issues "when" column. **1.2.1**: dark
+  resting border on the query box (`--q-border`); collection figures removed
+  from the empty state. Not yet pushed; run `PDFSearch-PUSH.bat`, then
+  `PDFSearch-UPDATE.bat` on Hannah.
 
 ## Conventions for future work
 

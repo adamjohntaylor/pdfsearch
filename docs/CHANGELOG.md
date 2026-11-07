@@ -6,6 +6,14 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.2.1 — 8 November 2026
+
+- The query box has a dark 1.5px border when it does not have focus (it was
+  a pale grey easily lost against the page); the blue ring on focus is
+  unchanged.
+- The collection-size lines were dropped from the empty state; the figures
+  remain in the header.
+
 ## 1.2.0 — 8 November 2026
 
 - Fix: "expand all" / "collapse all" did nothing (and jumped to the top of
