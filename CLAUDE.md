@@ -22,7 +22,7 @@ it was extraction diagnostics (see Issues below).
   Layout (since 7 Nov 2026): the root holds only the three hand-launched
   batch files (`PDFSearch-run.bat`, `PDFSearch-setup.bat`,
   `PDFSearch-push.bat`), `CLAUDE.md`, `config\` (holding `config.json` and `config.example.json`)
-  and the index; code is in `app\` (with `templates\` and `static\`), helper
+  and `index\` (the index files); code is in `app\` (with `templates\` and `static\`), helper
   scripts and `PDFSearch-requirements.txt` in `tools\`, the README, notes,
   licences and the file inventory in `docs\`. **`docs\FILES.md` is the
   authoritative list of every file, what it does and where it lives — read it
@@ -36,12 +36,12 @@ it was extraction diagnostics (see Issues below).
   but not authenticate. Adam double-clicks `PDFSearch-push.bat` (runs
   `tools\push.ps1`: commits anything uncommitted after asking for a message,
   then pushes). `.gitignore` excludes `.venv`,
-  `index.db`, logs, `config\config.json` (template: `config.example.json`
+  `index\`, logs, `config\config.json` (template: `config.example.json`
   beside it) and `.claude/`.
 - Collection: `O:\Nota Bene\PDFs` (OneDrive; ~4,800 PDFs, flat folder, files
   named `firstauthorYEAR.pdf`, e.g. `Foucault2007.pdf`, suffixes like `2019a`).
-- Index: `index.db` in the program root (`"db": "index.db"` in
-  `config\config.json`; a relative path is resolved against the root).
+- Index: `index\index.db` (`"db": "index/index.db"` in `config\config.json`;
+  a relative path is resolved against the program root).
 - Python 3.13 installed per-user via winget at
   `%LocalAppData%\Programs\Python\Python313`; `PDFSearch-run.bat`/`tools\index.bat` locate it
   there directly, without relying on PATH.
@@ -94,10 +94,10 @@ not failures.
 
 ## State of play
 
-- First full index on Hannah completed 7 Nov 2026: 4,789 files. An OCR pass
-  over the flagged files followed.
-- Year rule was changed (file-name only) after the first index; a **Rebuild
-  from scratch** is still needed to re-derive years for the whole collection.
+- First full index on Hannah completed 7 Nov 2026 (4,789 files), followed by
+  an OCR pass. A rebuild (needed after the file-name-only year rule) was
+  started later that day and interrupted about halfway so the index files
+  could be moved into `index\`; the next **Update index** resumes it.
 - Automatic updates and the desktop shortcut are installed on Hannah. After
   the 7 Nov reorganisation the two Task Scheduler jobs must be re-registered
   once (`tools\install-auto-update-task.bat`) so they point at the moved

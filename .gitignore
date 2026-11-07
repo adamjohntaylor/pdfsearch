@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 
 # The search index and logs (machine-specific, large)
+index/
 index.db
 index.db-journal
 index.db-wal

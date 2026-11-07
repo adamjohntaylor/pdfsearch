@@ -20,13 +20,13 @@ echo    7. start PDFSearch
 echo.
 
 rem ---- guard: do not wipe an existing installation without consent ----------
-if exist "index.db" (
+if exist "index\index.db" (
     echo  An index already exists in this folder, so PDFSearch has been set up here before.
     echo  Continuing will DELETE that index and the Python environment and start again.
     echo.
     choice /c YN /n /m "  Continue and start again? [Y/N] "
     if errorlevel 2 (echo  Setup cancelled. & pause & exit /b 0)
-    del /q index.db index.db-wal index.db-shm auto-index.log 2>nul
+    del /q index\index.db index\index.db-wal index\index.db-shm auto-index.log 2>nul
 )
 if exist ".venv" (
     echo  Removing the Python environment copied from the other computer ...
@@ -84,10 +84,10 @@ if defined PROGSYNC (
     set /p "DBDIR=  Index folder (e.g. C:\PDFSearchIndex): "
     if not defined DBDIR goto askdb
 ) else (
-    set /p "DBDIR=  Index folder [Enter = beside the program]: "
+    set /p "DBDIR=  Index folder [Enter = the index\ folder beside the program]: "
 )
 if not defined DBDIR (
-    set "DBJ=index.db"
+    set "DBJ=index/index.db"
     goto dbdone
 )
 set "DBDIR=!DBDIR:"=!"

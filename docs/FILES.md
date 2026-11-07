@@ -8,7 +8,7 @@ Last revised 7 November 2026, after the folder was reorganised.
 
 | Machine | Program folder | Collection indexed | Index |
 |---|---|---|---|
-| Hannah (Adam's PC) | `D:\Users\adam\Utilities\pdfSearch` | `O:\Nota Bene\PDFs` (OneDrive) | `index.db` in the program folder |
+| Hannah (Adam's PC) | `D:\Users\adam\Utilities\pdfSearch` | `O:\Nota Bene\PDFs` (OneDrive) | `index\index.db` |
 | University laptop | *(planned; same layout via `PDFSearch-setup.bat`)* | the same OneDrive collection, own index | must not be in a synced folder |
 | Josh's PC | *(planned, Christmas 2026)* | his own collection | likewise |
 
@@ -28,7 +28,7 @@ pdfSearch\
   PDFSearch-push.bat           commit + push to GitHub
   CLAUDE.md                    guidance for Claude (project knowledge)
   config\                      config.json (local) and config.example.json
-  index.db (+ -wal, -shm)      the search index                 (local)
+  index\                       index.db (+ -wal, -shm), the search index (local)
   auto-index.log               log of unattended updates        (local)
   .gitignore, .gitattributes   git housekeeping
   app\                         the program
@@ -43,14 +43,14 @@ pdfSearch\
 | File | What it does |
 |---|---|
 | `PDFSearch-run.bat` | Starts the server. Sets up the purple "PDF SEARCH SERVER" console (100×37, 3000-line scroll-back), finds Python 3 without relying on PATH, creates `.venv` and installs the requirements on first run, then runs `app\app.py`. The desktop shortcut `PDFSearch.lnk` points here. |
-| `PDFSearch-setup.bat` | One-click installation on a new PC: installs Python 3.13 via winget if absent, discards any copied `.venv`/`index.db` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config\config.json`, creates the desktop shortcut, registers the two Task Scheduler jobs (against `tools\auto-index.bat`) and starts the server. |
+| `PDFSearch-setup.bat` | One-click installation on a new PC: installs Python 3.13 via winget if absent, discards any copied `.venv`/`index\` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR via winget, writes `config\config.json`, creates the desktop shortcut, registers the two Task Scheduler jobs (against `tools\auto-index.bat`) and starts the server. |
 | `PDFSearch-push.bat` | Commits and pushes to GitHub. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
 | `CLAUDE.md` | Guidance for Claude: what the program is, conventions, state of play. A copy is the project knowledge of the "PDFSearch Server" Claude project. |
-| `config\config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`, so `"db": "index.db"` keeps the index beside the batch files. |
+| `config\config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`. Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`; the default is `"db": "index/index.db"`. |
 | `config\config.example.json` | Template showing every key, with placeholder paths. |
-| `index.db`, `index.db-wal`, `index.db-shm` *(local)* | The SQLite/FTS5 index and its write-ahead-log files. Delete all three to rebuild from nothing (or use the Rebuild button). |
+| `index\index.db`, `index.db-wal`, `index.db-shm` *(local)* | The SQLite/FTS5 index and its write-ahead-log files, in their own folder. Delete all three to rebuild from nothing (or use the Rebuild button). `indexer.py` creates the folder if it is missing. |
 | `auto-index.log` *(local)* | Appended to by every unattended update (`tools\auto-index.bat`). |
-| `.gitignore` | Keeps `.venv`, `__pycache__`, the index files, logs, `config\config.json` and `.claude\` out of the repository. |
+| `.gitignore` | Keeps `.venv`, `__pycache__`, `index\`, logs, `config\config.json` and `.claude\` out of the repository. |
 | `.gitattributes` | Line-ending rules: `.bat`, `.ps1` and `.txt` are CRLF on checkout; `.py`, `.html`, `.md`, `.json` are LF. |
 
 ## `app\` — the program

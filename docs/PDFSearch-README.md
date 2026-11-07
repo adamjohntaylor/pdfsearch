@@ -119,7 +119,7 @@ PDFSearch-setup.bat  one-click installation on a new PC
 PDFSearch-push.bat   commit and push the program to GitHub
 docs\FILES.md        full inventory: every file, what it does, where it lives
 config\config.json          folders to index, port, OCR settings (config\config.example.json is the template)
-index.db             the index (created on first run; delete to rebuild)
+index\index.db       the index (created on first run; delete to rebuild)
 app\app.py           Flask web application (search UI, viewer, export, reindex)
 app\indexer.py       builds and updates the SQLite/FTS5 index
 app\query.py         parser for the query language
