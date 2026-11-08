@@ -6,6 +6,15 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.5 — 8 November 2026
+
+- `tools\sync-pdfs.ps1`: files whose names contain non-ASCII characters are
+  sent one by one with `scp` instead of in the `tar` batches, because Windows'
+  `tar.exe` reads its list file in the system code page and could not find
+  them (`tar: : Couldn't visit directory` on the first full mirror). ASCII
+  names still travel as tar streams. `tools\deploy.ps1` announces the silent
+  staging step.
+
 ## 1.10.4 — 8 November 2026
 
 - Snippet-in-focus outline made reliable. The indexed text can hold a soft

@@ -89,9 +89,14 @@ $tmp = Join-Path $env:TEMP "pdfsearch-sync"
 if (-not (Test-Path $tmp)) { New-Item -ItemType Directory $tmp | Out-Null }
 $failed = 0
 
-# 4. Copy, as tar streams over ssh, per root (tar -C needs one base folder) in batches so progress shows.
+# 4. Copy. Plain-ASCII names go as tar streams over ssh, per root (tar -C needs one base folder) in
+#    batches so progress shows. Names with other characters go one by one with scp, because tar.exe
+#    reads its list file in the Windows code page and cannot find such files (seen 8 Nov 2026).
+function RemoteQuote($path) { '"' + ($path -replace '(["$`\\])', '\$1') + '"' }   # for the VM's shell
 foreach ($root in ($toCopy | ForEach-Object { $local[$_].root } | Sort-Object -Unique)) {
-    $keys   = @($toCopy | Where-Object { $local[$_].root -eq $root } | Sort-Object)
+    $all    = @($toCopy | Where-Object { $local[$_].root -eq $root } | Sort-Object)
+    $keys   = @($all | Where-Object { $local[$_].rel -match '^[\x20-\x7E]+$' })
+    $odd    = @($all | Where-Object { $local[$_].rel -notmatch '^[\x20-\x7E]+$' })
     $prefix = if ($roots.Count -eq 1) { "" } else { "/" + (Split-Path $root -Leaf) }
     $dest   = "`$HOME/$remoteDir$prefix"
     $done   = 0
@@ -106,7 +111,20 @@ foreach ($root in ($toCopy | ForEach-Object { $local[$_].root } | Sort-Object -U
         & cmd.exe /c $cmd 2>&1 | ForEach-Object { if ("$_" -notmatch '^\s*$') { Say "  $_" "DarkYellow" } }
         if ($LASTEXITCODE -ne 0) { $failed += $batch.Count; Say ("  batch of {0} reported an error (code {1})" -f $batch.Count, $LASTEXITCODE) "Red" }
         $done += $batch.Count
-        Say ("  copied {0:n0} / {1:n0}  ({2})" -f $done, $keys.Count, (Split-Path $root -Leaf))
+        Say ("  copied {0:n0} / {1:n0}  ({2})" -f $done, $all.Count, (Split-Path $root -Leaf))
+    }
+    if ($odd.Count -gt 0) {
+        # Their folders first (one ssh), then the files (one scp each, times preserved with -p).
+        $dirs = @($odd | ForEach-Object { $d = Split-Path ($local[$_].rel -replace '\\', '/') -Parent; if ($d) { "$dest/" + ($d -replace '\\', '/') } else { $dest } } | Sort-Object -Unique)
+        & ssh $target ("mkdir -p " + (($dirs | ForEach-Object { RemoteQuote $_ }) -join " ")) | Out-Null
+        foreach ($k in $odd) {
+            $src = Join-Path $root $local[$k].rel
+            $rem = "$dest/" + ($local[$k].rel -replace '\\', '/')
+            & scp -q -p $src ("${target}:" + (RemoteQuote $rem))
+            if ($LASTEXITCODE -ne 0) { $failed++; Say "  could not copy $k" "Red" }
+            $done++
+        }
+        Say ("  copied {0:n0} / {1:n0}  ({2}; {3} with non-ASCII names sent singly)" -f $done, $all.Count, (Split-Path $root -Leaf), $odd.Count)
     }
 }
 
