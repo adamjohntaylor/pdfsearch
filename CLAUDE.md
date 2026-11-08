@@ -95,7 +95,8 @@ root stays Windows-only. Do not touch the other projects on the VM (QGIS on
   `tools\sync-pdfs.ps1` (Task Scheduler job "PDFSearch sync PDFs to VM
   2-hourly", registered by `tools\install-sync-task.bat` on **one** machine —
   the researcher desktop, which has the SSHFS mount `Q:` =
-  `\\sshfs.k\attaylo@172.26.148.156`, i.e. `/home/attaylo`) mirrors it with
+  `\\sshfs.k\attaylo@172.26.148.156`, i.e. the account's home folder — which is
+  **not** `/home/attaylo`; `~` in the VM config is expanded by `load_config`) mirrors it with
   `robocopy /MIR` onto `Q:\PDFs` = `~/PDFs`. The VM indexes its own copy into
   `~/PDFIndex/index.db` (= `Q:\PDFIndex\index.db`) at half past every hour
   (`pdfsearch-index.timer` → `server/auto-index.sh`) and from the page's

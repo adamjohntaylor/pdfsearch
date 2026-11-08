@@ -8,7 +8,7 @@
 set -euo pipefail
 SLUG="pdfsearch"
 OWNER="${SUDO_USER:-attaylo}"
-APP_DIR="/home/$OWNER/$SLUG"
+APP_DIR="$(getent passwd "$OWNER" | cut -d: -f6)/$SLUG"   # the account's real home, wherever it is
 PORT=$(python3 -c "import json;print(json.load(open('$APP_DIR/config/config.json')).get('port',8095))")
 CONF="/etc/apache2/conf-available/$SLUG.conf"
 HTPASSWD="/etc/apache2/$SLUG.htpasswd"

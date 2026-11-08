@@ -2,7 +2,7 @@
 # PDFSearch on the UniMelb research VM: (re)install after every deploy. Idempotent; run as attaylo.
 #   bash ~/pdfsearch/server/remote_setup.sh
 # Creates the venv, installs the requirements plus gunicorn, writes config/config.json from
-# server/config.server.json if there is none yet (so later edits on the VM survive a deploy),
+# server/config.server.json if there is none yet (paths there are "~/..." = this account's home) (so later edits on the VM survive a deploy),
 # installs the systemd --user service (gunicorn under /pdfsearch) and the 2-hourly index timer,
 # then checks the service answers. Apache wiring and Tesseract need sudo once: server_bootstrap.sh.
 set -euo pipefail
@@ -19,10 +19,10 @@ if [ ! -f config/config.json ]; then
     echo "Wrote config/config.json from server/config.server.json (edit it there, not in the repository)."
 fi
 PORT=$(python3 -c "import json;print(json.load(open('config/config.json')).get('port',8095))")
-DB=$(python3 -c "import json;print(json.load(open('config/config.json'))['db'])")
-ROOTS=$(python3 -c "import json;print(' '.join(json.load(open('config/config.json'))['roots']))")
-mkdir -p "$(dirname "$DB")"
-for r in $ROOTS; do mkdir -p "$r"; done
+DB=$(python3 -c "import json,os;print(os.path.expanduser(json.load(open('config/config.json'))['db']))")
+ROOTS=$(python3 -c "import json,os;print(' '.join(os.path.expanduser(r) for r in json.load(open('config/config.json'))['roots']))")
+mkdir -p "$(dirname "$DB")" || { echo "Cannot create $(dirname "$DB"); check \"db\" in config/config.json."; exit 1; }
+for r in $ROOTS; do mkdir -p "$r" || { echo "Cannot create $r; check \"roots\" in config/config.json."; exit 1; }; done
 
 # --- Python environment -------------------------------------------------------
 if [ ! -x .venv/bin/pip ]; then

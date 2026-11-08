@@ -5,7 +5,7 @@
 # the web page: whichever starts second reports "another index run is in progress" and stops.
 set -u
 cd "$(dirname "$0")/.."
-LOGDIR=$(dirname "$(python3 -c "import json;print(json.load(open('config/config.json'))['db'])")")
+LOGDIR=$(dirname "$(python3 -c "import json,os;print(os.path.expanduser(json.load(open('config/config.json'))['db']))")")
 mkdir -p "$LOGDIR"
 LOG="$LOGDIR/auto-index.log"
 if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 1000000 ]; then

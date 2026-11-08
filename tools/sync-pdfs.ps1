@@ -1,6 +1,6 @@
 # sync-pdfs.ps1 - mirror the PDF collection onto the research VM so the server can index it.
 # Source: the "roots" in config\config.json (the OneDrive folder and its sub-folders, where PDFs are
-# added by hand). Destination: Q:\PDFs, the SSHFS mount of /home/attaylo/PDFs on the VM.
+# added by hand). Destination: Q:\PDFs, the SSHFS mount of ~/PDFs on the VM (the account's home, whatever its path).
 # Run by tools\deploy.ps1 and by the scheduled task "PDFSearch sync PDFs to VM 2-hourly"
 # (tools\install-sync-task.bat); output goes to index\sync-pdfs.log when run with -Log.
 #
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Continue"   # every step checks $LASTEXITCODE itself; 
 Set-Location -LiteralPath (Join-Path $PSScriptRoot "..")
 
 $pdfDrive = "Q:"              # sshfs-win: \\sshfs.k\attaylo@172.26.148.156 mapped as Q:
-$pdfDest  = "$pdfDrive\PDFs"  # = /home/attaylo/PDFs, the "roots" in server\config.server.json
+$pdfDest  = "$pdfDrive\PDFs"  # = ~/PDFs on the VM, the "roots" in server\config.server.json
 
 $logFile = $null
 if ($Log) {
@@ -53,5 +53,5 @@ foreach ($root in $roots) {
     if ($rc -ge 8) { Say "robocopy reported errors for $root (code $rc)." "Red" }
 }
 if ($worst -ge 8) { exit 1 }
-Say "Done (robocopy code $worst: 0 = already in step, 1-3 = changes copied)." "Green"
+Say "Done (robocopy code ${worst}: 0 = already in step, 1-3 = changes copied)." "Green"
 exit 0

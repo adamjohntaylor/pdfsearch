@@ -20,6 +20,8 @@ MINOR = a new feature; PATCH = a fix or a cosmetic change.
   folder* buttons disappear and `/open`, `/reveal`, `/open-path` answer 404,
   since they would act on the server's desktop; the Issues page offers *view*
   instead. The help page says so.
+- `config.json` accepts `~` at the start of `db` and `roots` (expanded to the
+  user's home folder by `load_config`); the VM's template uses it.
 - The program now works under a URL prefix (`SCRIPT_NAME=/pdfsearch` behind
   Apache): the viewer redirect and the `/status` polling used absolute paths and
   now go through `url_for`. No change on Windows.

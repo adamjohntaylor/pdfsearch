@@ -21,7 +21,7 @@ wrong. From the Windows side the same folders are visible on the SSHFS drive as
 `Q:\PDFs` and `Q:\PDFIndex`.
 
 `config/config.json` on the VM is written once from `config.server.json`
-(roots `/home/attaylo/PDFs`, db `/home/attaylo/PDFIndex/index.db`, OCR on,
+(roots `~/PDFs`, db `~/PDFIndex/index.db` — `~` is expanded by the program, OCR on,
 Tesseract from PATH, port 8095, `"server": true`) and then left alone by later
 deploys; edit it on the VM. `"server": true` hides *open in app* / *show in
 folder* and refuses `/open`, `/reveal` and `/open-path`, since those act on the

@@ -47,7 +47,9 @@ def load_config() -> dict:
     cfg.setdefault("ocr_language", "eng")
     cfg.setdefault("port", 5055)
     cfg.setdefault("extensions", [".pdf"])
-    db = Path(cfg["db"])
+    # "~" in paths is the user's home folder (used by the VM's config, whose home is not /home/<user>)
+    cfg["roots"] = [os.path.expanduser(r) for r in cfg["roots"]]
+    db = Path(os.path.expanduser(cfg["db"]))
     if not db.is_absolute():
         db = ROOT / db
     cfg["db_path"] = str(db)

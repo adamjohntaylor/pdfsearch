@@ -1,6 +1,6 @@
 {
-  "roots": ["/home/attaylo/PDFs"],
-  "db": "/home/attaylo/PDFIndex/index.db",
+  "roots": ["~/PDFs"],
+  "db": "~/PDFIndex/index.db",
   "ocr": true,
   "ocr_language": "eng",
   "tesseract": null,
