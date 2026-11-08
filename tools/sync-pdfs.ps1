@@ -98,7 +98,8 @@ foreach ($root in ($toCopy | ForEach-Object { $local[$_].root } | Sort-Object -U
     $keys   = @($all | Where-Object { $local[$_].rel -match '^[\x20-\x7E]+$' })
     $odd    = @($all | Where-Object { $local[$_].rel -notmatch '^[\x20-\x7E]+$' })
     $prefix = if ($roots.Count -eq 1) { "" } else { "/" + (Split-Path $root -Leaf) }
-    $dest   = "`$HOME/$remoteDir$prefix"
+    $destRel = "$remoteDir$prefix"             # relative to the VM home folder
+    $dest    = "`$HOME/$destRel"
     $done   = 0
     for ($i = 0; $i -lt $keys.Count; $i += $batchSize) {
         $batch = $keys[$i..([math]::Min($i + $batchSize, $keys.Count) - 1)]
@@ -115,12 +116,12 @@ foreach ($root in ($toCopy | ForEach-Object { $local[$_].root } | Sort-Object -U
     }
     if ($odd.Count -gt 0) {
         # Their folders first (one ssh), then the files (one scp each, times preserved with -p).
-        $dirs = @($odd | ForEach-Object { $d = Split-Path ($local[$_].rel -replace '\\', '/') -Parent; if ($d) { "$dest/" + ($d -replace '\\', '/') } else { $dest } } | Sort-Object -Unique)
-        & ssh $target ("mkdir -p " + (($dirs | ForEach-Object { RemoteQuote $_ }) -join " ")) | Out-Null
+        $dirs = @($odd | ForEach-Object { $d = Split-Path ($local[$_].rel -replace '\\', '/') -Parent; if ($d) { "$destRel/" + ($d -replace '\\', '/') } else { $destRel } } | Sort-Object -Unique)
+        & ssh $target ("mkdir -p " + (($dirs | ForEach-Object { '$HOME/' + (RemoteQuote $_) }) -join " ")) | Out-Null
         foreach ($k in $odd) {
             $src = Join-Path $root $local[$k].rel
-            $rem = "$dest/" + ($local[$k].rel -replace '\\', '/')
-            & scp -q -p $src ("${target}:" + (RemoteQuote $rem))
+            $rem = "~/$destRel/" + ($local[$k].rel -replace '\\', '/')   # scp resolves ~ itself (SFTP mode); no shell quoting
+            & scp -q -p $src "${target}:$rem"
             if ($LASTEXITCODE -ne 0) { $failed++; Say "  could not copy $k" "Red" }
             $done++
         }

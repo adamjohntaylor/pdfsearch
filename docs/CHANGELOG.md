@@ -6,6 +6,13 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.8 — 8 November 2026
+
+- `tools\sync-pdfs.ps1`: the modified-time comparison used an epoch that
+  PowerShell had shifted to local time, so every file looked changed and each
+  run re-sent the whole collection; the epoch is now built as UTC. A run with
+  nothing new now reports "0 to copy" and finishes in seconds.
+
 ## 1.10.7 — 8 November 2026
 
 - Indexer: OCR now counts as "tried" only when Tesseract is actually
