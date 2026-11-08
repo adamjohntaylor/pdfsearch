@@ -341,6 +341,9 @@ def view_pdf(doc_id: int, page: int):
     hl = request.args.get("hl", "").strip()
     file_url = url_for("serve_pdf", doc_id=doc_id, _name=filename)
     hash_part = f"#page={page}"
+    zoom = request.args.get("zoom", "").strip()           # page-fit | page-width | auto (1.9.0; the pane adds it)
+    if zoom in ("page-fit", "page-width", "auto"):
+        hash_part += f"&zoom={zoom}"
     if hl:
         hash_part += "&search=" + quote(hl) + "&phrase=false"
     viewer = url_for("static", filename="pdfjs/web/viewer.html")   # honours a URL prefix (SCRIPT_NAME)

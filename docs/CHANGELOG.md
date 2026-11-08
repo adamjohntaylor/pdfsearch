@@ -6,6 +6,46 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.1 — 8 November 2026
+
+- The snippet-in-focus outline is heavier (3 px, 2 px off the mark, rounded)
+  and now also drawn in the PDF viewer: `outlineSnippetInViewer()` in
+  `base.html` finds the snippet in the page's text layer (whitespace dropped
+  on both sides; first half, then first 40 characters as fallbacks) and
+  classes the PDF.js highlights inside it `.focus`, with a style injected into
+  the viewer document using the page's `--accent`. The snippet travels in the
+  `paneSnip` variable rather than the URL, so `app.py` is unchanged.
+
+## 1.10.0 — 8 November 2026
+
+- **The snippet in focus.** When a hit opens the page text, the matches
+  inside that hit's snippet are outlined in the accent colour (`mark.focus`)
+  on top of the usual marking, and scrolled into view. `openFromLink()`
+  appends `?snip=` (the snippet's text) to the page-text URL; the script in
+  `page.html` finds the slice in the page text with whitespace collapsed
+  (falling back to its first half) and classes the marks inside it. The PDF
+  viewer is unchanged: its highlighting is PDF.js's own find.
+
+## 1.9.1 — 8 November 2026
+
+- Whole-page zoom now shows the whole page: PDF.js's find was scrolling the
+  first highlighted match into view after the page had opened, leaving a
+  page-fit view part-way down the page. `holdWholePage()` in `base.html`
+  re-seats the page at its top each time the find controller reports, for the
+  first four seconds after the viewer loads, and stops at once on a wheel,
+  key or click inside the viewer.
+
+## 1.9.0 — 8 November 2026
+
+- **Settings › PDF zoom.** How the built-in viewer sizes the page when it
+  opens in the pane: *Suit the split* (the default: the whole page, fitted
+  exactly, in the vertical split; PDF.js's automatic zoom in the bottom pane),
+  *Whole page*, *Page width* or *Automatic*. Kept in `localStorage` as
+  `pdfsearch.zoom`. `/view/<doc>/<page>` accepts `zoom=page-fit|page-width|auto`
+  and passes it to the viewer's URL hash; `openPane()` adds it (`withZoom`,
+  `paneZoom`) only when the viewer is loaded into the pane, so a PDF opened in
+  its own tab keeps PDF.js's default. `app.py` changed: restart the server.
+
 ## 1.8.0 — 8 November 2026
 
 - **Vertical split: the pane stays open while results are displayed.** With

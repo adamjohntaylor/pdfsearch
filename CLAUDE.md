@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.8.0).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.10.1).
 
 ## What it is
 
@@ -161,7 +161,16 @@ under `pdfsearch.split`; nothing is stored on the server. Below 820px the
 vertical split falls back to the bottom pane. (2) (1.5.0) the view a clicked
 hit opens first, `pdfsearch.view` = `text` (default) or `pdf`; `paneMode` is
 initialised from it, reset to it on close and on a hit in another paper, and
-an explicit "page text" link still forces `text`. Any future setting goes in
+an explicit "page text" link still forces `text`. (3) (1.9.0) `pdfsearch.zoom`:
+how the PDF.js viewer sizes the page in the pane — `split` (default: `page-fit`
+in the vertical split above 820px, `auto` below the results), `page-fit`,
+`page-width` or `auto`; `openPane()` appends `?zoom=` to the `/view` URL via
+`withZoom()`/`paneZoom()` only for the pane, and `view_pdf()` in `app.py` puts
+it in the viewer hash (`#page=N&zoom=…&search=…`). For `page-fit`,
+`holdWholePage()` (1.9.1) re-seats the page at its top on the find
+controller's events for 4 s after the iframe loads, because the `search=`
+highlight otherwise scrolls the match into view and leaves the page part-way
+down; any wheel/key/click in the viewer stops it. Any future setting goes in
 the same dialog and the same key family (`pdfsearch.*`).
 
 Keyboard (1.7.0, 8 Nov 2026): with the focus on a snippet or a file name,
@@ -177,6 +186,15 @@ stops; `land()` focuses, scrolls clear of the pane/status strip and opens);
 it calls `openFromLink(a)` in `base.html`, the hit-opening half of the click
 handler. The focused row is tinted `--surface-2`; `.hit .snip a` is a block.
 Documented in `help.html#keyboard`.
+
+Snippet in focus (1.10.0): `openFromLink()` adds `?snip=<snippet text>` to
+the page-text URL; `page.html`'s script locates the slice in the `pre`
+(whitespace collapsed, lower-cased; first half as fallback) and adds `.focus`
+(accent outline, `base.html`) to the `<mark>`s inside it, scrolling the first
+into view. In the viewer (1.10.1) `outlineSnippetInViewer()` does the same
+on the page's text layer (whitespace dropped on both sides, the snippet kept
+in the `paneSnip` variable, a `<style>` injected with `--accent`), re-run on
+the find/text-layer events; both outlines are 3 px, offset 2 px.
 
 Persistent pane (1.8.0, 8 Nov 2026): in the vertical split (`body.side`,
 window > 820px) with results on screen, `panePersistent()` is true: the pane

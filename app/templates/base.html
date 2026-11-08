@@ -138,6 +138,7 @@
   .hit .snip a { display:block; border-radius:4px; }
   .hit:focus-within, details.hits-wrap > summary.row:focus-within { background:var(--surface-2); }
   mark { background:var(--mark); padding:0 1px; border-radius:2px; }
+  mark.focus { outline:3px solid var(--accent); outline-offset:2px; border-radius:3px; }   /* the matches inside the snippet in focus (page text) */
 
   .admin { margin-top:72px; border-top:1px solid var(--line); padding-top:28px; font-size:13px; color:var(--muted); }
   .admin .paths div.credits { color:var(--faint); }
@@ -248,6 +249,10 @@
     <label for="set-view">Hit opens as</label>
     <select id="set-view" name="view" onchange="setView(this.value)"><option value="text">Page text</option><option value="pdf">PDF</option></select>
   </div>
+  <div class="setrow" title="How the built-in PDF viewer sizes the page when it opens in the pane. Suit the split: the whole page beside the results (so a page is always seen entire in the tall pane), automatic below them. Whole page: the page fitted exactly to the pane, in either split. Page width: the page as wide as the pane, scrolling for the rest. Automatic: PDF.js's own choice. The viewer's zoom controls still work once a page is open; a PDF opened in its own tab uses automatic.">
+    <label for="set-zoom">PDF zoom</label>
+    <select id="set-zoom" name="zoom" onchange="setZoom(this.value)"><option value="split">Suit the split</option><option value="page-fit">Whole page</option><option value="page-width">Page width</option><option value="auto">Automatic</option></select>
+  </div>
   <p>Hover over a setting for details. Settings are remembered by this browser, like the recent searches.</p>
 </div>
 </dialog>
@@ -270,10 +275,83 @@
   // clicking another hit keeps showing the same kind of view.
   // Settings, kept in localStorage: the split direction ('below' is the default, 'side' the vertical
   // split) and the view a clicked hit opens first ('text' is the default, or 'pdf').
-  var SPLIT_KEY = 'pdfsearch.split', VIEW_KEY = 'pdfsearch.view';
+  var SPLIT_KEY = 'pdfsearch.split', VIEW_KEY = 'pdfsearch.view', ZOOM_KEY = 'pdfsearch.zoom';
+  var paneSnip = '';   // the snippet of the hit last opened in the pane (for the viewer's outline)
   function pref(key, other, dflt){ try { return localStorage.getItem(key) === other ? other : dflt; } catch(e){ return dflt; } }
   function splitPref(){ return pref(SPLIT_KEY, 'side', 'below'); }
   function viewPref(){ return pref(VIEW_KEY, 'pdf', 'text'); }
+  // PDF zoom in the pane (1.9.0): 'split' (the default) means whole page in the vertical split and PDF.js's
+  // automatic zoom in the bottom pane; otherwise the stored PDF.js zoom name.
+  function zoomPref(){ var v = null; try { v = localStorage.getItem(ZOOM_KEY); } catch(e){} return ['page-fit','page-width','auto'].indexOf(v) >= 0 ? v : 'split'; }
+  function setZoom(v){ try { localStorage.setItem(ZOOM_KEY, v); } catch(e){} }
+  function paneZoom(){
+    var v = zoomPref();
+    if (v !== 'split') return v;
+    return (document.body.classList.contains('side') && window.innerWidth > 820) ? 'page-fit' : 'auto';
+  }
+  function withZoom(url){ return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'zoom=' + paneZoom(); }
+  // Whole-page zoom (1.9.1): PDF.js scrolls the first highlighted match into view once the text layer is
+  // ready, which leaves a page-fit view sitting part-way down the page. For the first few seconds after the
+  // viewer loads, each time the find controller reports, the page is seated at its top again; a wheel,
+  // key or click inside the viewer ends this at once, so the reader's own scrolling is never fought.
+  // The snippet in focus, in the PDF viewer (1.10.1): PDF.js highlights every match on the page; the
+  // highlights lying inside the snippet the reader came from get an outline in the accent colour. The
+  // viewer's text layer is read span by span, whitespace dropped on both sides (the layer's spacing is
+  // unreliable), the snippet (or its first half, or its first 40 characters) is located, and every
+  // .highlight within that stretch is classed .focus. Re-run on each find/text-layer event, as PDF.js
+  // re-renders the highlights.
+  function outlineSnippetInViewer(frame, url, snip){
+    var m = /\/view\/\d+\/(\d+)/.exec(url), pageNo = m ? parseInt(m[1], 10) : 0;
+    var w = frame.contentWindow, app = w && w.PDFViewerApplication;
+    if (!pageNo || !snip || !app || !app.initializedPromise) return;
+    var doc = frame.contentDocument, accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    if (!doc.getElementById('pdfsearch-focus-style')) {
+      var st = doc.createElement('style'); st.id = 'pdfsearch-focus-style';
+      st.textContent = '.textLayer .highlight.focus { outline:3px solid ' + accent + '; outline-offset:2px; border-radius:3px; }';
+      doc.head.appendChild(st);
+    }
+    var squeeze = function(s){ return s.replace(/\s+/g, '').toLowerCase(); };
+    var wanted = squeeze(snip.replace(/^[\s…]+|[\s…]+$/g, ''));
+    function apply(){
+      var pv = app.pdfViewer.getPageView(pageNo - 1), layer = pv && pv.textLayer && pv.textLayer.div;
+      if (!layer || layer.querySelector('.highlight.focus')) return;
+      var walker = doc.createTreeWalker(layer, NodeFilter.SHOW_TEXT), nodes = [], n, text = '', owner = [];
+      while ((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function(node){ var t = node.nodeValue; for (var i = 0; i < t.length; i++) { if (/\s/.test(t[i])) continue; text += t[i].toLowerCase(); owner.push(node); } });
+      var s = wanted, start = text.indexOf(s);
+      if (start < 0 && s.length > 60) { s = s.slice(0, Math.floor(s.length / 2)); start = text.indexOf(s); }
+      if (start < 0 && s.length > 40) { s = s.slice(0, 40); start = text.indexOf(s); }
+      if (start < 0 || !s) return;
+      var first = owner[start], last = owner[start + s.length - 1], inside = false;
+      nodes.forEach(function(node){
+        if (node === first) inside = true;
+        if (inside) { var h = node.parentNode.closest ? node.parentNode.closest('.highlight') : null; if (h) h.classList.add('focus'); }
+        if (node === last) inside = false;
+      });
+    }
+    function soon(){ setTimeout(apply, 0); setTimeout(apply, 200); }
+    app.initializedPromise.then(function(){
+      ['textlayerrendered', 'updatetextlayermatches', 'updatefindmatchescount', 'updatefindcontrol'].forEach(function(ev){ app.eventBus.on(ev, soon); });
+      soon();
+    });
+  }
+  function holdWholePage(frame, url){
+    var m = /\/view\/\d+\/(\d+)/.exec(url), pageNo = m ? parseInt(m[1], 10) : 0;
+    var w = frame.contentWindow, app = w && w.PDFViewerApplication;
+    if (!pageNo || !app || !app.initializedPromise) return;
+    var active = true;
+    function stop(){ active = false; }
+    ['wheel', 'keydown', 'mousedown', 'touchstart'].forEach(function(t){ w.addEventListener(t, stop, {capture: true, once: true}); });
+    function seat(){
+      if (!active || app.pdfViewer.currentScaleValue !== 'page-fit') return;
+      app.pdfViewer.scrollPageIntoView({pageNumber: pageNo});
+    }
+    function soon(){ setTimeout(seat, 0); setTimeout(seat, 120); }
+    app.initializedPromise.then(function(){
+      ['updatefindcontrol', 'updatetextlayermatches', 'updatefindmatchescount', 'textlayerrendered'].forEach(function(ev){ app.eventBus.on(ev, soon); });
+      setTimeout(stop, 4000);
+    });
+  }
   function resetPaneSize(){ var p = document.getElementById('pane'); p.style.height = ''; p.style.width = ''; document.body.style.paddingBottom = ''; document.body.style.paddingRight = ''; }
   function applySplit(v){ document.body.classList.toggle('side', v === 'side'); resetPaneSize(); }
   function setSplit(v){ try { localStorage.setItem(SPLIT_KEY, v); } catch(e){} applySplit(v); openFirstHit(); }
@@ -293,15 +371,21 @@
     var d = document.getElementById('settings');
     d.querySelector('#set-split').value = splitPref();
     d.querySelector('#set-view').value = viewPref();
+    d.querySelector('#set-zoom').value = zoomPref();
     d.showModal(); return false;
   }
   applySplit(splitPref());
   var paneMode = viewPref();
   function openPane(url, name, pdf, txt){
     var f = document.getElementById('pane-frame');
-    if (f.getAttribute('src') !== url) f.src = url;
-    document.getElementById('pane-name').textContent = name || '';
     pdf = pdf || url; txt = txt || url;
+    if (url === pdf && url !== txt) url = withZoom(url);   // the viewer, in the pane: size the page per Settings
+    if (f.getAttribute('src') !== url) {
+      var isViewer = (url !== txt), snip = paneSnip;
+      f.onload = isViewer ? function(){ if (paneZoom() === 'page-fit') holdWholePage(f, url); outlineSnippetInViewer(f, url, snip); } : null;
+      f.src = url;
+    }
+    document.getElementById('pane-name').textContent = name || '';
     document.getElementById('pane-pop').href = pdf;
     document.getElementById('pane-pdf').href = pdf;
     document.getElementById('pane-txt').href = txt;
@@ -345,6 +429,10 @@
     var row = a.closest('article.doc');
     var name = row ? (row.querySelector('.title')||{}).title || '' : document.getElementById('pane-name').textContent;
     var txt = a.href, pdf = a.dataset.pdf || null;
+    // The page-text view outlines the matches inside the snippet the reader came from (1.10.0).
+    var hit = a.closest('li.hit'), snipA = hit && hit.querySelector('.snip a');
+    paneSnip = snipA ? snipA.textContent.trim().slice(0, 600) : '';
+    if (snipA && txt.indexOf('snip=') < 0) txt += (txt.indexOf('?') >= 0 ? '&' : '?') + 'snip=' + encodeURIComponent(paneSnip);
     // A view chosen from the pane's bar persists only while the user stays within the same paper; a hit
     // in another paper returns to the default view (Settings), and an explicit "page text" link to the text.
     if (name !== document.getElementById('pane-name').textContent) paneMode = viewPref();
