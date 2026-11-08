@@ -259,7 +259,6 @@
   <details class="hits-wrap">
   <summary class="row">
     {% set p0 = d.pages[0] %}<span class="title" title="{{ d.filename }}"><a href="{{ url_for('page_text', page_id=p0.page_id, q=q, stem=(1 if f.stem else 0)) }}" target="pane" data-pdf="{{ url_for('view_pdf', doc_id=d.doc_id, page=p0.page_no, hl=hl) }}">{{ d.filename }}</a></span>
-    <span class="year" title="{{ 'Year from the file name' if d.year else 'No year in the file name' }}">{{ d.year or '' }}</span>
     <span class="pp">{{ d.npages }} pp · {{ d.pages|length }} hit page{{ '' if d.pages|length == 1 else 's' }} <span class="caret" title="Show the hit pages"></span></span>
     {% set sub = d.folder|relfolder %}<span class="folder" title="{{ d.folder }}">{{ sub }}</span>
     <span class="acts">

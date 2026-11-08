@@ -6,6 +6,21 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.4.4 — 8 November 2026
+
+- Results: the title column is 20ch wide (was 30ch in 1.4.3, 40ch before).
+
+## 1.4.3 — 8 November 2026
+
+- Results: the title column is 30ch wide instead of 40ch, so the page/hit
+  counts sit closer to the file name.
+
+## 1.4.2 — 8 November 2026
+
+- Results: the year column is gone, since the year is already part of the
+  file name shown as the title. Sorting by year, the year filter and the
+  year column in the CSV export are unchanged.
+
 ## 1.4.1 — 8 November 2026
 
 - The console no longer opens with `SyntaxWarning: invalid escape sequence

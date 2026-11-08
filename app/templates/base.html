@@ -108,14 +108,12 @@
 
   .doc { padding:2px 0; margin:0; border-bottom:1px solid var(--rule); line-height:1.2; font-size:14px; }
   .doc .hits { margin:2px 0 4px 0; }
-  /* The title column is 40ch wide when there is room (so the year and counts line up down the list) and
+  /* The title column is 20ch wide when there is room (so the counts line up down the list) and
      shrinks with an ellipsis only when the window is too narrow; the other columns size to their content. */
-  details.hits-wrap summary.row { display:grid; grid-template-columns: minmax(16ch, 40ch) auto auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
+  details.hits-wrap summary.row { display:grid; grid-template-columns: minmax(16ch, 20ch) auto auto auto; justify-content:start; gap:0 16px; align-items:center; cursor:pointer; user-select:none; list-style:none; }
   .doc .title { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .doc .title a { color:var(--ink); text-decoration:none; }
   .doc .title a:hover { color:var(--accent); }
-  .doc .year { font-size:13px; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; min-width:4ch; }
-  .doc .year:empty::before { content:"—"; color:var(--faint); }
   .doc .pp, .doc .folder { font-size:13px; color:var(--muted); white-space:nowrap; }
   .doc .folder { max-width:30ch; overflow:hidden; text-overflow:ellipsis; }
   .doc .folder:empty { display:none; }

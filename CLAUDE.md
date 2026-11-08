@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.4.0).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.4.4).
 
 ## What it is
 
@@ -125,8 +125,9 @@ button drops under the query box. `issues.html` and `help.html` let their
 nowrap table cells wrap at the same breakpoint. Check any new layout at ~420,
 ~760, ~1280 and ~1900px before committing.
 
-1.2.0 (8 Nov 2026): the result row is `title (minmax(16ch, 40ch)) · year ·
-pages/hits · folder · actions`; the file name is never cut by Jinja, only by
+1.2.0 (8 Nov 2026): the result row is `title (minmax(16ch, 20ch); 40ch until 1.4.3, 30ch until 1.4.4) ·
+pages/hits · folder · actions` (the year column was dropped in 1.4.2: the
+year is in the file name); the file name is never cut by Jinja, only by
 CSS ellipsis; "open in app"/"show in folder" (`.acts`) appear on hover, focus
 or open (always below 820px). Before the first query a `.start` section shows
 the collection size, six example-query chips and the recent searches (from
