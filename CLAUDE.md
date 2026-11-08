@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.10.2).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.10.4).
 
 ## What it is
 
@@ -194,14 +194,18 @@ it calls `openFromLink(a)` in `base.html`, the hit-opening half of the click
 handler. The focused row is tinted `--surface-2`; `.hit .snip a` is a block.
 Documented in `help.html#keyboard`.
 
-Snippet in focus (1.10.0): `openFromLink()` adds `?snip=<snippet text>` to
-the page-text URL; `page.html`'s script locates the slice in the `pre`
-(whitespace collapsed, lower-cased; first half as fallback) and adds `.focus`
-(accent outline, `base.html`) to the `<mark>`s inside it, scrolling the first
-into view. In the viewer (1.10.1) `outlineSnippetInViewer()` does the same
-on the page's text layer (whitespace dropped on both sides, the snippet kept
-in the `paneSnip` variable, a `<style>` injected with `--accent`), re-run on
-the find/text-layer events; both outlines are 3 px, offset 2 px.
+Snippet in focus (1.10.0–1.10.4): `openFromLink()` renders the hit's snippet
+with `markedText()` (each `<mark>` wrapped in ⟦ ⟧), passes it as `?snip=` to
+the page-text URL and keeps it in `paneSnip` for the viewer. `focusSnippet(root,
+snip, selector, doc)` in `base.html` (available inside the pane too, since
+`page.html` extends `base.html`) reduces both the snippet and the container's
+text to letters and digits (NFKC, lower-case — the indexed text has soft
+hyphens where PDF.js has hyphens), tries the whole snippet, else each marked
+term with 12 (then 4) characters of context, and classes the `<mark>`s /
+PDF.js `.highlight`s inside the found stretch `.focus` (3 px accent outline,
+offset 2 px; in the viewer via an injected `<style>`). `page.html` scrolls the
+first to centre; `outlineSnippetInViewer()` re-runs on the find/text-layer
+events.
 
 Persistent pane (1.8.0, 8 Nov 2026): in the vertical split (`body.side`,
 window > 820px) with results on screen, `panePersistent()` is true: the pane
@@ -271,7 +275,8 @@ not failures.
 - Automatic updates and the desktop shortcut are installed on Hannah. After
   the 7 Nov reorganisation the two Task Scheduler jobs must be re-registered
   once (`tools\install-auto-update-task.bat`) so they point at the moved
-  `auto-index.bat`; the desktop shortcut must be recreated to target
+  `auto-index.bat`; the desktop shortcut is refreshed by
+  `tools\install-desktop-shortcut.bat` (1.10.3), which targets
   `PDFSearch-RUN.bat` (the batch file was renamed on 7 Nov).
 - 7 Nov 2026: installation made managed-device friendly (`PDFSearch-CLONE.cmd`
   bootstrap; setup calls `install-auto-update-task.bat /quiet`; desktop

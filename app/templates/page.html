@@ -4,36 +4,16 @@
 {% block body %}
 <pre class="pagetext">{{ text|safe }}</pre>
 <script>
-  // The snippet in focus (1.10.0): the hit that opened this page passes its snippet text as ?snip=. The
-  // snippet is a verbatim slice of the page text, so it is located here (whitespace collapsed on both
-  // sides) and every <mark> inside that slice gets .focus — an outline in the accent colour — and the
-  // first is scrolled into view. If the slice cannot be found whole, its first half is tried.
-  (function(){
+  // The snippet in focus (1.10.0; shared routine since 1.10.4): the hit that opened this page passes its
+  // snippet as ?snip=, with the matched terms wrapped in ⟦ ⟧. focusSnippet() (base.html) finds it in the
+  // page text and outlines the <mark>s inside it; the first is scrolled into view.
+  // (Run once the page has loaded: focusSnippet() is defined in base.html's script, which comes after this block.)
+  document.addEventListener('DOMContentLoaded', function(){
     var snip = new URLSearchParams(location.search).get('snip'), pre = document.querySelector('pre.pagetext');
     if (!snip || !pre) return;
-    var walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT), nodes = [], n;
-    while ((n = walker.nextNode())) nodes.push(n);
-    var norm = '', owner = [], lastSpace = true;
-    nodes.forEach(function(node){
-      var t = node.nodeValue;
-      for (var i = 0; i < t.length; i++) {
-        var c = t[i];
-        if (/\s/.test(c)) { if (lastSpace) continue; c = ' '; lastSpace = true; } else lastSpace = false;
-        norm += c.toLowerCase(); owner.push(node);
-      }
-    });
-    var s = snip.replace(/\s+/g, ' ').replace(/^[\s…]+|[\s…]+$/g, '').toLowerCase();
-    var start = norm.indexOf(s);
-    if (start < 0 && s.length > 40) { s = s.slice(0, Math.floor(s.length / 2)).trim(); start = norm.indexOf(s); }
-    if (start < 0 || !s) return;
-    var first = owner[start], last = owner[start + s.length - 1], inside = false;
-    nodes.forEach(function(node){
-      if (node === first) inside = true;
-      if (inside && node.parentNode.tagName === 'MARK') node.parentNode.classList.add('focus');
-      if (node === last) inside = false;
-    });
+    focusSnippet(pre, snip, 'mark', document);
     var m = pre.querySelector('mark.focus');
     if (m) m.scrollIntoView({block: 'center'});
-  })();
+  });
 </script>
 {% endblock %}

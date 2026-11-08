@@ -6,6 +6,27 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.4 — 8 November 2026
+
+- Snippet-in-focus outline made reliable. The indexed text can hold a soft
+  hyphen (U+00AD) where the viewer's text layer has a plain hyphen, which
+  stopped the whole snippet matching, and the old fallback (the snippet's
+  first 40 characters) found a stretch with no search term in it. Now one
+  routine, `focusSnippet()` in `base.html`, serves the page text and the
+  viewer: both texts are reduced to letters and digits (NFKC, lower-case)
+  before comparing, and when the whole snippet is not found each marked term
+  is located with twelve (then four) characters of context either side. The
+  snippet travels with its marks (`markedText()`, ⟦ ⟧ around each term) in
+  `?snip=` and `paneSnip`.
+
+## 1.10.3 — 8 November 2026
+
+- New `tools\install-desktop-shortcut.bat`: puts (or refreshes) the desktop
+  shortcut `PDFSearch.lnk` → `PDFSearch-RUN.bat` without running setup, which
+  was the only place it was created and would have discarded the index.
+  `PDFSearch-SETUP.bat` now calls it. Run it once on Hannah, whose shortcut
+  still pointed at the launcher's pre-7-November name.
+
 ## 1.10.2 — 8 November 2026
 
 - VM deployment: `tools\sync-pdfs.ps1` no longer uses the SSHFS drive

@@ -294,12 +294,52 @@
   // ready, which leaves a page-fit view sitting part-way down the page. For the first few seconds after the
   // viewer loads, each time the find controller reports, the page is seated at its top again; a wheel,
   // key or click inside the viewer ends this at once, so the reader's own scrolling is never fought.
-  // The snippet in focus, in the PDF viewer (1.10.1): PDF.js highlights every match on the page; the
-  // highlights lying inside the snippet the reader came from get an outline in the accent colour. The
-  // viewer's text layer is read span by span, whitespace dropped on both sides (the layer's spacing is
-  // unreliable), the snippet (or its first half, or its first 40 characters) is located, and every
-  // .highlight within that stretch is classed .focus. Re-run on each find/text-layer event, as PDF.js
-  // re-renders the highlights.
+  // The snippet in focus (1.10.4). markedText() renders a snippet link's text with each matched term
+  // wrapped in ⟦ ⟧. focusSnippet() finds that snippet in a container (the page-text <pre>, or the PDF.js
+  // text layer of the page) and classes the highlights inside it .focus. Both texts are reduced to their
+  // letters and digits (NFKC-normalised, lower-cased) before comparing, so dashes, soft hyphens, curly
+  // quotes, ligatures and the text layer's unreliable spacing cannot stop a match. The whole snippet is
+  // tried first; failing that, each marked term is looked for with twelve characters of context either
+  // side (then four), so a stray difference elsewhere in the snippet costs nothing. Returns the count.
+  function markedText(a){
+    var s = '';
+    a.childNodes.forEach(function(n){ s += n.nodeType === 3 ? n.nodeValue : (n.tagName === 'MARK' ? '\u27E6' + n.textContent + '\u27E7' : n.textContent); });
+    return s.trim();
+  }
+  function focusSnippet(root, snipMarked, sel, doc){
+    var keep = function(ch){ return /[\p{L}\p{N}]/u.test(ch) ? ch.toLowerCase() : ''; };
+    var S = '', ranges = [], open = -1, src = snipMarked.normalize('NFKC');
+    for (var i = 0; i < src.length; i++) {
+      var c = src[i];
+      if (c === '\u27E6') { open = S.length; continue; }
+      if (c === '\u27E7') { if (open >= 0 && S.length > open) ranges.push([open, S.length]); open = -1; continue; }
+      S += keep(c);
+    }
+    if (!S) return 0;
+    var walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [], n, T = '', owner = [];
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function(node){ var t = node.nodeValue.normalize('NFKC'); for (var j = 0; j < t.length; j++) { var k = keep(t[j]); if (k) { T += k; owner.push(node); } } });
+    var spans = [], at = T.indexOf(S);
+    if (at >= 0) spans.push([at, at + S.length]);
+    else ranges.forEach(function(r){
+      var p = -1, piece = '';
+      [12, 4].some(function(ctx){ piece = S.slice(Math.max(0, r[0] - ctx), Math.min(S.length, r[1] + ctx)); p = T.indexOf(piece); return p >= 0; });
+      if (p >= 0) spans.push([p, p + piece.length]);
+    });
+    var count = 0;
+    spans.forEach(function(sp){
+      var first = owner[sp[0]], last = owner[sp[1] - 1], inside = false;
+      nodes.forEach(function(node){
+        if (node === first) inside = true;
+        if (inside) { var h = node.parentNode.closest(sel); if (h && !h.classList.contains('focus')) { h.classList.add('focus'); count++; } }
+        if (node === last) inside = false;
+      });
+    });
+    return count;
+  }
+  // In the PDF viewer: PDF.js lays its own highlights; those inside the snippet get the outline, through a
+  // style injected into the viewer document with the page's --accent. Re-run on each find/text-layer
+  // event, since PDF.js re-renders the highlights.
   function outlineSnippetInViewer(frame, url, snip){
     var m = /\/view\/\d+\/(\d+)/.exec(url), pageNo = m ? parseInt(m[1], 10) : 0;
     var w = frame.contentWindow, app = w && w.PDFViewerApplication;
@@ -310,24 +350,10 @@
       st.textContent = '.textLayer .highlight.focus { outline:3px solid ' + accent + '; outline-offset:2px; border-radius:3px; }';
       doc.head.appendChild(st);
     }
-    var squeeze = function(s){ return s.replace(/\s+/g, '').toLowerCase(); };
-    var wanted = squeeze(snip.replace(/^[\s…]+|[\s…]+$/g, ''));
     function apply(){
       var pv = app.pdfViewer.getPageView(pageNo - 1), layer = pv && pv.textLayer && pv.textLayer.div;
-      if (!layer || layer.querySelector('.highlight.focus')) return;
-      var walker = doc.createTreeWalker(layer, NodeFilter.SHOW_TEXT), nodes = [], n, text = '', owner = [];
-      while ((n = walker.nextNode())) nodes.push(n);
-      nodes.forEach(function(node){ var t = node.nodeValue; for (var i = 0; i < t.length; i++) { if (/\s/.test(t[i])) continue; text += t[i].toLowerCase(); owner.push(node); } });
-      var s = wanted, start = text.indexOf(s);
-      if (start < 0 && s.length > 60) { s = s.slice(0, Math.floor(s.length / 2)); start = text.indexOf(s); }
-      if (start < 0 && s.length > 40) { s = s.slice(0, 40); start = text.indexOf(s); }
-      if (start < 0 || !s) return;
-      var first = owner[start], last = owner[start + s.length - 1], inside = false;
-      nodes.forEach(function(node){
-        if (node === first) inside = true;
-        if (inside) { var h = node.parentNode.closest ? node.parentNode.closest('.highlight') : null; if (h) h.classList.add('focus'); }
-        if (node === last) inside = false;
-      });
+      if (!layer || !layer.querySelector('.highlight') || layer.querySelector('.highlight.focus')) return;
+      focusSnippet(layer, snip, '.highlight', doc);
     }
     function soon(){ setTimeout(apply, 0); setTimeout(apply, 200); }
     app.initializedPromise.then(function(){
@@ -431,7 +457,7 @@
     var txt = a.href, pdf = a.dataset.pdf || null;
     // The page-text view outlines the matches inside the snippet the reader came from (1.10.0).
     var hit = a.closest('li.hit'), snipA = hit && hit.querySelector('.snip a');
-    paneSnip = snipA ? snipA.textContent.trim().slice(0, 600) : '';
+    paneSnip = snipA ? markedText(snipA).slice(0, 700) : '';
     if (snipA && txt.indexOf('snip=') < 0) txt += (txt.indexOf('?') >= 0 ? '&' : '?') + 'snip=' + encodeURIComponent(paneSnip);
     // A view chosen from the pane's bar persists only while the user stays within the same paper; a hit
     // in another paper returns to the default view (Settings), and an explicit "page text" link to the text.

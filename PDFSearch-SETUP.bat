@@ -135,11 +135,9 @@ echo.
 echo  config\config.json written: indexing !PDFDIR!  -  index at !DBJ!
 
 rem ---- 5. desktop shortcut -----------------------------------------------------
-rem The desktop may be redirected (e.g. into OneDrive on a managed PC), so ask
-rem Windows where it is rather than assuming %USERPROFILE%\Desktop.
-set "LNK="
-for /f "usebackq delims=" %%L in (`powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%~dp0PDFSearch-RUN.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save(); $s.FullName" 2^>nul`) do set "LNK=%%L"
-if defined LNK if exist "!LNK!" (echo  Desktop shortcut created: !LNK!) else (echo  Could not create the desktop shortcut; start PDFSearch with PDFSearch-RUN.bat.)
+rem tools\install-desktop-shortcut.bat asks Windows where the desktop is (it may be
+rem redirected into OneDrive on a managed PC) and prints its own result line.
+call "%~dp0tools\install-desktop-shortcut.bat" /quiet
 
 rem ---- 6. automatic updates ----------------------------------------------
 echo.
