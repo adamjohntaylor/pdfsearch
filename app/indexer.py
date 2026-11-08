@@ -252,6 +252,10 @@ def extract_document(path: Path, use_ocr: bool, language: str):
     author = (md.get("author") or "").strip() or None
     year = extract_year(doc, path.name)
     texts, ocr_count, pages_info = [], 0, []
+    # OCR only counts as tried when Tesseract is actually there: otherwise a page would be filed as
+    # "OCR ran and found nothing" (no_text), which a later OCR run never revisits (seen on the VM,
+    # 8 Nov 2026, whose first pass ran before Tesseract was installed).
+    use_ocr = use_ocr and bool(shutil.which("tesseract"))
     for i, page in enumerate(doc, start=1):
         try:
             text = clean_text(page.get_text("text"))

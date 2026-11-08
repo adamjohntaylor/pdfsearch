@@ -6,6 +6,16 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.7 — 8 November 2026
+
+- Indexer: OCR now counts as "tried" only when Tesseract is actually
+  installed. Before, an OCR run without Tesseract (the VM's first pass; or
+  **Update with OCR** on a PC without it) silently returned no text and
+  filed every scanned file as *No recoverable text* (`no_text`), which later
+  OCR runs never revisit, so installing Tesseract afterwards changed nothing.
+  Rows already filed that way are reset by the new
+  `tools\reset-ocr-issues.py`; then **Update with OCR**.
+
 ## 1.10.6 — 8 November 2026
 
 - `server\server_bootstrap.sh` no longer refuses port 8095 because
