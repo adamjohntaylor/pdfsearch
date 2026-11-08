@@ -6,6 +6,15 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.10 — 8 November 2026
+
+- `tools\sync-pdfs.ps1`: the VM's file list is now read as UTF-8
+  (`[Console]::OutputEncoding`); PowerShell was decoding it in the console
+  code page, so the 29 accented names never matched and were re-sent, and
+  their garbled forms "deleted" (a no-op), on every run. A run may no longer
+  delete more than 5% of the VM's files (above 20) in one go, so a mis-read
+  listing cannot empty the mirror.
+
 ## 1.10.9 — 8 November 2026
 
 - `tools\sync-pdfs.ps1`: when files are to be copied, the first three are

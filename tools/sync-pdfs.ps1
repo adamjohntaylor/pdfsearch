@@ -15,7 +15,8 @@
 # the next scheduled run catches up.
 param([switch]$Log)
 
-$ErrorActionPreference = "Continue"   # every step checks exit codes itself; stderr chatter from ssh must not abort the run
+$ErrorActionPreference = "Continue"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8   # ssh output (the VM's file names) is UTF-8; without this accented names are garbled and never match   # every step checks exit codes itself; stderr chatter from ssh must not abort the run
 Set-Location -LiteralPath (Join-Path $PSScriptRoot "..")
 
 $server    = "172.26.148.156"          # rs-l-e4ji5i.desktop.cloud.unimelb.edu.au
@@ -83,6 +84,10 @@ $toCopy = @(); foreach ($k in $local.Keys) {
     if (-not $r -or $r.size -ne $l.size -or [math]::Abs($r.mtime - $l.mtime) -gt 2) { $toCopy += $k }
 }
 $toDelete = @(); foreach ($k in $remote.Keys) { if (-not $local.ContainsKey($k)) { $toDelete += $k } }
+if ($toDelete.Count -gt 20 -and $toDelete.Count -gt 0.05 * $remote.Count) {
+    Say ("Refusing to delete {0:n0} of the VM's {1:n0} files in one run (more than 5%); if that is really intended, run again after checking the listing." -f $toDelete.Count, $remote.Count) "Red"
+    $toDelete = @()
+}
 Say ("{0:n0} to copy, {1:n0} to delete." -f $toCopy.Count, $toDelete.Count)
 foreach ($k in ($toCopy | Select-Object -First 3)) {   # why: shows the lookup when the decision looks wrong
     $r = $remote[$k]; $l = $local[$k]
