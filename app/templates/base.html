@@ -169,10 +169,10 @@
   body.side #pane .bar { cursor:default; }
   #pane .grip { display:none; position:absolute; left:-3px; top:0; bottom:0; width:7px; cursor:ew-resize; z-index:1; }
   body.side #pane .grip { display:block; }
-  dialog.syntax label.opt { display:flex; gap:10px; align-items:flex-start; margin:12px 0 0; color:var(--ink); cursor:pointer; }
-  dialog.syntax label.opt input { margin:4px 0 0; flex:none; }
-  dialog.syntax label.opt span { color:var(--muted); }
-  dialog.syntax label.opt strong { color:var(--ink); }
+  /* Settings: one row per setting, a short label and a dropdown; the row's title attribute carries the explanation. */
+  dialog.syntax .setrow { display:flex; align-items:center; gap:16px; margin:0 0 12px; cursor:help; }
+  dialog.syntax .setrow label { flex:0 0 11ch; color:var(--ink); }
+  dialog.syntax .setrow select { padding:5px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--surface); color:var(--ink); min-width:20ch; cursor:pointer; }
   body.resizing iframe { pointer-events:none; }
   html.embedded header { display:none; }
   html.embedded main { padding:12px 20px 20px; max-width:none; }
@@ -228,7 +228,7 @@
   <img class="logo" src="{{ url_for('static', filename='icon.svg') }}" alt="" title="PDFSearch: a corpus of papers, two terms on a page, and the distance between them">
   <div class="brand"><h1><a href="{{ url_for('home') }}" style="color:inherit;text-decoration:none">PDFSearch</a></h1><span class="by">By ajt · v{{ version }}</span></div>
   {% block header %}{% endblock %}
-  <span class="stats" style="margin-left:auto">{% if stats and stats.issues %}<a href="{{ url_for('issues_page') }}" title="PDFs that could not be indexed properly">Issues ({{ stats.issues }})</a> · {% endif %}<a href="#" class="settings" onclick="return openSettings()" title="Where the page text or PDF opens">Settings</a> · <a href="{{ url_for('help_page') }}">Help</a></span>
+  <span class="stats" style="margin-left:auto">{% if stats and stats.issues %}<a href="{{ url_for('issues_page') }}" title="PDFs that could not be indexed properly">Issues ({{ stats.issues }})</a> · {% endif %}<a href="#" class="settings" onclick="return openSettings()">Settings</a> · <a href="{{ url_for('help_page') }}">Help</a></span>
 </header>
 <main>
 {% block body %}{% endblock %}
@@ -236,10 +236,15 @@
 <dialog id="settings" class="syntax">
 <div class="box">
   <div class="syntax-head"><strong>Settings</strong><button type="button" class="close" onclick="document.getElementById('settings').close()" aria-label="Close">×</button></div>
-  <p class="lead">Where the page text or PDF opens when a hit is clicked.</p>
-  <label class="opt"><input type="radio" name="split" value="below" onchange="setSplit(this.value)"> <span><strong>Below the results</strong> — the window splits horizontally; the pane takes the bottom half and its bar is dragged to resize it.</span></label>
-  <label class="opt"><input type="radio" name="split" value="side" onchange="setSplit(this.value)"> <span><strong>Beside the results</strong> — the window splits vertically; the pane takes the right-hand half and its left edge is dragged to resize it. A window narrower than 820px falls back to the bottom pane.</span></label>
-  <p>Settings are remembered by this browser, like the recent searches.</p>
+  <div class="setrow" title="Where the pane opens when a hit is clicked. Below: the window splits horizontally, the pane takes the bottom half, and its bar is dragged to resize it. Beside: the window splits vertically, the pane takes the right-hand half, and its left edge is dragged to resize it; a window narrower than 820px falls back to the bottom pane.">
+    <label for="set-split">Pane position</label>
+    <select id="set-split" name="split" onchange="setSplit(this.value)"><option value="below">Below the results</option><option value="side">Beside the results</option></select>
+  </div>
+  <div class="setrow" title="What a clicked hit shows first. Page text: the text of the page as it was indexed, with every match marked; instant, and the authoritative account of why the page matched. PDF: the built-in viewer at that page with the query words highlighted. The pane's bar still swaps between the two for the paper that is open, and a hit row's 'page text' link always shows the text.">
+    <label for="set-view">Hit opens as</label>
+    <select id="set-view" name="view" onchange="setView(this.value)"><option value="text">Page text</option><option value="pdf">PDF</option></select>
+  </div>
+  <p>Hover over a setting for details. Settings are remembered by this browser, like the recent searches.</p>
 </div>
 </dialog>
 <div id="pane">
@@ -259,15 +264,24 @@
   // Links targeted at "pdfviewer" load into the bottom pane instead of a new tab.
   // paneMode remembers whether the user last chose the page text or the PDF in the pane, so that
   // clicking another hit keeps showing the same kind of view.
-  var paneMode = 'text';
-  // Settings: the split direction, kept in localStorage ('below' is the default, 'side' the vertical split).
-  var SPLIT_KEY = 'pdfsearch.split';
-  function splitPref(){ try { return localStorage.getItem(SPLIT_KEY) === 'side' ? 'side' : 'below'; } catch(e){ return 'below'; } }
+  // Settings, kept in localStorage: the split direction ('below' is the default, 'side' the vertical
+  // split) and the view a clicked hit opens first ('text' is the default, or 'pdf').
+  var SPLIT_KEY = 'pdfsearch.split', VIEW_KEY = 'pdfsearch.view';
+  function pref(key, other, dflt){ try { return localStorage.getItem(key) === other ? other : dflt; } catch(e){ return dflt; } }
+  function splitPref(){ return pref(SPLIT_KEY, 'side', 'below'); }
+  function viewPref(){ return pref(VIEW_KEY, 'pdf', 'text'); }
   function resetPaneSize(){ var p = document.getElementById('pane'); p.style.height = ''; p.style.width = ''; document.body.style.paddingBottom = ''; document.body.style.paddingRight = ''; }
   function applySplit(v){ document.body.classList.toggle('side', v === 'side'); resetPaneSize(); }
   function setSplit(v){ try { localStorage.setItem(SPLIT_KEY, v); } catch(e){} applySplit(v); }
-  function openSettings(){ var r = document.querySelector('#settings input[value="' + splitPref() + '"]'); if (r) r.checked = true; document.getElementById('settings').showModal(); return false; }
+  function setView(v){ try { localStorage.setItem(VIEW_KEY, v); } catch(e){} if (!document.body.classList.contains('split')) paneMode = v; }
+  function openSettings(){
+    var d = document.getElementById('settings');
+    d.querySelector('#set-split').value = splitPref();
+    d.querySelector('#set-view').value = viewPref();
+    d.showModal(); return false;
+  }
   applySplit(splitPref());
+  var paneMode = viewPref();
   function openPane(url, name, pdf, txt){
     var f = document.getElementById('pane-frame');
     if (f.getAttribute('src') !== url) f.src = url;
@@ -281,7 +295,7 @@
     document.body.classList.add('split');
   }
   function closePane(){
-    paneMode = 'text';
+    paneMode = viewPref();
     document.body.classList.remove('split');
     resetPaneSize();
     document.getElementById('pane-frame').removeAttribute('src');
@@ -301,9 +315,10 @@
       return;
     }
     var txt = a.href, pdf = a.dataset.pdf || null;
-    // The PDF view persists only while the user stays within the same paper; a hit in another paper,
-    // or an explicit "page text" link, returns the pane to the text view.
-    if (name !== document.getElementById('pane-name').textContent || a.classList.contains('textlink')) paneMode = 'text';
+    // A view chosen from the pane's bar persists only while the user stays within the same paper; a hit
+    // in another paper returns to the default view (Settings), and an explicit "page text" link to the text.
+    if (name !== document.getElementById('pane-name').textContent) paneMode = viewPref();
+    if (a.classList.contains('textlink')) paneMode = 'text';
     openPane((paneMode === 'pdf' && pdf) ? pdf : txt, name, pdf, txt);
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('split')) closePane(); });

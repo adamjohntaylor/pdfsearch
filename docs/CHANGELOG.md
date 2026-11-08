@@ -6,6 +6,28 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.5.3 — 8 November 2026
+
+- Header: the Settings link no longer has a hover tip (it described only the
+  first setting).
+
+## 1.5.2 — 8 November 2026
+
+- Settings: wording ("Hover over a setting for details").
+
+## 1.5.1 — 8 November 2026
+
+- Settings dialog reorganised: one row per setting, a short label and a
+  dropdown ("Pane position", "Hit opens as"); the fuller explanation is a
+  hover tip on the row.
+
+## 1.5.0 — 8 November 2026
+
+- Settings: a second choice, the view a clicked hit opens first — page text
+  (the default) or the PDF viewer. Kept in `localStorage` as
+  `pdfsearch.view`. The bar's swap between the two for the open paper, and
+  the hit row's "page text" link, work as before.
+
 ## 1.4.4 — 8 November 2026
 
 - Results: the title column is 20ch wide (was 30ch in 1.4.3, 40ch before).

@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.4.4).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.5.3).
 
 ## What it is
 
@@ -108,13 +108,17 @@ one opens a popup saying what is underway, since when, and progress. Header
 shows "Issues (n)" when extraction problems exist, Settings and Help.
 
 Settings (1.4.0, 8 Nov 2026): a dialog in `base.html` (so it is on every
-page) with one choice so far, the split direction of the page-text/PDF pane:
+page; since 1.5.1 one `.setrow` per setting: a short label, a `<select>`,
+and the explanation in the row's `title`). Choices: (1) the split direction of the page-text/PDF pane:
 "below the results" (horizontal, the default; `body.split`) or "beside the
 results" (vertical; `body.split.side`, pane down the right-hand half, resized
 by the `#pane-grip` on its left edge). Kept client-side in `localStorage`
 under `pdfsearch.split`; nothing is stored on the server. Below 820px the
-vertical split falls back to the bottom pane. Any future setting goes in the
-same dialog and the same key family (`pdfsearch.*`).
+vertical split falls back to the bottom pane. (2) (1.5.0) the view a clicked
+hit opens first, `pdfsearch.view` = `text` (default) or `pdf`; `paneMode` is
+initialised from it, reset to it on close and on a hit in another paper, and
+an explicit "page text" link still forces `text`. Any future setting goes in
+the same dialog and the same key family (`pdfsearch.*`).
 
 Layout (8 Nov 2026): fluid. `base.html` sets `--gutter` (16–40px, scaling
 with the window) and `--content-max` (1600px); `main` fills the window up to
