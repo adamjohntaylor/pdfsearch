@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.10.1).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.10.2).
 
 ## What it is
 
@@ -78,7 +78,7 @@ Finder-launchable `.command` wrapper, and macOS sync-folder detection
 `tesseract` can be left `null` in `config.json` when Homebrew has put it on
 PATH. Any future Mac file goes in `mac\`, never the root.
 
-## Shared instance on the research VM (1.6.0, 8 Nov 2026)
+## Shared instance on the research VM (1.6.0, 8 Nov 2026; mirror rewritten 1.10.2)
 
 The same code runs on the UniMelb research VM `rs-l-e4ji5i`
 (`attaylo@172.26.148.156`; SSH and the SSHFS drive need the University VPN)
@@ -93,12 +93,15 @@ root stays Windows-only. Do not touch the other projects on the VM (QGIS on
 
 - **Data flow.** PDFs are added only to the OneDrive collection on Windows.
   `tools\sync-pdfs.ps1` (Task Scheduler job "PDFSearch sync PDFs to VM
-  2-hourly", registered by `tools\install-sync-task.bat` on **one** machine —
-  the researcher desktop, which has the SSHFS mount `Q:` =
-  `\\sshfs.k\attaylo@172.26.148.156`, i.e. the account's home folder — which is
-  **not** `/home/attaylo`; `~` in the VM config is expanded by `load_config`) mirrors it with
-  `robocopy /MIR` onto `Q:\PDFs` = `~/PDFs`. The VM indexes its own copy into
-  `~/PDFIndex/index.db` (= `Q:\PDFIndex\index.db`) at half past every hour
+  2-hourly", registered by `tools\install-sync-task.bat` on **one** machine,
+  the researcher desktop) mirrors it onto `~/PDFs` on the VM over ssh: `ssh
+  find` listing, size/mtime comparison, `tar | ssh tar` in batches, deletions
+  by list. The home folder is `/home/unimelb.edu.au/attaylo`, **not**
+  `/home/attaylo` — hence `~/...` in the VM config, expanded by `load_config`.
+  The researcher desktop also has an SSHFS mount `Q:` of that home
+  (`\\sshfs.k\attaylo@172.26.148.156`); it is **not** used: `robocopy /MIR`
+  onto it hung after one file (8 Nov). The VM indexes its own copy into
+  `~/PDFIndex/index.db` at half past every hour
   (`pdfsearch-index.timer` → `server/auto-index.sh`) and from the page's
   buttons. No index is ever shared between hosts: SQLite over SSHFS opens and
   even runs WAL (tested 8 Nov), but its locks are not seen by the other host.
@@ -117,10 +120,14 @@ root stays Windows-only. Do not touch the other projects on the VM (QGIS on
   `server/server_bootstrap.sh` (packages, Apache conf, password; refuses a port
   already in use — change `"port"` on the VM if 8095 is taken, which has not
   yet been verified). Runbook in `server\README-SERVER.md`.
-- **Status (8 Nov 2026):** written on the researcher desktop, not yet pushed,
-  not yet deployed; nothing exists on the VM yet beyond an empty
-  `~/PDFIndex` and the user's `projects` symlink to `/var/www/qgis/projects`
-  (do not put anything under it).
+- **Status (8 Nov 2026):** written on the researcher desktop, not yet pushed.
+  One deploy attempted: program copied to `~/pdfsearch`, `remote_setup.sh`
+  failed on the `/home/attaylo` paths (now mended automatically), the robocopy
+  mirror hung (replaced in 1.10.2 by the ssh/tar mirror). The user's `projects`
+  symlink in the home folder points to `/var/www/qgis/projects` — do not put
+  anything under it. The desktop's own `config.json` must keep
+  `"db": "index/index.db"` (it briefly pointed at `Q:/PDFIndex/index.db`,
+  which is the VM's index).
 
 ## Architecture
 

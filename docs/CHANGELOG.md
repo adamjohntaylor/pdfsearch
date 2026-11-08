@@ -6,6 +6,17 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.2 — 8 November 2026
+
+- VM deployment: `tools\sync-pdfs.ps1` no longer uses the SSHFS drive
+  (`robocopy /MIR` onto it hung after one file). It now lists the VM's
+  `~/PDFs` over ssh, compares size and modified time with the collection,
+  sends new and changed PDFs as `tar` streams through `ssh` in batches of 250
+  (Windows' built-in `tar.exe`/`ssh.exe`) and deletes VM-only files.
+  `remote_setup.sh` mends a `config.json` written with the first template's
+  `/home/attaylo` paths (the home folder is `/home/unimelb.edu.au/attaylo`).
+  Documentation to match.
+
 ## 1.10.1 — 8 November 2026
 
 - The snippet-in-focus outline is heavier (3 px, 2 px off the mark, rounded)

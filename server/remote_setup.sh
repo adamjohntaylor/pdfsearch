@@ -17,6 +17,10 @@ rm -rf app/__pycache__
 if [ ! -f config/config.json ]; then
     cp server/config.server.json config/config.json
     echo "Wrote config/config.json from server/config.server.json (edit it there, not in the repository)."
+elif grep -q '"/home/attaylo/' config/config.json && [ "$HOME" != /home/attaylo ]; then
+    # The first template (8 Nov 2026) guessed the home folder; mend a config written from it.
+    sed -i 's#"/home/attaylo/#"~/#g' config/config.json
+    echo "Rewrote /home/attaylo/... paths in config/config.json as ~/... (the home folder is $HOME)."
 fi
 PORT=$(python3 -c "import json;print(json.load(open('config/config.json')).get('port',8095))")
 DB=$(python3 -c "import json,os;print(os.path.expanduser(json.load(open('config/config.json'))['db']))")

@@ -3,9 +3,9 @@
 # University VPN (or campus network) and an SSH key for attaylo@172.26.148.156 (the same key that
 # mounts the SSHFS drive). Re-run any time: the VM's config.json and index are left alone.
 #
-# The collection is mirrored by tools\sync-pdfs.ps1 (robocopy /MIR onto the SSHFS drive Q:), the same
-# script the scheduled task "PDFSearch sync PDFs to VM 2-hourly" runs (tools\install-sync-task.bat), so
-# after the first run only new and changed PDFs travel. Without the drive the program is still deployed.
+# The collection is mirrored by tools\sync-pdfs.ps1 (tar streams over ssh; no SSHFS), the same script
+# the scheduled task "PDFSearch sync PDFs to VM 2-hourly" runs (tools\install-sync-task.bat), so after
+# the first run only new and changed PDFs travel.
 
 $ErrorActionPreference = "Continue"   # every step checks $LASTEXITCODE itself; stderr chatter from ssh/git must not abort the run
 Set-Location -LiteralPath (Join-Path $PSScriptRoot "..")
@@ -14,7 +14,6 @@ $src = (Get-Location).Path
 $server   = "172.26.148.156"          # rs-l-e4ji5i.desktop.cloud.unimelb.edu.au
 $user     = "attaylo"
 $slug     = "pdfsearch"
-$pdfDrive = "Q:"                      # SSHFS mount of the VM home folder; the mirror itself is tools\sync-pdfs.ps1
 
 $host.UI.RawUI.WindowTitle = "PDFSearch - deploy to the research VM"
 Write-Host ""
@@ -45,10 +44,10 @@ ssh "$user@$server" "mkdir -p ~/$slug"
 scp -q -r "$stage\*" "${user}@${server}:~/$slug/"
 if ($LASTEXITCODE -ne 0) { Write-Host "scp reported errors; the health check below decides." -ForegroundColor Yellow }
 
-# 3. Mirror the PDF collection onto the VM through the SSHFS drive (same script as the scheduled task).
+# 3. Mirror the PDF collection onto the VM (same script as the scheduled task).
 Write-Host "Mirroring the PDF collection to the VM ..."
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "sync-pdfs.ps1")
-if ($LASTEXITCODE -eq 3) { Write-Host "Mount the VM's home folder with sshfs-win as $pdfDrive and run tools\sync-pdfs.bat, or wait for the scheduled mirror." -ForegroundColor Yellow }
+if ($LASTEXITCODE -ne 0) { Write-Host "The mirror did not complete; run tools\sync-pdfs.bat again later or wait for the scheduled one." -ForegroundColor Yellow }
 
 # 4. Install or update on the VM.
 Write-Host "Running server/remote_setup.sh on the VM ..."
