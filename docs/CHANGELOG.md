@@ -6,6 +6,24 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.6.0 — 8 November 2026
+
+- **Shared instance on the UniMelb research VM** at
+  `https://ataylor.apps.cloud.unimelb.edu.au/pdfsearch/` (password-protected).
+  New `server\` folder (`remote_setup.sh`, `server_bootstrap.sh`,
+  `auto-index.sh`, `config.server.json`, `README-SERVER.md`),
+  `PDFSearch-DEPLOY.bat` + `tools\deploy.ps1` to put it there, and
+  `tools\sync-pdfs.ps1` / `sync-pdfs.bat` / `install-sync-task.bat` to mirror
+  the OneDrive collection onto the VM every two hours through the SSHFS drive.
+  The VM indexes its own copy of the PDFs at half past every hour.
+- New config key `"server": true` (VM only): the *open in app* / *show in
+  folder* buttons disappear and `/open`, `/reveal`, `/open-path` answer 404,
+  since they would act on the server's desktop; the Issues page offers *view*
+  instead. The help page says so.
+- The program now works under a URL prefix (`SCRIPT_NAME=/pdfsearch` behind
+  Apache): the viewer redirect and the `/status` polling used absolute paths and
+  now go through `url_for`. No change on Windows.
+
 ## 1.5.3 — 8 November 2026
 
 - Header: the Settings link no longer has a hover tip (it described only the

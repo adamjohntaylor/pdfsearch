@@ -34,7 +34,7 @@
   <td class="file">{{ it.filename }}<span>{{ it.path }}</span></td>
   <td>{{ it.details }}{% if it.pages %}<br><span style="color:var(--muted)">pages {{ it.pages }}</span>{% endif %}</td>
   <td class="when" title="When the problem was last recorded">{{ it.when }}</td>
-  <td style="white-space:nowrap">{% if it.doc_id %}<button onclick="return fire('{{ url_for('open_pdf', doc_id=it.doc_id) }}')">open</button> <button onclick="return fire('{{ url_for('reveal', doc_id=it.doc_id) }}')">folder</button>{% else %}<button onclick="return fire('{{ url_for('open_path', p=it.path) }}')">open</button>{% endif %}</td>
+  <td style="white-space:nowrap">{% if server_mode %}{% if it.doc_id %}<a href="{{ url_for('view_pdf', doc_id=it.doc_id, page=1) }}" target="_blank">view</a>{% endif %}{% elif it.doc_id %}<button onclick="return fire('{{ url_for('open_pdf', doc_id=it.doc_id) }}')">open</button> <button onclick="return fire('{{ url_for('reveal', doc_id=it.doc_id) }}')">folder</button>{% else %}<button onclick="return fire('{{ url_for('open_path', p=it.path) }}')">open</button>{% endif %}</td>
 </tr>
 {% endfor %}
 </table>

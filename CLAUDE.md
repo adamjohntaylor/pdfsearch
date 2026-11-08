@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.5.3).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.6.0).
 
 ## What it is
 
@@ -77,6 +77,49 @@ Finder-launchable `.command` wrapper, and macOS sync-folder detection
 (`~/Library/CloudStorage`, `~/Library/Mobile Documents`). On a Mac,
 `tesseract` can be left `null` in `config.json` when Homebrew has put it on
 PATH. Any future Mac file goes in `mac\`, never the root.
+
+## Shared instance on the research VM (1.6.0, 8 Nov 2026)
+
+The same code runs on the UniMelb research VM `rs-l-e4ji5i`
+(`attaylo@172.26.148.156`; SSH and the SSHFS drive need the University VPN)
+at **https://ataylor.apps.cloud.unimelb.edu.au/pdfsearch/**, behind an Apache
+basic-auth password (the index is the full text of copyrighted papers; never
+open it up). Chain: apps.cloud ingress → VM Apache :80 `ProxyPass /pdfsearch`
+→ gunicorn `127.0.0.1:8095` with `SCRIPT_NAME=/pdfsearch` (systemd `--user`
+unit `pdfsearch.service`, 1 worker × 4 threads so the index thread and
+`/status` behave as on Windows). Everything Linux-side is in `server\`; the
+root stays Windows-only. Do not touch the other projects on the VM (QGIS on
+80/443, PostgreSQL 5432, VNC 5901, Aristides 8090).
+
+- **Data flow.** PDFs are added only to the OneDrive collection on Windows.
+  `tools\sync-pdfs.ps1` (Task Scheduler job "PDFSearch sync PDFs to VM
+  2-hourly", registered by `tools\install-sync-task.bat` on **one** machine —
+  the researcher desktop, which has the SSHFS mount `Q:` =
+  `\\sshfs.k\attaylo@172.26.148.156`, i.e. `/home/attaylo`) mirrors it with
+  `robocopy /MIR` onto `Q:\PDFs` = `~/PDFs`. The VM indexes its own copy into
+  `~/PDFIndex/index.db` (= `Q:\PDFIndex\index.db`) at half past every hour
+  (`pdfsearch-index.timer` → `server/auto-index.sh`) and from the page's
+  buttons. No index is ever shared between hosts: SQLite over SSHFS opens and
+  even runs WAL (tested 8 Nov), but its locks are not seen by the other host.
+- **Server mode.** `"server": true` in the VM's `config.json` (from
+  `server\config.server.json`, copied once by `remote_setup.sh` and then edited
+  on the VM) sets `SERVER_MODE` in `app.py`: `open in app` / `show in folder`
+  are not rendered, `/open`, `/reveal`, `/open-path` abort 404 via
+  `desktop_only()`, Issues shows a *view* link, help explains. Templates get
+  `server_mode` from the context processor. Every URL must go through
+  `url_for` (the viewer redirect and the `/status` fetches were the two
+  absolute paths; fixed in 1.6.0) so the `/pdfsearch` prefix holds.
+- **Deploy.** Edit → `PDFSearch-PUSH.bat` → `PDFSearch-DEPLOY.bat`
+  (`tools\deploy.ps1`: scp a clean copy to `~/pdfsearch`, run the mirror, run
+  `server/remote_setup.sh`, health check). The deploy restarts the service, so
+  not during an index job. First time only, with sudo:
+  `server/server_bootstrap.sh` (packages, Apache conf, password; refuses a port
+  already in use — change `"port"` on the VM if 8095 is taken, which has not
+  yet been verified). Runbook in `server\README-SERVER.md`.
+- **Status (8 Nov 2026):** written on the researcher desktop, not yet pushed,
+  not yet deployed; nothing exists on the VM yet beyond an empty
+  `~/PDFIndex` and the user's `projects` symlink to `/var/www/qgis/projects`
+  (do not put anything under it).
 
 ## Architecture
 
@@ -221,6 +264,15 @@ not failures.
   folder (not in the repository) awaiting copying over the originals in
   `V:\PDFs`, after which the Issues page should be empty.
 
+- 8 Nov 2026, **1.6.0** (on the researcher desktop `rcp-w11rd-9q40c`, a third
+  Windows machine with the program at `C:\Users\attaylo\Utilities\PDFSearch`,
+  the collection at `C:\Users\attaylo\OneDrive - The University of
+  Melbourne\Nota Bene\PDFs` and the SSHFS drive `Q:`): the shared VM instance —
+  see the section above. To do, in order: push; `PDFSearch-DEPLOY.bat`;
+  `sudo bash ~/pdfsearch/server/server_bootstrap.sh` over ssh;
+  `tools\install-sync-task.bat`; **Update with OCR** on the VM page;
+  `PDFSearch-UPDATE.bat` on Hannah and the laptop.
+
 ## Conventions for future work
 
 - Edit files in place on Hannah through the connected folder; Windows batch
@@ -239,7 +291,11 @@ not failures.
   restart while an index job is running unless the user agrees (interruption
   is safe: committed files are kept, the next update resumes).
 - Never run a rebuild of the real index without asking.
-- Keep the index out of synced folders everywhere.
+- Keep the index out of synced folders everywhere, and never share one index
+  between two hosts (see the VM section).
+- Anything for the VM goes in `server\` (Linux, LF) or `tools\*.ps1` (Windows
+  side); after changing `app.py` or the templates, check once that every new
+  URL goes through `url_for` so the `/pdfsearch` prefix still works.
 - When a file is added, moved or renamed: update `docs\FILES.md`, this file,
   and the copies of both in the Claude project knowledge.
 - **Versioning (from 1.1.2, 8 Nov 2026):** the number lives only in

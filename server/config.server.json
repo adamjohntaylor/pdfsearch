@@ -1,0 +1,11 @@
+{
+  "roots": ["/home/attaylo/PDFs"],
+  "db": "/home/attaylo/PDFIndex/index.db",
+  "ocr": true,
+  "ocr_language": "eng",
+  "tesseract": null,
+  "open_command": null,
+  "port": 8095,
+  "extensions": [".pdf"],
+  "server": true
+}

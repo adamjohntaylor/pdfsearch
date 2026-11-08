@@ -12,6 +12,9 @@ Routes
     /open/<doc>            open the PDF in the desktop default application (e.g. Nitro)
     /reveal/<doc>          show the file in the file manager (Explorer / Finder)
     /reindex (POST)        run the indexer in the background; /status reports progress
+
+Served on a shared machine (server/ on the UniMelb VM) the same module runs under gunicorn with
+SCRIPT_NAME=/pdfsearch and "server": true in config.json; see server/README-SERVER.md.
 """
 from __future__ import annotations
 
@@ -41,6 +44,10 @@ ROOT = HERE.parent                                # program folder
 app = Flask(__name__, template_folder=str(HERE / "templates"), static_folder=str(HERE / "static"))
 CFG = load_config()
 app.config["TEMPLATES_AUTO_RELOAD"] = True   # edits to templates/ show on the next page load
+# Server mode ("server": true in config.json, set by server/remote_setup.sh on the VM): the program is
+# reached over the network, so anything that acts on the host's desktop (open in app, show in folder)
+# is hidden from the pages and refused by the routes. Everything else is unchanged.
+SERVER_MODE = bool(CFG.get("server"))
 
 # --------------------------------------------------------------------------- #
 # Database per request
@@ -55,9 +62,9 @@ def db() -> sqlite3.Connection:
 def inject_stats():
     # Every template gets the index statistics and the program version.
     try:
-        return {"stats": index_stats(), "version": __version__}
+        return {"stats": index_stats(), "version": __version__, "server_mode": SERVER_MODE}
     except sqlite3.Error:
-        return {"stats": None, "version": __version__}
+        return {"stats": None, "version": __version__, "server_mode": SERVER_MODE}
 
 
 @app.teardown_appcontext
@@ -263,9 +270,16 @@ def reveal_in_file_manager(path: str) -> None:
         subprocess.Popen(["xdg-open", os.path.dirname(path)])
 
 
+def desktop_only() -> None:
+    """Routes that act on this computer's desktop are refused when the program is served to others."""
+    if SERVER_MODE:
+        abort(404, "Not available on the server: open the PDF in the viewer instead.")
+
+
 @app.get("/open-path")
 def open_path():
     """Open a file that has no docs row (e.g. an encrypted PDF) in the default application."""
+    desktop_only()
     path = request.args.get("p", "")
     if not path or db().execute("SELECT 1 FROM issues WHERE path=?", (path,)).fetchone() is None:
         abort(404)
@@ -329,7 +343,8 @@ def view_pdf(doc_id: int, page: int):
     hash_part = f"#page={page}"
     if hl:
         hash_part += "&search=" + quote(hl) + "&phrase=false"
-    return redirect(f"/static/pdfjs/web/viewer.html?file={quote(file_url, safe='')}{hash_part}")
+    viewer = url_for("static", filename="pdfjs/web/viewer.html")   # honours a URL prefix (SCRIPT_NAME)
+    return redirect(f"{viewer}?file={quote(file_url, safe='')}{hash_part}")
 
 
 @app.get("/page/<int:page_id>")
@@ -356,6 +371,7 @@ def page_text(page_id: int):
 
 @app.get("/open/<int:doc_id>")
 def open_pdf(doc_id: int):
+    desktop_only()
     _, path, _ = doc_row(doc_id)
     page = request.args.get("page", "1")
     cmd = CFG.get("open_command")
@@ -371,6 +387,7 @@ def open_pdf(doc_id: int):
 
 @app.get("/reveal/<int:doc_id>")
 def reveal(doc_id: int):
+    desktop_only()
     _, path, _ = doc_row(doc_id)
     try:
         reveal_in_file_manager(path)
