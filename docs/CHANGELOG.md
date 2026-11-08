@@ -6,6 +6,13 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.6 — 8 November 2026
+
+- `server\server_bootstrap.sh` no longer refuses port 8095 because
+  PDFSearch's own gunicorn (started by `remote_setup.sh`) is listening on it:
+  the port check now reads the owning process and accepts gunicorn. First
+  successful bootstrap on the VM, 8 Nov 2026: Apache proxy, password, Tesseract.
+
 ## 1.10.5 — 8 November 2026
 
 - `tools\sync-pdfs.ps1`: files whose names contain non-ASCII characters are
