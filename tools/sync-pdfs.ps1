@@ -61,7 +61,7 @@ Say ("VM holds {0:n0} files." -f $remote.Count)
 # 2. What the collection has. One root goes straight into PDFs/; several go into PDFs/<folder name>/.
 $cfg   = Get-Content "config\config.json" -Raw | ConvertFrom-Json
 $roots = @($cfg.roots)
-$epoch = [datetime]'1970-01-01T00:00:00Z'
+$epoch = [datetime]::new(1970, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)   # a 'Z' literal would be shifted to local time
 $local = @{}            # relative path on the VM -> @{ root; rel (Windows, relative to root); size; mtime }
 foreach ($root in $roots) {
     $root = [Environment]::ExpandEnvironmentVariables($root) -replace '/', '\'
@@ -84,6 +84,11 @@ $toCopy = @(); foreach ($k in $local.Keys) {
 }
 $toDelete = @(); foreach ($k in $remote.Keys) { if (-not $local.ContainsKey($k)) { $toDelete += $k } }
 Say ("{0:n0} to copy, {1:n0} to delete." -f $toCopy.Count, $toDelete.Count)
+foreach ($k in ($toCopy | Select-Object -First 3)) {   # why: shows the lookup when the decision looks wrong
+    $r = $remote[$k]; $l = $local[$k]
+    $why = if (-not $r) { "not on VM" } elseif ($r.size -ne $l.size) { "size $($r.size) vs $($l.size)" } else { "mtime $($r.mtime) vs $($l.mtime)" }
+    Say ("  e.g. [{0}] {1}" -f $k, $why) "Cyan"
+}
 
 $tmp = Join-Path $env:TEMP "pdfsearch-sync"
 if (-not (Test-Path $tmp)) { New-Item -ItemType Directory $tmp | Out-Null }

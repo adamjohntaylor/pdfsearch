@@ -6,6 +6,12 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.9 — 8 November 2026
+
+- `tools\sync-pdfs.ps1`: when files are to be copied, the first three are
+  listed with the reason (not on VM / size / modified time), so a surprising
+  decision can be read off the screen or the log.
+
 ## 1.10.8 — 8 November 2026
 
 - `tools\sync-pdfs.ps1`: the modified-time comparison used an epoch that
