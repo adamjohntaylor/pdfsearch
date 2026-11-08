@@ -21,7 +21,9 @@ if [ "${1:-}" != "--password" ]; then
     echo "Installed python3-venv, tesseract-ocr, apache2-utils."
 
     # The port must not belong to another project (Aristides is 8090; QGIS, PostgreSQL and VNC have theirs).
-    if [ ! -f "$CONF" ] && ss -ltn | awk '{print $4}' | grep -q ":$PORT\$"; then
+    # (remote_setup.sh has normally started PDFSearch's own gunicorn on the port by now; that is fine.)
+    if [ ! -f "$CONF" ] && ss -ltnp | awk -v p=":$PORT" '$4 ~ p"$"' | grep -q . \
+       && ! ss -ltnp | awk -v p=":$PORT" '$4 ~ p"$"' | grep -q gunicorn; then
         echo "Port $PORT is already in use by something that is not PDFSearch. Change \"port\" in"
         echo "$APP_DIR/config/config.json, re-run remote_setup.sh, then this script."
         exit 1
