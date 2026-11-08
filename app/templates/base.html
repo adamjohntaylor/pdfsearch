@@ -133,6 +133,10 @@
   .hit .snip a { color:inherit; text-decoration:none; }
   .hit .snip a:hover { text-decoration:underline; text-decoration-color:var(--border); }
   .hit .txt a { font-size:13px; color:var(--muted); white-space:nowrap; }
+  /* Keyboard cursor (1.7.0): the row holding the focus is tinted, and the snippet link is a block so that
+     its focus ring is one box rather than a fragment per line. */
+  .hit .snip a { display:block; border-radius:4px; }
+  .hit:focus-within, details.hits-wrap > summary.row:focus-within { background:var(--surface-2); }
   mark { background:var(--mark); padding:0 1px; border-radius:2px; }
 
   .admin { margin-top:72px; border-top:1px solid var(--line); padding-top:28px; font-size:13px; color:var(--muted); }
@@ -255,7 +259,7 @@
       <a id="pane-txt" href="#" target="pdfviewer" title="Show the indexed page text in this pane" hidden>open text page here</a>
       <a id="pane-pdf" href="#" target="pdfviewer" title="Show the PDF at this page in this pane">open PDF here</a>
       <a id="pane-pop" href="#" target="_blank" title="Open the PDF at this page in its own browser tab">open PDF in tab</a>
-      <button type="button" onclick="closePane()" title="Close (Esc)">close</button>
+      <button type="button" onclick="closePane(true)" title="Close (Esc)">close</button>
     </span>
   </div>
   <iframe id="pane-frame" name="pdfviewer"></iframe>
@@ -272,7 +276,18 @@
   function viewPref(){ return pref(VIEW_KEY, 'pdf', 'text'); }
   function resetPaneSize(){ var p = document.getElementById('pane'); p.style.height = ''; p.style.width = ''; document.body.style.paddingBottom = ''; document.body.style.paddingRight = ''; }
   function applySplit(v){ document.body.classList.toggle('side', v === 'side'); resetPaneSize(); }
-  function setSplit(v){ try { localStorage.setItem(SPLIT_KEY, v); } catch(e){} applySplit(v); }
+  function setSplit(v){ try { localStorage.setItem(SPLIT_KEY, v); } catch(e){} applySplit(v); openFirstHit(); }
+  // In the vertical split (1.8.0) the pane is part of the layout for as long as results are on screen: it
+  // opens with the first hit when the page loads; collapsing a document or pressing Escape blanks it rather
+  // than closing it, a click outside leaves it alone, and only its own close button dismisses it (the next
+  // hit brings it back).
+  // Below 820px the vertical split falls back to the bottom pane, which keeps the come-and-go behaviour.
+  function panePersistent(){ return document.body.classList.contains('side') && window.innerWidth > 820 && !!document.querySelector('article.doc'); }
+  function openFirstHit(){
+    if (!panePersistent() || document.body.classList.contains('split')) return;
+    var a = document.querySelector('article.doc li.hit .snip a');
+    if (a) openFromLink(a);
+  }
   function setView(v){ try { localStorage.setItem(VIEW_KEY, v); } catch(e){} if (!document.body.classList.contains('split')) paneMode = v; }
   function openSettings(){
     var d = document.getElementById('settings');
@@ -292,9 +307,17 @@
     document.getElementById('pane-txt').href = txt;
     document.getElementById('pane-pdf').hidden = (paneMode === 'pdf');
     document.getElementById('pane-txt').hidden = (paneMode !== 'pdf');
+    document.getElementById('pane-pop').hidden = false;
     document.body.classList.add('split');
   }
-  function closePane(){
+  function blankPane(){   // keep the pane in place but empty it
+    paneMode = viewPref();
+    document.getElementById('pane-frame').removeAttribute('src');
+    document.getElementById('pane-name').textContent = '';
+    ['pane-txt', 'pane-pdf', 'pane-pop'].forEach(function(id){ document.getElementById(id).hidden = true; });
+  }
+  function closePane(force){
+    if (panePersistent() && !force) { blankPane(); return; }
     paneMode = viewPref();
     document.body.classList.remove('split');
     resetPaneSize();
@@ -314,18 +337,26 @@
       openPane(a.href, name, document.getElementById('pane-pdf').href, document.getElementById('pane-txt').href);
       return;
     }
+    openFromLink(a);
+  });
+  // Open a hit link (a page number, snippet, "page text" or file-name link) in the pane, as a click does.
+  // Also called by the keyboard navigation of the results (index.html).
+  function openFromLink(a){
+    var row = a.closest('article.doc');
+    var name = row ? (row.querySelector('.title')||{}).title || '' : document.getElementById('pane-name').textContent;
     var txt = a.href, pdf = a.dataset.pdf || null;
     // A view chosen from the pane's bar persists only while the user stays within the same paper; a hit
     // in another paper returns to the default view (Settings), and an explicit "page text" link to the text.
     if (name !== document.getElementById('pane-name').textContent) paneMode = viewPref();
     if (a.classList.contains('textlink')) paneMode = 'text';
     openPane((paneMode === 'pdf' && pdf) ? pdf : txt, name, pdf, txt);
-  });
+  }
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('split')) closePane(); });
   // The pane closes as soon as the user clicks anywhere outside it (other than on a link that would load it).
   document.addEventListener('mousedown', function(e){
     if (!document.body.classList.contains('split')) return;
     if (e.target.closest('#pane, dialog, a.settings, a[target="pdfviewer"], a[target="pane"]')) return;
+    if (panePersistent()) return;
     closePane();
   });
   // Drag the pane's bar (horizontal split) or its left-hand grip (vertical split) to change the split.
@@ -353,6 +384,7 @@
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
   });
   window.addEventListener('blur', () => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+  openFirstHit();
 </script>
 </body>
 </html>

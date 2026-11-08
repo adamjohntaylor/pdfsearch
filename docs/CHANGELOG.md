@@ -6,6 +6,34 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.8.0 — 8 November 2026
+
+- **Vertical split: the pane stays open while results are displayed.** With
+  the pane set to "beside the results", it opens with the first hit as soon as
+  a result list loads; collapsing a document (Left arrow, a click on the
+  row, *collapse all*) or pressing Escape blanks it rather than closing it, a
+  click outside leaves it alone, and only its own *close* button dismisses
+  it (the next hit brings it back). Switching the setting to
+  "beside" with results on screen opens it at once. The bottom pane, and the
+  narrow-window fallback below 820px, keep the come-and-go behaviour.
+  `closePane(force)` / `blankPane()` / `panePersistent()` / `openFirstHit()` in `base.html`.
+
+## 1.7.0 — 8 November 2026
+
+- **Keyboard navigation of the results.** With the focus on a snippet or a
+  file name, Down / Up move from snippet to snippet and, past the last snippet
+  of a document, on to the next document: its first snippet if it is expanded,
+  otherwise its file name (which stays collapsed); Up mirrors this. Right
+  expands the current document (on an expanded file name it moves to the first
+  snippet); Left collapses it and returns the focus to the file name. Each
+  snippet the cursor lands on opens in the pane as a click would, after a
+  120 ms pause so that a held key does not load a page per repeat; a collapsed
+  file name previews its first hit page without unfolding. The focused row is
+  tinted (`--surface-2`) and the snippet link is now a block so its focus ring
+  is one box. The hit-opening part of the click handler in `base.html` became
+  `openFromLink()`, shared with the keyboard code in `index.html`. Documented
+  under Help › Reading the results.
+
 ## 1.6.0 — 8 November 2026
 
 - **Shared instance on the UniMelb research VM** at

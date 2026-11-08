@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.6.0).
+Guidance for Claude when working on this project. Last revised 8 November 2026 (1.8.0).
 
 ## What it is
 
@@ -163,6 +163,27 @@ hit opens first, `pdfsearch.view` = `text` (default) or `pdf`; `paneMode` is
 initialised from it, reset to it on close and on a hit in another paper, and
 an explicit "page text" link still forces `text`. Any future setting goes in
 the same dialog and the same key family (`pdfsearch.*`).
+
+Keyboard (1.7.0, 8 Nov 2026): with the focus on a snippet or a file name,
+Down/Up step from snippet to snippet and, past the last snippet of a document,
+on to the next document — its first snippet if it is expanded, otherwise its
+file name (which stays collapsed; the file name of an expanded document is not
+a stop); Up mirrors this. Right expands the current document (on an expanded
+file name: moves to its first snippet); Left collapses it and focuses the file
+name. Landing on a snippet opens it in the pane after 120 ms (a collapsed file
+name previews its first hit page without unfolding). Code: the IIFE after
+`toggleAll()` in `index.html` (`sequence()` lists every row, marking which are
+stops; `land()` focuses, scrolls clear of the pane/status strip and opens);
+it calls `openFromLink(a)` in `base.html`, the hit-opening half of the click
+handler. The focused row is tinted `--surface-2`; `.hit .snip a` is a block.
+Documented in `help.html#keyboard`.
+
+Persistent pane (1.8.0, 8 Nov 2026): in the vertical split (`body.side`,
+window > 820px) with results on screen, `panePersistent()` is true: the pane
+opens with the first hit on load (`openFirstHit()`, also run by `setSplit`)
+and `closePane()` blanks the pane (`blankPane()`: iframe emptied, name and
+bar links hidden) instead of closing it unless called with `force` (only the
+pane's close button does); the click-outside closer skips it altogether. The bottom pane keeps the come-and-go behaviour.
 
 Layout (8 Nov 2026): fluid. `base.html` sets `--gutter` (16–40px, scaling
 with the window) and `--content-max` (1600px); `main` fills the window up to

@@ -32,6 +32,65 @@
   // (Defined here, outside the indexing block above, so the links work whether or not a job is running.)
   function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach(d=>d.open=open); if(!open) closePane(); return false; }
   document.addEventListener('toggle', function(e){ if (e.target.matches('details.hits-wrap') && !e.target.open) closePane(); }, true);
+
+  // Keyboard navigation of the results (1.7.0). With the focus on a snippet or a file name:
+  //   Down / Up   move to the next / previous snippet. Past the last snippet of a document the focus goes on
+  //               to the next document: its first snippet if it is expanded, otherwise its file name (the
+  //               file name of an expanded document is not a stop on the way through; Up mirrors all this).
+  //   Right       expands the current document (on an expanded file name: moves to its first snippet).
+  //   Left        collapses it and puts the focus on its file name.
+  // Landing on a snippet opens that page in the pane, so the arrows act as a preview cursor; landing on a
+  // collapsed file name previews its first hit page without unfolding it. The load waits 120 ms so that a
+  // held-down key does not fetch a page per repeat. Enter still opens the focused link as a click would.
+  (function(){
+    var timer = null;
+    function sequence(){   // every row in order; a file name is a stop only when its document is collapsed
+      var seq = [];
+      document.querySelectorAll('article.doc details.hits-wrap').forEach(function(d){
+        seq.push({el: d.querySelector('summary.row'), stop: !d.open});
+        if (d.open) d.querySelectorAll('li.hit .snip a').forEach(function(a){ seq.push({el: a, stop: true}); });
+      });
+      return seq;
+    }
+    function current(t){   // the row the focused element belongs to: its snippet link, or the file-name row
+      if (!t || !t.closest) return null;
+      var hit = t.closest('li.hit');
+      return hit ? hit.querySelector('.snip a') : t.closest('details.hits-wrap > summary.row');
+    }
+    function reveal(el){   // keep the focused row clear of the pane and the status strip at the foot of the window
+      var r = el.getBoundingClientRect(), bottom = window.innerHeight, pad = 40;
+      var pane = document.getElementById('pane');
+      if (document.body.classList.contains('split')) { var pr = pane.getBoundingClientRect(); if (pr.left < 1) bottom = Math.min(bottom, pr.top); }
+      var sb = document.querySelector('.status-bar'); if (sb) bottom = Math.min(bottom, sb.getBoundingClientRect().top);
+      if (r.bottom > bottom - pad) window.scrollBy(0, r.bottom - (bottom - pad));
+      else if (r.top < pad) window.scrollBy(0, r.top - pad);
+    }
+    function land(el){
+      el.focus({preventScroll: true}); reveal(el);
+      clearTimeout(timer);
+      var d = el.closest('details.hits-wrap');
+      var a = el.matches('a') ? el : (!d.open ? d.querySelector('summary .title a') : null);
+      if (a) timer = setTimeout(function(){ openFromLink(a); reveal(el); }, 120);
+    }
+    document.addEventListener('keydown', function(e){
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var step = {ArrowDown: 1, ArrowUp: -1, ArrowRight: 0, ArrowLeft: 0};
+      if (!(e.key in step)) return;
+      var cur = current(e.target); if (!cur) return;
+      var d = cur.closest('details.hits-wrap');
+      e.preventDefault();
+      if (e.key === 'ArrowRight') {
+        if (!d.open) d.open = true;
+        else if (cur.matches('summary')) land(d.querySelector('li.hit .snip a'));
+        return;
+      }
+      if (e.key === 'ArrowLeft') { d.open = false; d.querySelector('summary.row').focus(); return; }
+      var seq = sequence(), i = seq.findIndex(function(x){ return x.el === cur; });
+      for (var j = i + step[e.key]; j >= 0 && j < seq.length; j += step[e.key]) {
+        if (seq[j].stop) { land(seq[j].el); return; }
+      }
+    });
+  })();
 </script>
 {% if stats.rebuild_incomplete and not indexing.running %}
 <div class="indexing">A rebuild started at {{ stats.rebuild_incomplete }} did not finish, so the index covers only the files re-read so far ({{ '{:,}'.format(stats.docs) }} documents). Click <strong>Update index</strong> below to carry on from where it stopped.</div>
