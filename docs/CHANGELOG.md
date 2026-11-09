@@ -14,6 +14,9 @@ MINOR = a new feature; PATCH = a fix or a cosmetic change.
   Without Windows Terminal nothing changes. `--no-wt` skips the hand-over.
   (First committed under the 1.10.11 tag; `version.py` bumped afterwards.)
   The launcher looks for `wt.exe` at the WindowsApps alias and then on PATH.
+- `tools\minimise-window.ps1`: when the launcher's own console is minimised (a desktop
+  shortcut set to "Run: Minimized") the Windows Terminal server window is minimised
+  too, since Windows Terminal ignores `start /min`.
 - `PDFSearch-SETUP.bat` step 5 offers to install Windows Terminal (per-user, via
   winget) when `wt.exe` is absent, as it does for Tesseract; declining or failing
   changes nothing.
