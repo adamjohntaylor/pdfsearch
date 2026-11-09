@@ -6,6 +6,13 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.11 — 9 November 2026
+
+- `PDFSearch-RUN.bat` re-opens itself in Windows Terminal when that is
+  installed (the classic console cannot show links), and `app.py` then prints
+  the address in the banner as a hyperlink (OSC 8), so Ctrl+click opens it.
+  Without Windows Terminal nothing changes. `--no-wt` skips the hand-over.
+
 ## 1.10.10 — 8 November 2026
 
 - `tools\sync-pdfs.ps1`: the VM's file list is now read as UTF-8

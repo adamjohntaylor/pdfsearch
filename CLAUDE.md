@@ -48,7 +48,7 @@ it was extraction diagnostics (see Issues below).
   there directly, without relying on PATH.
 - Tesseract OCR is installed at `C:\Program Files\Tesseract-OCR` and named in
   `config\config.json`.
-- URL: `http://localhost:5055/`. A hosts-file alias `pdfsearch` also exists;
+- URL: `http://localhost:5055/` (Ctrl+clickable in the server window when it runs in Windows Terminal, 1.10.11). A hosts-file alias `pdfsearch` also exists;
   it shows "Not secure" in Chrome (only localhost/127.0.0.1 are exempt), so
   localhost is the recommended address.
 - University laptop (managed device, standard user): installed 7 Nov 2026 at

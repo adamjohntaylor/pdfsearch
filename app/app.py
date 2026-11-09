@@ -416,8 +416,14 @@ if __name__ == "__main__":
             webbrowser.open(f"http://127.0.0.1:{port}/")
         time.sleep(3)
         sys.exit(0)
-    print(f"PDF SEARCH SERVER {__version__}  -  http://localhost:{port}/  -  program: {ROOT}\n"
-          f"Leave this window open; close it to stop the server.\n", flush=True)
+    url = f"http://localhost:{port}/"
+    if os.environ.get("WT_SESSION"):            # Windows Terminal: print the address as a real link
+        url = f"\x1b]8;;{url}\x1b\\{url}\x1b]8;;\x1b\\"
+        hint = " (Ctrl+click the address to open it)"
+    else:
+        hint = ""
+    print(f"PDF SEARCH SERVER {__version__}  -  {url}  -  program: {ROOT}\n"
+          f"Leave this window open; close it to stop the server.{hint}\n", flush=True)
     if "--no-browser" not in sys.argv:
         threading.Timer(1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()
     app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
