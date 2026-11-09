@@ -6,6 +6,17 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.13 — 9 November 2026
+
+- `PDFSearch-RUN.bat --min` starts the server window minimised:
+  `tools\minimise-window.ps1 -Force` finds the window by title once it is visible,
+  minimises it, checks that it stayed minimised (Windows Terminal re-shows the window
+  while it is still starting) and retries for up to 15 s; `-Log` writes a trace.
+  Needed because Windows Terminal ignores both `start /min` and a shortcut's
+  "Run: Minimized", and the 1.10.12 detection of a minimised launching console
+  never fired. `tools\install-desktop-shortcut.bat /min` writes a shortcut that
+  passes `--min`; the plain shortcut is unchanged.
+
 ## 1.10.12 — 9 November 2026
 
 - `PDFSearch-RUN.bat` re-opens itself in Windows Terminal when that is
@@ -16,7 +27,7 @@ MINOR = a new feature; PATCH = a fix or a cosmetic change.
   The launcher looks for `wt.exe` at the WindowsApps alias and then on PATH.
 - `tools\minimise-window.ps1`: when the launcher's own console is minimised (a desktop
   shortcut set to "Run: Minimized") the Windows Terminal server window is minimised
-  too, since Windows Terminal ignores `start /min`.
+  too, since Windows Terminal ignores `start /min`. (Did not work; replaced in 1.10.13.)
 - `PDFSearch-SETUP.bat` step 5 offers to install Windows Terminal (per-user, via
   winget) when `wt.exe` is absent, as it does for Tesseract; declining or failing
   changes nothing.

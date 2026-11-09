@@ -9,26 +9,34 @@ rem
 rem Run it again whenever the program folder moves or the launcher is renamed.
 rem Called by PDFSearch-SETUP.bat; usable on its own (double-click).
 rem   /quiet   no pause at the end (used by setup)
+rem   /min     the shortcut starts the server window minimised (passes --min to the
+rem            launcher; the shortcut's own "Run: Minimized" does not reach Windows Terminal)
 rem Exit code: 0 = shortcut written, 1 = could not write it.
 rem
 rem To remove the shortcut: delete PDFSearch.lnk from the desktop.
 setlocal
+set "QUIET="
+set "ARGS="
+for %%A in (%*) do (
+    if /i "%%~A"=="/quiet" set "QUIET=1"
+    if /i "%%~A"=="/min" set "ARGS=--min"
+)
 set "TARGET=%~dp0..\PDFSearch-RUN.bat"
 for %%I in ("%TARGET%") do set "TARGET=%%~fI"
 for %%I in ("%~dp0..") do set "WORKDIR=%%~fI"
 if not exist "%TARGET%" (
     echo  Cannot find %TARGET%
-    if /i not "%~1"=="/quiet" pause
+    if not defined QUIET pause
     exit /b 1
 )
 set "LNK="
-for /f "usebackq delims=" %%L in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%TARGET%'; $s.WorkingDirectory='%WORKDIR%'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save(); $s.FullName" 2^>nul`) do set "LNK=%%L"
+for /f "usebackq delims=" %%L in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%TARGET%'; $s.Arguments='%ARGS%'; $s.WorkingDirectory='%WORKDIR%'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save(); $s.FullName" 2^>nul`) do set "LNK=%%L"
 if defined LNK if exist "%LNK%" (
     echo  Desktop shortcut created: %LNK%
-    echo  It starts %TARGET%
-    if /i not "%~1"=="/quiet" pause
+    echo  It starts %TARGET% %ARGS%
+    if not defined QUIET pause
     exit /b 0
 )
 echo  Could not create the desktop shortcut; start PDFSearch with PDFSearch-RUN.bat.
-if /i not "%~1"=="/quiet" pause
+if not defined QUIET pause
 exit /b 1

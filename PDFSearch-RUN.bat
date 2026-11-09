@@ -4,14 +4,22 @@ rem Ctrl+click; the classic console cannot). WT_SESSION is set once we are insid
 set "WT="
 if exist "%LocalAppData%\Microsoft\WindowsApps\wt.exe" set "WT=%LocalAppData%\Microsoft\WindowsApps\wt.exe"
 if not defined WT for /f "delims=" %%W in ('where wt.exe 2^>nul') do if not defined WT set "WT=%%~W"
-if not defined WT_SESSION if not "%~1"=="--no-wt" if defined WT (
-    start "" "%WT%" -w new --size 100,37 --title "PDF SEARCH SERVER" cmd /c ""%~f0" --no-wt"
-    rem A shortcut set to "Run: Minimized" minimises only this console, and Windows Terminal
-    rem ignores "start /min", so the script minimises the new window when this one is minimised.
-    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\minimise-window.ps1" >nul 2>&1
+rem Arguments: --min     start the server window minimised (put it in the desktop
+rem                       shortcut with tools\install-desktop-shortcut.bat /min; the
+rem                       shortcut's own "Run: Minimized" does not reach Windows Terminal)
+rem            --no-wt   do not hand over to Windows Terminal (used internally)
+set "MIN="
+echo %*| findstr /c:"--min" >nul && set "MIN=1"
+set "NOWT="
+echo %*| findstr /c:"--no-wt" >nul && set "NOWT=1"
+if not defined WT_SESSION if not defined NOWT if defined WT (
+    start "" "%WT%" -w new --size 100,37 --title "PDF SEARCH SERVER" cmd /c ""%~f0" --no-wt %*"
     exit /b 0
 )
 title PDF SEARCH SERVER
+rem Windows Terminal ignores "start /min" and a shortcut's "Run: Minimized", so the window
+rem is minimised by title from a script, in the background, once the title above is set.
+if defined MIN start "" /b powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\minimise-window.ps1" -Force >nul 2>&1
 color 5F
 rem Window about 800x600 pixels at the default console font (100 columns x 37 lines),
 rem with a 3000-line scroll-back so indexing output is not lost.
