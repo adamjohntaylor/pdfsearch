@@ -12,6 +12,11 @@ MINOR = a new feature; PATCH = a fix or a cosmetic change.
   installed (the classic console cannot show links), and `app.py` then prints
   the address in the banner as a hyperlink (OSC 8), so Ctrl+click opens it.
   Without Windows Terminal nothing changes. `--no-wt` skips the hand-over.
+  (First committed under the 1.10.11 tag; `version.py` bumped afterwards.)
+  The launcher looks for `wt.exe` at the WindowsApps alias and then on PATH.
+- `PDFSearch-SETUP.bat` step 5 offers to install Windows Terminal (per-user, via
+  winget) when `wt.exe` is absent, as it does for Tesseract; declining or failing
+  changes nothing.
 
 ## 1.10.10 — 8 November 2026
 

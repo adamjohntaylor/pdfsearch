@@ -14,9 +14,10 @@ echo    1. install Python 3.13 if it is not already here (via winget)
 echo    2. build the program's private Python environment
 echo    3. ask which folder holds the PDFs to index
 echo    4. offer to install Tesseract OCR for scanned PDFs
-echo    5. put a PDFSearch shortcut on the desktop
-echo    6. register automatic index updates (every 2 hours, and at logon)
-echo    7. start PDFSearch
+echo    5. offer to install Windows Terminal (makes the server's address clickable)
+echo    6. put a PDFSearch shortcut on the desktop
+echo    7. register automatic index updates (every 2 hours, and at logon)
+echo    8. start PDFSearch
 echo.
 echo  No administrator rights are needed, so this also works on a university-managed
 echo  computer (Python and Tesseract install per-user; the index update jobs run as you).
@@ -134,12 +135,31 @@ if not exist "config" mkdir config
 echo.
 echo  config\config.json written: indexing !PDFDIR!  -  index at !DBJ!
 
-rem ---- 5. desktop shortcut -----------------------------------------------------
+rem ---- 5. Windows Terminal (optional) -------------------------------------------
+rem PDFSearch-RUN.bat opens the server window in Windows Terminal when it is
+rem installed, so the address in the banner is Ctrl+clickable; the classic console
+rem cannot show links. It is included on most Windows 11 PCs but not all (in-place
+rem upgrades often lack it). Per-user winget install; nothing breaks without it.
+set "WT="
+if exist "%LocalAppData%\Microsoft\WindowsApps\wt.exe" set "WT=1"
+if not defined WT for /f "delims=" %%W in ('where wt.exe 2^>nul') do set "WT=1"
+if not defined WT (
+    echo.
+    echo  Windows Terminal is not installed. With it, the server window shows the
+    echo  address http://localhost:5055/ as a link you can Ctrl+click.
+    choice /c YN /n /m "  Install Windows Terminal now? [Y/N] "
+    if not errorlevel 2 (
+        winget install --id Microsoft.WindowsTerminal -e --accept-source-agreements --accept-package-agreements
+        if exist "%LocalAppData%\Microsoft\WindowsApps\wt.exe" (echo  Windows Terminal installed.) else (echo  Windows Terminal not found after installation; PDFSearch still works, in the classic console.)
+    )
+)
+
+rem ---- 6. desktop shortcut -----------------------------------------------------
 rem tools\install-desktop-shortcut.bat asks Windows where the desktop is (it may be
 rem redirected into OneDrive on a managed PC) and prints its own result line.
 call "%~dp0tools\install-desktop-shortcut.bat" /quiet
 
-rem ---- 6. automatic updates ----------------------------------------------
+rem ---- 7. automatic updates ----------------------------------------------
 echo.
 echo  Registering automatic index updates (every 2 hours, and 5 minutes after logon) ...
 rem tools\install-auto-update-task.bat tries the logon job three ways (schtasks,
@@ -148,7 +168,7 @@ rem PC that refuses logon tasks still gets one. It prints its own result lines.
 call "%~dp0tools\install-auto-update-task.bat" /quiet
 if errorlevel 2 echo  (Run tools\install-auto-update-task.bat again later, or update the index by hand.)
 
-rem ---- 7. start ----------------------------------------------------------------
+rem ---- 8. start ----------------------------------------------------------------
 echo.
 echo  Setup complete. Starting PDFSearch; click "Update index" on the page to build the index.
 echo  (On later days just use the desktop shortcut.)

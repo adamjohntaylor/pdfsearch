@@ -21,6 +21,8 @@ university-managed laptop as well as on your own PC.
      - which folder holds the PDFs (subfolders are included)
      - where to keep the index (not in OneDrive or Google Drive)
      - whether to install Tesseract OCR (for scanned PDFs; optional)
+     - whether to install Windows Terminal if it is missing (optional; makes the
+       server window's address Ctrl+clickable)
    It installs Python if needed (via winget, per-user), builds the program's
    environment, writes config\config.json, puts a PDFSearch shortcut on the
    desktop, registers automatic index updates (every 2 hours, and 5 minutes

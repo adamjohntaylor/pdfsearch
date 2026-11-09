@@ -1,8 +1,11 @@
 @echo off
 rem Open in Windows Terminal when it is installed (its windows make URLs clickable with
 rem Ctrl+click; the classic console cannot). WT_SESSION is set once we are inside it.
-if not defined WT_SESSION if not "%~1"=="--no-wt" if exist "%LocalAppData%\Microsoft\WindowsApps\wt.exe" (
-    start "" "%LocalAppData%\Microsoft\WindowsApps\wt.exe" -w new --size 100,37 --title "PDF SEARCH SERVER" cmd /c ""%~f0" --no-wt"
+set "WT="
+if exist "%LocalAppData%\Microsoft\WindowsApps\wt.exe" set "WT=%LocalAppData%\Microsoft\WindowsApps\wt.exe"
+if not defined WT for /f "delims=" %%W in ('where wt.exe 2^>nul') do if not defined WT set "WT=%%~W"
+if not defined WT_SESSION if not "%~1"=="--no-wt" if defined WT (
+    start "" "%WT%" -w new --size 100,37 --title "PDF SEARCH SERVER" cmd /c ""%~f0" --no-wt"
     exit /b 0
 )
 title PDF SEARCH SERVER
