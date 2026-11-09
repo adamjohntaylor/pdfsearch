@@ -6,7 +6,7 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
-## 1.10.11 — 9 November 2026
+## 1.10.12 — 9 November 2026
 
 - `PDFSearch-RUN.bat` re-opens itself in Windows Terminal when that is
   installed (the classic console cannot show links), and `app.py` then prints
