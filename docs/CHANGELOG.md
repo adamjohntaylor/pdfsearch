@@ -6,6 +6,12 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.11.3 — 15 December 2026
+
+- `CLAUDE.md`: a version pushed by a Claude session is deliberately untagged (Adam's
+  decision); the commit message carries the number. Versions from 1.11.0 have no tag.
+  Documentation only.
+
 ## 1.11.2 — 15 December 2026
 
 - `config\config.json.broken-2026-11-14` removed from the repository (asked for by Adam).

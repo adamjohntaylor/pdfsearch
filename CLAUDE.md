@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.2).
+Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.3).
 
 ## What it is
 
@@ -357,11 +357,13 @@ changed; every computer is a copy that only pulls.
    Task Scheduler and the Tesseract path are **not** exercised there.
 3. **It bumps the version and pushes.** `app\version.py`, a line in
    `docs\CHANGELOG.md`, commit message `v1.11.0: note` (the form
-   `push.ps1` uses), then push `main`. **Tags are Adam's**, as in Qualcite:
-   a session's connection to GitHub refused the tag for 1.11.0 (15 Dec
-   2026), so a version pushed by a session has no tag unless he adds one
-   (`git tag -a v1.11.0 -m "PDFSearch 1.11.0" <commit>`, then
-   `git push origin --tags`). The commit message carries the number.
+   `push.ps1` uses), then push `main`. **A version pushed by a session is
+   deliberately untagged** (Adam, 15 Dec 2026): a session's connection to
+   GitHub refuses tags, and he would rather not add them by hand. The
+   commit message carries the number, so a version is found with
+   `git log --oneline`. Do not ask him to tag, and do not report a missing
+   tag as a fault. The tags up to `v1.10.14` stay; `PDFSearch-PUSH.bat`
+   still tags a change he pushes himself.
 4. **Adam runs `PDFSearch-UPDATE.bat`** on each computer (Hannah, the
    laptop, the researcher desktop), restarts the server there, and for the VM
    runs `PDFSearch-DEPLOY.bat` from an updated machine. For anything
@@ -411,8 +413,8 @@ A session never runs the program against the real index or collection.
   with every change that is pushed (PATCH for fixes and cosmetics, MINOR for
   a feature, MAJOR when the index must be rebuilt or the config rewritten)
   and add a line to `docs\CHANGELOG.md` in the same commit. A session does
-  the same by hand when it pushes (message `v1.11.0: note`; no tag, see "How
-  development is done"). `PDFSearch-PUSH.bat`
+  the same by hand when it pushes (message `v1.11.0: note`; deliberately no
+  tag, see "How development is done"). `PDFSearch-PUSH.bat`
   reads the number, uses it as the commit message (`v1.1.2`, or
   `v1.1.2: note`), tags the commit `v1.1.2` and pushes the tag with it, so a
   forgotten bump shows up as its warning "the last commit had the same number".
