@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.0).
+Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.1).
 
 ## What it is
 
@@ -351,7 +351,11 @@ changed; every computer is a copy that only pulls.
    Task Scheduler and the Tesseract path are **not** exercised there.
 3. **It bumps the version and pushes.** `app\version.py`, a line in
    `docs\CHANGELOG.md`, commit message `v1.11.0: note` (the form
-   `push.ps1` uses), an annotated tag `v1.11.0`, then push `main` and the tag.
+   `push.ps1` uses), then push `main`. **Tags are Adam's**, as in Qualcite:
+   a session's connection to GitHub refused the tag for 1.11.0 (15 Dec
+   2026), so a version pushed by a session has no tag unless he adds one
+   (`git tag -a v1.11.0 -m "PDFSearch 1.11.0" <commit>`, then
+   `git push origin --tags`). The commit message carries the number.
 4. **Adam runs `PDFSearch-UPDATE.bat`** on each computer (Hannah, the
    laptop, the researcher desktop), restarts the server there, and for the VM
    runs `PDFSearch-DEPLOY.bat` from an updated machine. For anything
@@ -401,8 +405,8 @@ A session never runs the program against the real index or collection.
   with every change that is pushed (PATCH for fixes and cosmetics, MINOR for
   a feature, MAJOR when the index must be rebuilt or the config rewritten)
   and add a line to `docs\CHANGELOG.md` in the same commit. A session does
-  the same by hand when it pushes (message `v1.11.0: note`, annotated tag
-  `v1.11.0`). `PDFSearch-PUSH.bat`
+  the same by hand when it pushes (message `v1.11.0: note`; no tag, see "How
+  development is done"). `PDFSearch-PUSH.bat`
   reads the number, uses it as the commit message (`v1.1.2`, or
   `v1.1.2: note`), tags the commit `v1.1.2` and pushes the tag with it, so a
   forgotten bump shows up as its warning "the last commit had the same number".

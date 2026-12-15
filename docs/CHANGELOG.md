@@ -6,6 +6,12 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.11.1 — 15 December 2026
+
+- `CLAUDE.md` corrected: a session cannot push a tag (GitHub refused the one for 1.11.0
+  through the session's connection), so tags are Adam's, as in Qualcite. 1.11.0 and this
+  version are untagged. Documentation only.
+
 ## 1.11.0 — 15 December 2026
 
 - **Development works the way Qualcite's does** (asked for by Adam). A Claude session
