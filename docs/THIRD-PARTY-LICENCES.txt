@@ -16,6 +16,7 @@ full text of which follows. The summary table is also in the in-app Help
   Tesseract OCR (optional)       Apache 2.0        https://github.com/tesseract-ocr/tesseract
   pikepdf (optional, tools only) MPL 2.0           https://github.com/pikepdf/pikepdf
     (carries the qpdf library)   Apache 2.0        https://qpdf.sourceforge.io/
+  gunicorn (shared server only)  MIT               https://gunicorn.org/
 
 PyMuPDF is dual-licensed (GNU AGPL v3 or an Artifex commercial licence); it
 is used here under the AGPL. The AGPL requires that anyone who receives this
@@ -30,6 +31,9 @@ pikepdf; Apache 2.0 for qpdf; zlib, libjpeg-turbo and OpenSSL notices) in its
 dist-info folder, which is why they are not reproduced here. SQLite is public domain and has no licence text.
 The PDF.js bundle in static/pdfjs/ carries its own LICENSE file; its cmaps
 and ICC profile sub-folders carry theirs.
+gunicorn is not bundled and is not used on a personal computer: on the shared
+server copy only, server/remote_setup.sh installs it into the .venv there to
+serve the program in place of Flask's development server.
 
 
 ==============================================================================
@@ -1224,3 +1228,32 @@ PDF.js, Tesseract OCR — Apache License 2.0
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+
+==============================================================================
+gunicorn — MIT License
+==============================================================================
+
+2009-2026 (c) Benoît Chesneau <benoitc@gunicorn.org>
+2009-2015 (c) Paul J. Davis <paul.joseph.davis@gmail.com>
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.

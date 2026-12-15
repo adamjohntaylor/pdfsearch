@@ -162,6 +162,7 @@
 <tr><td class="q"><a href="https://mozilla.github.io/pdf.js/">PDF.js</a> (v5.4) by Mozilla</td><td>the built-in viewer that opens a hit at its page with the terms highlighted</td><td>Apache 2.0</td></tr>
 <tr><td class="q"><a href="https://github.com/tesseract-ocr/tesseract">Tesseract OCR</a></td><td>optional: reads scanned pages when <em>Update with OCR</em> is run</td><td>Apache 2.0</td></tr>
 <tr><td class="q"><a href="https://github.com/pikepdf/pikepdf">pikepdf</a> (carrying the <a href="https://qpdf.sourceforge.io/">qpdf</a> library)</td><td>optional and not installed by setup: <code>tools\diagnose-issues.py</code> uses it for its structure check and font inventory if it has been installed by hand (<code>pip install pikepdf</code>)</td><td>MPL 2.0 (qpdf: Apache 2.0)</td></tr>
+<tr><td class="q"><a href="https://gunicorn.org/">gunicorn</a></td><td>on the shared server copy only: serves the program there in place of Flask's development server; not installed or used on a personal computer</td><td>MIT</td></tr>
 </table>
 <p>The query language (<code>w/N</code>, <code>pre/N</code>, and the rest) follows the conventions of dtSearch, which has no code in this program. PDFSearch itself was written by Adam Taylor with Claude (Anthropic) and is for his own use; if it is passed to anyone else, note that PyMuPDF's AGPL requires the program's source to be made available with it, which it is, since the program is distributed as source.</p>
 </div>

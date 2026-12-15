@@ -6,6 +6,13 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.10.14 — 15 December 2026
+
+- Acknowledgements: gunicorn (MIT), which `server/remote_setup.sh` installs on the
+  shared server copy, added to `docs\THIRD-PARTY-LICENCES.txt` (summary row, note
+  and licence text) and to the table in Help > Acknowledgements and licences.
+  Documentation only; no change to behaviour.
+
 ## 1.10.13 — 9 November 2026
 
 - `PDFSearch-RUN.bat --min` starts the server window minimised:

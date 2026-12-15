@@ -107,7 +107,7 @@ pdfSearch\
 | `CHANGELOG.md` | What changed in each version, newest first, with the version-number rules. Started at 1.1.2 (8 Nov 2026). |
 | `PDFSearch-README.md` | User documentation: installation, query syntax, OCR, limitations, acknowledgements. (GitHub shows only a file named exactly `README.md` on the repository front page, so this one is read from the file list.) |
 | `INSTALL-ON-A-NEW-PC.txt` | Plain-language steps for installing on another computer with `PDFSearch-SETUP.bat`. |
-| `THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components: Flask, PyMuPDF (AGPL v3), SQLite, PDF.js (Apache 2.0), Tesseract (Apache 2.0); the summary table also names pikepdf (MPL 2.0, carrying qpdf, Apache 2.0), which `tools\diagnose-issues.py` uses only if installed by hand. Linked from Help > Acknowledgements. |
+| `THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components: Flask, PyMuPDF (AGPL v3), SQLite, PDF.js (Apache 2.0), Tesseract (Apache 2.0); the summary table also names pikepdf (MPL 2.0, carrying qpdf, Apache 2.0), which `tools\diagnose-issues.py` uses only if installed by hand, and gunicorn (MIT, with its licence text), installed on the shared server copy only. Linked from Help > Acknowledgements. |
 
 ## `mac\` — macOS / Linux
 
