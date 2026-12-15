@@ -2,6 +2,8 @@
 # Run via PDFSearch-PUSH.bat in the program folder (it bypasses the execution policy for this script only).
 # Authentication comes from Git Credential Manager (the same login the
 # Sydney dashboard uses), so no token is needed here.
+# Since 1.11.0 this is the exception, not the routine: Claude sessions push from their own clone and
+# the computers only run PDFSearch-UPDATE.bat. Use this for a change made by hand on this computer.
 
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Join-Path $PSScriptRoot "..")

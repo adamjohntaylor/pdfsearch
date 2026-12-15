@@ -140,7 +140,7 @@ be indexed like any other page.
 ```
 PDFSearch-RUN.bat    start the server (the desktop shortcut points here)
 PDFSearch-SETUP.bat  one-click installation on a new PC
-PDFSearch-PUSH.bat   commit and push the program to GitHub
+PDFSearch-UPDATE.bat fetch the latest version from GitHub (how every computer gets a change)
 docs\FILES.md        full inventory: every file, what it does, where it lives
 config\config.json          folders to index, port, OCR settings (config\config.example.json is the template)
 index\index.db       the index (created on first run; delete to rebuild)
@@ -153,7 +153,8 @@ app\static\pdfjs\    bundled PDF.js viewer
 tools\index.bat      command-line indexing (--rebuild, --ocr)
 tools\auto-index.bat / install-auto-update-task.bat   unattended update (2-hourly and at logon), no admin rights needed
 PDFSearch-CLONE.cmd  the one file to give a colleague: clones from GitHub and offers to run setup
-PDFSearch-UPDATE.bat / PDFSearch-PUSH.bat   fetch the latest version from GitHub / commit and push your changes
+PDFSearch-PUSH.bat   commit and push a change made by hand on this computer (the exception since 1.11.0)
+tools\Check-on-Windows.bat   run the tests here and print the result to paste to Claude
 docs\                installation note and third-party licence texts
 ```
 

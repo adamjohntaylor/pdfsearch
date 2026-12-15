@@ -6,6 +6,20 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.11.0 — 15 December 2026
+
+- **Development works the way Qualcite's does** (asked for by Adam). A Claude session
+  attaches the GitHub repository, works and runs the tests in its own clone, and pushes
+  `main`; every computer then gets the change with `PDFSearch-UPDATE.bat`. No computer's
+  program folder is edited by a session any more, so the copy that is run is always a
+  committed version. `PDFSearch-PUSH.bat` stays for a change made by hand. Written up in
+  `CLAUDE.md` ("How development is done").
+- `tools\Check-on-Windows.bat` (new): runs the tests on the computer in front of you and
+  prints the version, the Python version, the commit and whether anything is uncommitted,
+  to paste to Claude. Synthetic PDFs only. Not yet run on Windows.
+- `PDFSearch-UPDATE.bat` (`tools\pull.ps1`) now says which version it went from and to,
+  reminds you to restart the server, and says when this copy holds commits GitHub lacks.
+
 ## 1.10.14 — 15 December 2026
 
 - Acknowledgements: gunicorn (MIT), which `server/remote_setup.sh` installs on the

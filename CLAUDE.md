@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 8 November 2026 (1.10.4).
+Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.0).
 
 ## What it is
 
@@ -32,11 +32,12 @@ it was extraction diagnostics (see Issues below).
   against `ROOT` (the parent of `app\`); the `tools\*.bat` files `cd` to
   `%~dp0..`.
 - Repository: `https://github.com/adamjohntaylor/pdfsearch` (private; branch
-  `main`). Pushes must be run from Windows, where Git Credential Manager
-  holds the GitHub login; the Linux shell Claude uses on Hannah can commit
-  but not authenticate. Adam double-clicks `PDFSearch-PUSH.bat` (runs
-  `tools\push.ps1`: commits anything uncommitted after asking for a message,
-  then pushes). `.gitignore` excludes `.venv`,
+  `main`). **Since 1.11.0 it is where changes are made:** a session works in
+  its own clone and pushes `main`; the computers only pull (see "How
+  development is done" below). `PDFSearch-PUSH.bat` (runs `tools\push.ps1`:
+  commits anything uncommitted after asking for a message, then pushes; needs
+  Windows, where Git Credential Manager holds the GitHub login) is kept for a
+  change Adam makes by hand. `.gitignore` excludes `.venv`,
   `index\`, logs, `config\config.json` (template: `config.example.json`
   beside it) and `.claude/`.
 - Collection: `O:\Nota Bene\PDFs` (OneDrive; ~4,800 PDFs, flat folder, files
@@ -113,7 +114,9 @@ root stays Windows-only. Do not touch the other projects on the VM (QGIS on
   `server_mode` from the context processor. Every URL must go through
   `url_for` (the viewer redirect and the `/status` fetches were the two
   absolute paths; fixed in 1.6.0) so the `/pdfsearch` prefix holds.
-- **Deploy.** Edit → `PDFSearch-PUSH.bat` → `PDFSearch-DEPLOY.bat`
+- **Deploy.** A session pushes `main` → `PDFSearch-UPDATE.bat` on the machine
+  that deploys (the deploy copies that machine's program folder) →
+  `PDFSearch-DEPLOY.bat`
   (`tools\deploy.ps1`: scp a clean copy to `~/pdfsearch`, run the mirror, run
   `server/remote_setup.sh`, health check). The deploy restarts the service, so
   not during an index job. First time only, with sudo:
@@ -325,13 +328,55 @@ not failures.
   `tools\install-sync-task.bat`; **Update with OCR** on the VM page;
   `PDFSearch-UPDATE.bat` on Hannah and the laptop.
 
+- 15 Dec 2026, **1.10.14**: gunicorn added to the licence acknowledgements
+  (the last change made in place on Hannah). **1.11.0**: development moved to
+  the Qualcite way, made and pushed from a session's clone; see the next
+  section. `tools\Check-on-Windows.bat` has not yet been run on Windows. To
+  do: `PDFSearch-UPDATE.bat` on Hannah, the laptop and the researcher desktop.
+  `config\config.json.broken-2026-11-14` was swept into the 1.10.14 commit by
+  `push.ps1`'s `git add -A`; left alone until Adam says what to do with it.
+
+## How development is done (from 1.11.0, 15 Dec 2026)
+
+The same way as Qualcite (Adam, 15 Dec 2026). GitHub is where the program is
+changed; every computer is a copy that only pulls.
+
+1. **A session attaches the repository** `adamjohntaylor/pdfsearch` (with
+   push access), clones it into its own workspace and stays on `main`. No
+   forks and no branches: commits go onto `main` and are pushed to `main`.
+2. **It works and tests there.** `pip install -r
+   tools/PDFSearch-requirements.txt`, then `python -B tools/test_pdfsearch.py`
+   (synthetic PDFs in a temporary folder). Say plainly what was and was not
+   tested: the clone is Linux, so batch files, PowerShell, `os.startfile`,
+   Task Scheduler and the Tesseract path are **not** exercised there.
+3. **It bumps the version and pushes.** `app\version.py`, a line in
+   `docs\CHANGELOG.md`, commit message `v1.11.0: note` (the form
+   `push.ps1` uses), an annotated tag `v1.11.0`, then push `main` and the tag.
+4. **Adam runs `PDFSearch-UPDATE.bat`** on each computer (Hannah, the
+   laptop, the researcher desktop), restarts the server there, and for the VM
+   runs `PDFSearch-DEPLOY.bat` from an updated machine. For anything
+   Windows-side he runs `tools\Check-on-Windows.bat` and pastes the result.
+
+**A session does not edit a computer's program folder.** A connected folder
+(e.g. `D:\Users\adam\Utilities\pdfSearch` on Hannah) is for reading and
+diagnosis only: looking at `config\config.json`, logs, the installed `.venv`,
+what Windows actually has. Ask for it read-only. The copy that is run is
+therefore always a committed version, `PDFSearch-UPDATE.bat` never meets
+local edits, and nothing stray is swept into a commit. If a computer's copy
+is found with uncommitted edits, tell Adam; do not build on them.
+
+A session never runs the program against the real index or collection.
+
 ## Conventions for future work
 
-- Edit files in place on Hannah through the connected folder; Windows batch
-  files must stay CRLF, shell scripts LF (`.gitattributes` enforces both).
-- Two machines share the repository, so after committing on one run
-  `PDFSearch-UPDATE.bat` on the other before editing there (it refuses to
-  pull over uncommitted edits). `PDFSearch-PUSH.bat` commits and pushes.
+- Make changes in a clone of the repository and push `main`, never in a
+  computer's program folder (see "How development is done"). Windows batch
+  files must stay CRLF, shell scripts LF (`.gitattributes` enforces both);
+  `.bat`, `.cmd` and `.ps1` files stay pure ASCII.
+- Every computer is brought up to date with `PDFSearch-UPDATE.bat` (it
+  refuses to pull over uncommitted edits). `PDFSearch-PUSH.bat` is only for a
+  change Adam has made by hand on one computer; run `PDFSearch-UPDATE.bat`
+  on the others afterwards.
 - Anything that touches the operating system (opening files, paths, scheduled
   jobs) must keep working on macOS and Linux: branch on `sys.platform` via
   the helpers in `app.py`, never call `os.startfile` or `explorer` directly.
@@ -355,11 +400,15 @@ not failures.
   "By ajt", in the footer, in the console banner and in `/status`. Bump it
   with every change that is pushed (PATCH for fixes and cosmetics, MINOR for
   a feature, MAJOR when the index must be rebuilt or the config rewritten)
-  and add a line to `docs\CHANGELOG.md` in the same commit. `PDFSearch-PUSH.bat`
+  and add a line to `docs\CHANGELOG.md` in the same commit. A session does
+  the same by hand when it pushes (message `v1.11.0: note`, annotated tag
+  `v1.11.0`). `PDFSearch-PUSH.bat`
   reads the number, uses it as the commit message (`v1.1.2`, or
   `v1.1.2: note`), tags the commit `v1.1.2` and pushes the tag with it, so a
   forgotten bump shows up as its warning "the last commit had the same number".
 - Test query or indexing changes against a small folder of synthetic PDFs
-  before touching the real collection: `.venv\Scripts\python.exe
-  tools\test_pdfsearch.py` does this in a temporary folder; add a case to
+  before touching the real collection: `python -B tools/test_pdfsearch.py`
+  in the session's clone (on Windows `.venv\Scripts\python.exe
+  tools\test_pdfsearch.py`, or `tools\Check-on-Windows.bat`) does this in a
+  temporary folder; add a case to
   `PARSER_CASES` for every change to the query language.
