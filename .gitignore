@@ -13,6 +13,8 @@ index.db-shm
 
 # Machine-specific configuration (see config/config.example.json)
 config/config.json
+# ... and any dated or renamed copy kept beside it (config.json.broken-2026-11-14, config.json.bak)
+config/config.json.*
 
 # Claude Code local settings
 .claude/

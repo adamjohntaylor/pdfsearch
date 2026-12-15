@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch
 
-Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.1).
+Guidance for Claude when working on this project. Last revised 15 December 2026 (1.11.2).
 
 ## What it is
 
@@ -39,7 +39,8 @@ it was extraction diagnostics (see Issues below).
   Windows, where Git Credential Manager holds the GitHub login) is kept for a
   change Adam makes by hand. `.gitignore` excludes `.venv`,
   `index\`, logs, `config\config.json` (template: `config.example.json`
-  beside it) and `.claude/`.
+  beside it), any copy kept beside it as `config.json.*` (1.11.2) and
+  `.claude/`.
 - Collection: `O:\Nota Bene\PDFs` (OneDrive; ~4,800 PDFs, flat folder, files
   named `firstauthorYEAR.pdf`, e.g. `Foucault2007.pdf`, suffixes like `2019a`).
 - Index: `index\index.db` (`"db": "index/index.db"` in `config\config.json`;
@@ -333,8 +334,13 @@ not failures.
   the Qualcite way, made and pushed from a session's clone; see the next
   section. `tools\Check-on-Windows.bat` has not yet been run on Windows. To
   do: `PDFSearch-UPDATE.bat` on Hannah, the laptop and the researcher desktop.
-  `config\config.json.broken-2026-11-14` was swept into the 1.10.14 commit by
-  `push.ps1`'s `git add -A`; left alone until Adam says what to do with it.
+  `config\config.json.broken-2026-11-14` (Hannah's config of 14 Nov with a
+  second root typed with backslashes, which is not valid JSON; kept aside when
+  it was mended) was swept into the 1.10.14 commit by `push.ps1`'s
+  `git add -A`. **1.11.2**: removed from the repository at Adam's word, which
+  also removes it from each computer at its next update, and `.gitignore` now
+  keeps out `config/config.json.*`. Paths in `config.json` take forward
+  slashes.
 
 ## How development is done (from 1.11.0, 15 Dec 2026)
 

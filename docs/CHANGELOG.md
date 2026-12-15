@@ -6,6 +6,15 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.11.2 — 15 December 2026
+
+- `config\config.json.broken-2026-11-14` removed from the repository (asked for by Adam).
+  It was a copy of Hannah's configuration from 14 November, kept aside when a second index
+  folder typed with backslashes had made the file unreadable; the push script's
+  `git add -A` had swept it into 1.10.14. The update removes it from each computer too.
+- `.gitignore` keeps out any copy kept beside the configuration (`config/config.json.*`),
+  so a backup of this kind cannot be committed again. Nothing the program does changed.
+
 ## 1.11.1 — 15 December 2026
 
 - `CLAUDE.md` corrected: a session cannot push a tag (GitHub refused the one for 1.11.0
