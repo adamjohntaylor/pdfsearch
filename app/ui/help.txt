@@ -1,7 +1,7 @@
 # PDFSearch: Help
 #
 # This file is the text of PDFSearch's Help page. It is laid out as wording.txt is, beside it in
-# this folder, and as Qualcite's help.txt is.
+# this folder.
 #
 # To change Help: change the words here, save the file, and reload Help (F5). PDFSearch does not
 # need to be started again.
@@ -346,7 +346,7 @@ Blank pages, dividers and flat-coloured pages are not counted as problems. `tool
 Changing the words on the pages
 
 [help.words.text]
-The words on PDFSearch's pages are in two text files that you can edit in Notepad, laid out as Qualcite's are:
+The words on PDFSearch's pages are in two text files that you can edit in Notepad:
 
 `app\ui\wording.txt` | headings, labels, buttons and the text of the pop-ups
 `app\ui\help.txt` | this Help
