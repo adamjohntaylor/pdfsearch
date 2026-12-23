@@ -6,6 +6,12 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.12.1 — 23 December 2026
+
+- **PDFSearch has a licence: the GNU Affero General Public License v3.0** (chosen by Adam), the one PyMuPDF is used under.
+  The full text is in `LICENSE`, which the release carries; named at the foot of every page, in Help and in the README.
+  Nothing in how the program works has changed.
+
 ## 1.12.0 — 23 December 2026
 
 PDFSearch brought up to the standard of Qualcite 6.3.0 (asked for by Adam). **The index and the query language are

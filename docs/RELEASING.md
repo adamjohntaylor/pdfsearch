@@ -8,7 +8,7 @@ development files. The repository keeps everything.
 `tools/make_release.py` builds it from a list of what goes **in** (`FOLDERS` and `FILES` at its top). A file added to the
 repository later stays out until it is added to that list on purpose.
 
-- **In:** `app/`, `images/`, `mac/`, `PDFSearch-RUN.bat`, `PDFSearch-SETUP.bat`, `config/config.example.json`; in `docs/` the
+- **In:** `app/`, `images/`, `mac/`, `PDFSearch-RUN.bat`, `PDFSearch-SETUP.bat`, `LICENSE`, `config/config.example.json`; in `docs/` the
   README, the installation note, the changelog, the how-tos and the licences; in `tools/` the scripts Setup and the
   automatic updates use, and `diagnose-issues.py`.
 - **Out:** `CLAUDE.md`, `CLAUDE-log.md`, `tests/`, `server/`, `.github/`, git's own files; `PDFSearch-PUSH.bat`,

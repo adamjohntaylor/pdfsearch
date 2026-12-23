@@ -40,6 +40,7 @@ FOLDERS = ["app", "images", "mac"]          # copied whole, less the patterns in
 FILES = [
     "PDFSearch-RUN.bat",
     "PDFSearch-SETUP.bat",
+    "LICENSE",
     "config/config.example.json",
     "docs/INSTALL-ON-A-NEW-PC.txt",
     "docs/PDFSearch-README.md",

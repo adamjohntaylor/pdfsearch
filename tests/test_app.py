@@ -429,7 +429,7 @@ class TheRelease(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "tools"))
         import make_release as mr
         files = mr.wanted()
-        for f in ("app/app.py", "app/ui/wording.txt", "app/static/pdfjs/web/viewer.html", "images/PDFSearch.ico", "PDFSearch-SETUP.bat"):
+        for f in ("app/app.py", "app/ui/wording.txt", "app/static/pdfjs/web/viewer.html", "images/PDFSearch.ico", "PDFSearch-SETUP.bat", "LICENSE"):
             self.assertIn(f, files)
         for f in files:
             self.assertFalse(any(f == d or f.startswith(d + "/") for d in mr.DEVELOPMENT), f)

@@ -18,6 +18,9 @@ full text of which follows. The summary table is also in the in-app Help
     (carries the qpdf library)   Apache 2.0        https://qpdf.sourceforge.io/
   gunicorn (shared server only)  MIT               https://gunicorn.org/
 
+PDFSearch itself is licensed under the GNU AGPL v3.0 (the file LICENSE in the
+program folder). This file is about the components.
+
 PyMuPDF is dual-licensed (GNU AGPL v3 or an Artifex commercial licence); it
 is used here under the AGPL. The AGPL requires that anyone who receives this
 program also be able to obtain its source, which is satisfied because

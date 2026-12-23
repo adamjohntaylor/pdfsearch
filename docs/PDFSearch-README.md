@@ -171,6 +171,16 @@ query words and their stems, so with stemming on it may occasionally mark
 a word that the index matched for a different reason, or miss an irregular
 inflection; the page itself is always the right one.
 
+## Licence
+
+Copyright (C) 2026 Adam J. Taylor. PDFSearch is free software: you can
+redistribute it and/or modify it under the terms of the GNU Affero General
+Public License, version 3.0, as published by the Free Software Foundation. It
+is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. The full text is in `LICENSE`, in the program folder. The
+components below keep their own licences.
+
 ## Acknowledgements
 
 PDFSearch is glue around Python, Flask, PyMuPDF (AGPL v3), SQLite FTS5,

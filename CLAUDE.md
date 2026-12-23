@@ -67,6 +67,7 @@ uncommitted edits, tell Adam; do not build on them. A session never runs the pro
   `tools/test_pdfsearch.py`. Test on invented PDFs only.
 - **What goes to other people is the release zip**, built from a list in `tools/make_release.py`. A new file a user needs
   must be added to that list. Development files never go in it.
+- **Licence:** GNU AGPL v3.0 (Adam, 23 Dec 2026; `LICENSE`). A component whose licence does not allow that cannot be used.
 - **Files:** `.bat`, `.cmd`, `.ps1` are CRLF and pure ASCII, shell scripts LF (`.gitattributes`). The root holds only what is
   started by hand on Windows; Mac files go in `mac/`, server files in `server/`.
 - **Version:** PATCH for a fix, MINOR for a feature, MAJOR when the index must be rebuilt or the settings rewritten.

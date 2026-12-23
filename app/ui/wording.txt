@@ -98,6 +98,9 @@ Close
 [common.cancel.button]
 Cancel
 
+[common.licence.label]
+GNU AGPL v3.0
+
 [common.acknowledgements.label]
 Acknowledgements and licences
 

@@ -2,7 +2,7 @@
 
 Every file in the program folder, what it does, and where it lives. Kept
 alongside `CLAUDE.md`, which refers here rather than repeating the list.
-Last revised 23 December 2026 (1.12.0).
+Last revised 23 December 2026 (1.12.1).
 
 ## Where the program lives
 
@@ -32,6 +32,7 @@ pdfSearch\
   PDFSearch-DEPLOY.bat         copy the program + PDFs to the research VM and (re)start it there
   PDFSearch-CLONE.cmd          one-file bootstrap for a colleague (clone, then offer setup)
   CLAUDE.md, CLAUDE-log.md     guidance for Claude; decisions and history
+  LICENSE                      GNU AGPL v3.0
   config\                      config.json (local) and config.example.json
   index\                       index.db (+ -wal, -shm), index.lock while indexing, auto-index.log (local)
   .gitignore, .gitattributes   git housekeeping
@@ -58,6 +59,7 @@ pdfSearch\
 | `PDFSearch-PUSH.bat` | Commits and pushes to GitHub. Since 1.11.0 the exception: Claude sessions push from their own clone, so this is for a change made by hand on this computer. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
 | `PDFSearch-UPDATE.bat` | How every computer gets a change (since 1.11.0): fetches and applies the latest commits from GitHub after a Claude session has pushed, or on the machine that did *not* commit them. Runs `tools\pull.ps1`, same execution-policy arrangement. |
 | `PDFSearch-DEPLOY.bat` | Puts the program on the UniMelb research VM (runs `tools\deploy.ps1`): scp of a clean copy to `~/pdfsearch`, one run of the PDF mirror, then `server/remote_setup.sh` over ssh. Needs the VPN and the machine's SSH key. See `server\README-SERVER.md`. |
+| `LICENSE` | (1.12.1) PDFSearch's licence: the full text of the GNU Affero General Public License v3.0. In the release. |
 | `CLAUDE.md` | Guidance for Claude: rules, where it runs, how development is done. A copy is in the "PDFSearch Server" Claude project. |
 | `CLAUDE-log.md` | Status and decisions, newest first, and `CLAUDE.md` as it stood before 1.12.0. |
 | `config\config.json` *(local)* | This machine's settings, written by the Settings page since 1.12.0 (the one before is kept as `config.json.bak`): `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`, and `server` (true only on the VM: hides and refuses the desktop-only actions). Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`; the default is `"db": "index/index.db"`. |

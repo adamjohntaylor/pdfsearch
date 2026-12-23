@@ -379,6 +379,17 @@ Limits worth knowing
 Acknowledgements and licences
 
 [help.licences.text]
+PDFSearch is copyright © 2026 Adam J. Taylor. It is free software, licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License, version 3.0</a>; the full text is the file `LICENSE` in the program folder.
+
+- You may use it, copy it, change it and pass it on, for any purpose.
+- If you pass it on, changed or not, do so under the same licence and with its source.
+- If you let others use a changed version over a network, offer them its source as well.
+- It comes with no warranty.
+
+The licence is for the program. It has nothing to do with the PDFs it searches, which keep their own copyright.
+
+## What it is built on {#components}
+
 PDFSearch is built over mature open-source components. Each is used unmodified and under its own licence; the licence texts are in `docs\THIRD-PARTY-LICENCES.txt` in the program folder.
 
 <a href="https://www.python.org/">Python</a> | the language the program is written in | PSF License
@@ -390,4 +401,4 @@ PDFSearch is built over mature open-source components. Each is used unmodified a
 <a href="https://github.com/pikepdf/pikepdf">pikepdf</a> (carrying the <a href="https://qpdf.sourceforge.io/">qpdf</a> library) | optional and not installed by setup: `tools\diagnose-issues.py` uses it for its structure check and font inventory if it has been installed by hand (`pip install pikepdf`) | MPL 2.0 (qpdf: Apache 2.0)
 <a href="https://gunicorn.org/">gunicorn</a> | on the shared server copy only: serves the program there in place of Flask's development server; not installed or used on a personal computer | MIT
 
-The query language (`w/N`, `pre/N`, and the rest) follows the conventions of dtSearch, which has no code in this program. PDFSearch itself was written by Adam Taylor with Claude (Anthropic) and is for his own use; if it is passed to anyone else, note that PyMuPDF's AGPL requires the program's source to be made available with it, which it is, since the program is distributed as source.
+The query language (`w/N`, `pre/N`, and the rest) follows the conventions of dtSearch, which has no code in this program. PDFSearch itself was written by Adam Taylor with Claude (Anthropic). The program is its own source: whoever has a copy has all of it. If you use the shared copy on the University server, ask him for the source.
