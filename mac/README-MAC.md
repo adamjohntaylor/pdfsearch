@@ -22,22 +22,21 @@ at Christmas 2026, and will be set up by hand using the steps below.
 
 1. Install Homebrew (https://brew.sh), then `brew install python` and, if OCR
    is wanted, `brew install tesseract`.
-2. Copy or clone the program folder somewhere **not synced** — e.g.
+2. Unzip a release (`PDFSearch-<version>.zip`), or copy or clone the program folder, somewhere **not synced** — e.g.
    `~/Utilities/pdfSearch`. Avoid Desktop and Documents if iCloud's
    "Desktop & Documents Folders" syncing is on, and avoid
    `~/Library/CloudStorage/...` (OneDrive, Dropbox, Google Drive) and
    `~/Library/Mobile Documents` (iCloud Drive). The PDF collection itself may
    be in a synced folder; the program and index must not be.
 3. Do not copy `.venv/` or `index/` from a Windows machine; both are rebuilt.
-4. Create `config/config.json` from `config/config.example.json`. Use
-   forward-slash paths, e.g.
-   `"roots": ["/Users/josh/Library/CloudStorage/OneDrive-Personal/PDFs"]`,
-   keep `"db": "index/index.db"`, and set `"tesseract": null` (Homebrew puts
-   `tesseract` on PATH) or the Homebrew bin folder (`/opt/homebrew/bin` on
+4. No settings file is needed (since 1.12.0): the folder of PDFs is chosen on
+   PDFSearch's Settings page, and `tesseract` is found on PATH, where Homebrew
+   puts it. If it is not found, give its folder there (`/opt/homebrew/bin` on
    Apple Silicon, `/usr/local/bin` on Intel).
 5. In Terminal: `chmod +x mac/PDFSearch-RUN.sh` once, then
    `mac/PDFSearch-RUN.sh`. The first run builds the environment; the browser
-   opens at `http://localhost:5055/`. Build the index with **Update index**.
+   opens at `http://localhost:5055/`. Choose the folder in **Settings**, save,
+   and press **Update index**. (The window of its own is Windows only.)
 6. Stop the server with Ctrl-C in Terminal.
 
 "Open in app" uses `open`, "Show in folder" uses `open -R` (Finder); both

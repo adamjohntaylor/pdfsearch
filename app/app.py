@@ -1,7 +1,9 @@
 """
 PDFSearch web application.
 
-    python app.py            → http://127.0.0.1:5055
+    python app.py            → http://127.0.0.1:5055, opened in the browser
+    pythonw app.py --window  → the same in a window of its own (window.py), with no console: how
+                               PDFSearch-RUN.bat starts it since 1.12.0. Closing the window stops it.
 
 Routes
     /                      search form and results
@@ -9,9 +11,14 @@ Routes
     /view/<doc>/<page>     open the PDF in the bundled PDF.js viewer at that page, hits highlighted
     /pdf/<doc>/<name>      raw PDF (served to the viewer)
     /page/<page_id>        plain-text view of one indexed page with matches marked
-    /open/<doc>            open the PDF in the desktop default application (e.g. Nitro)
-    /reveal/<doc>          show the file in the file manager (Explorer / Finder)
-    /reindex (POST)        run the indexer in the background; /status reports progress
+    /open/<doc> (POST)     open the PDF in the desktop default application (e.g. Nitro)
+    /reveal/<doc> (POST)   show the file in the file manager (Explorer / Finder)
+    /reindex (POST)        run the indexer in the background; /status reports progress; /stop (POST) ends it
+    /settings              the collection's folders, the index, OCR and how a hit is shown
+    /ping                  says that this is PDFSearch, for a second start
+
+Every request is looked at first by who_may_ask(): the program answers to this computer's own names only,
+and nothing that changes anything is done at the request of a page of another website.
 
 Served on a shared machine (server/ on the UniMelb VM) the same module runs under gunicorn with
 SCRIPT_NAME=/pdfsearch and "server": true in config.json; see server/README-SERVER.md.
@@ -21,7 +28,9 @@ from __future__ import annotations
 import csv
 import html
 import io
+import json
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -29,25 +38,96 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
-from flask import (Flask, Response, abort, g, jsonify, redirect, render_template,
-                   request, send_file, url_for)
+import window
 
-from indexer import connect, load_config, run_index
-from query import parse
-from search import QueryError, page_text_highlighted, search, to_html, tokenize_like_index
-from version import __version__
+try:
+    from markupsafe import Markup
+    from werkzeug.serving import make_server
+    from flask import (Flask, Response, abort, g, jsonify, redirect, render_template,
+                       request, send_file, url_for)
+
+    import settings
+    import wording
+    from indexer import ConfigError, IndexBusy, Stopped, connect, load_config, lock_holder, run_index
+    from query import parse
+    from search import QueryError, page_text_highlighted, search, to_html, tokenize_like_index
+    from version import __version__
+except ImportError as exc:
+    if __name__ == "__main__" and "--window" in sys.argv:      # with no console, nobody would see why
+        window.box(f"PDFSearch could not start: a part of it is missing ({exc}).\n\nRun PDFSearch-SETUP.bat, or delete the "
+                   ".venv folder in PDFSearch's folder and start it again.", warn=True)
+    raise
 
 HERE = Path(__file__).resolve().parent          # app\
 ROOT = HERE.parent                                # program folder
 app = Flask(__name__, template_folder=str(HERE / "templates"), static_folder=str(HERE / "static"))
-CFG = load_config()
+CONFIG_TROUBLE = ""
+try:
+    CFG = load_config()
+except ConfigError as exc:        # said on every page, and in a box at the start; the file is left as it is
+    CONFIG_TROUBLE = str(exc)
+    CFG = {"roots": [], "db": "index/index.db", "db_path": str(ROOT / "index" / "index.db"), "ocr": False,
+           "ocr_language": "eng", "port": 5055, "extensions": [".pdf"]}
 app.config["TEMPLATES_AUTO_RELOAD"] = True   # edits to templates/ show on the next page load
 # Server mode ("server": true in config.json, set by server/remote_setup.sh on the VM): the program is
 # reached over the network, so anything that acts on the host's desktop (open in app, show in folder)
 # is hidden from the pages and refused by the routes. Everything else is unchanged.
 SERVER_MODE = bool(CFG.get("server"))
+
+app.jinja_env.globals.update(
+    W=lambda name, **fill: Markup(wording.words(name, **fill)),      # an entry of app/ui/wording.txt
+    Wt=lambda name, **fill: wording.text(name, **fill))              # the same with no markup, for a title
+
+# PDFSearch in a window of its own (window.py). OWN says whether this run was given one.
+WINDOW = window.Window()
+OWN = {"on": False, "url": ""}
+
+
+# --------------------------------------------------------------------------- #
+# Who may ask
+# --------------------------------------------------------------------------- #
+# "pdfsearch" is the name some of Adam's computers give 127.0.0.1 in their hosts file.
+OWN_NAMES = {"localhost", "127.0.0.1", "[::1]", "pdfsearch"}
+
+
+def from_own_page() -> bool:
+    """True unless a browser says that the request was made by a page of another site.
+
+    Every current browser sends Sec-Fetch-Site to localhost and to https addresses; for the plain-http
+    alias it sends only Origin, which is compared with the address asked. A request with neither did not
+    come from a page (curl, the health check)."""
+    site = request.headers.get("Sec-Fetch-Site")
+    if site:
+        return site in ("same-origin", "none")
+    origin = request.headers.get("Origin")
+    if not origin:
+        return True
+    return urlsplit(origin).netloc in (request.host, request.headers.get("X-Forwarded-Host"))
+
+
+@app.before_request
+def who_may_ask():
+    """Before 1.12.0 any website open in the same browser could have this program delete and rebuild
+    its index, or open files, by posting a form to localhost; found when it was compared with Qualcite."""
+    if not SERVER_MODE:      # there Apache decides who may ask, and gives the program its own address
+        host = request.host.rsplit(":", 1)[0] if not request.host.endswith("]") else request.host
+        if host.lower() not in OWN_NAMES:
+            abort(403, "PDFSearch answers only on this computer, at localhost.")
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not from_own_page():
+        abort(403, "That request came from another website, and was refused.")
+
+
+@app.after_request
+def not_in_a_frame(response):
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")      # the pane is a frame of our own
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return response
+
+
+def bad(message: str, status: int = 400):
+    return jsonify(error=message), status
 
 # --------------------------------------------------------------------------- #
 # Database per request
@@ -62,9 +142,11 @@ def db() -> sqlite3.Connection:
 def inject_stats():
     # Every template gets the index statistics and the program version.
     try:
-        return {"stats": index_stats(), "version": __version__, "server_mode": SERVER_MODE}
+        stats = index_stats()
     except sqlite3.Error:
-        return {"stats": None, "version": __version__, "server_mode": SERVER_MODE}
+        stats = None
+    return {"stats": stats, "version": __version__, "server_mode": SERVER_MODE, "indexing": INDEX_STATE,
+            "own_window": OWN["on"], "config_trouble": CONFIG_TROUBLE}
 
 
 @app.teardown_appcontext
@@ -95,14 +177,19 @@ def index_stats() -> dict:
 # --------------------------------------------------------------------------- #
 # Background re-indexing
 # --------------------------------------------------------------------------- #
-INDEX_STATE = {"running": False, "kind": "", "started": "", "done": 0, "total": 0, "current": "", "result": None, "error": None}
+INDEX_STATE = {"running": False, "kind": "", "started": "", "done": 0, "total": 0, "current": "", "changed": 0,
+               "stopping": False, "result": None, "error": None, "note": None, "ended": 0}
+INDEX_GUARD = threading.Lock()
 
 
 def _reindex(rebuild: bool, ocr: bool):
     width = [0]
 
     def progress(done, total, path, result, pages):
-        INDEX_STATE.update(done=done, total=total, current=os.path.basename(path))
+        INDEX_STATE.update(done=done, total=total, current=os.path.basename(path),
+                           changed=INDEX_STATE["changed"] + (result != "skipped"))
+        if INDEX_STATE["stopping"] and done < total:
+            raise Stopped
         if result != "skipped":
             width[0] = max(width[0], len(str(total)))
             stamp = time.strftime("%H:%M:%S")
@@ -111,30 +198,53 @@ def _reindex(rebuild: bool, ocr: bool):
                   + (f"  ({pages} pages)" if result != "failed" else "  -> see Issues"), flush=True)
 
     try:
-        kind = "Rebuild from scratch" if rebuild else ("Update with OCR" if ocr else "Update index")
-        INDEX_STATE.update(running=True, kind=kind, started=time.strftime("%H:%M"), result=None, error=None, done=0, total=0)
         print(f"\n{time.strftime('%H:%M:%S')}  Index {'rebuild' if rebuild else 'update'}"
               f"{' with OCR' if ocr else ''} started over {'; '.join(CFG['roots'])}", flush=True)
-        r = run_index(CFG, rebuild=rebuild, force_ocr=ocr, progress=progress)
+        r = run_index(dict(CFG), rebuild=rebuild, force_ocr=ocr, progress=progress)
         INDEX_STATE["result"] = r
         print(f"{time.strftime('%H:%M:%S')}  Done in {r['seconds']}s: {r['added']} added, {r['updated']} updated, "
               f"{r['skipped']} unchanged, {r['removed']} removed, {r['failed']} failed (of {r['total']} files).\n",
               flush=True)
+    except Stopped:
+        INDEX_STATE["note"] = (f"Stopped at file {INDEX_STATE['done']:,} of {INDEX_STATE['total']:,}. What was read is kept; "
+                               "the next update carries on from there.")
+        print(f"{time.strftime('%H:%M:%S')}  Stopped on request. What was read is kept.", flush=True)
+    except IndexBusy:
+        INDEX_STATE["note"] = "The automatic update is running at this moment, so nothing was started. Try again when it has finished."
+        print(f"{time.strftime('%H:%M:%S')}  Not started: another index run is in progress.", flush=True)
     except Exception as exc:  # noqa: BLE001
         INDEX_STATE["error"] = str(exc)
         print(f"{time.strftime('%H:%M:%S')}  Indexing FAILED: {exc}", flush=True)
     finally:
-        INDEX_STATE["running"] = False
+        INDEX_STATE.update(running=False, stopping=False, ended=int(time.time()))
+
+
+def back_to(page: str | None):
+    """Where a button of the index sends the reader: the page it was pressed on."""
+    return redirect(url_for("settings_page", _anchor="index") if page == "settings" else url_for("home"))
 
 
 @app.post("/reindex")
 def reindex():
-    if not INDEX_STATE["running"]:
-        t = threading.Thread(target=_reindex,
-                             args=(request.form.get("rebuild") == "1", request.form.get("ocr") == "1"),
-                             daemon=True)
-        t.start()
-    return redirect(url_for("home"))
+    rebuild, ocr = request.form.get("rebuild") == "1", request.form.get("ocr") == "1"
+    with INDEX_GUARD:                    # "running" is set here, not in the thread: two quick presses start one job
+        start = not INDEX_STATE["running"]
+        if start:
+            kind = "Rebuild from scratch" if rebuild else ("Update with OCR" if ocr else "Update index")
+            INDEX_STATE.update(running=True, kind=kind, started=time.strftime("%H:%M"), result=None, error=None,
+                               note=None, done=0, total=0, changed=0, current="", stopping=False)
+    if start:
+        threading.Thread(target=_reindex, args=(rebuild, ocr), daemon=True).start()
+    return back_to(request.form.get("from"))
+
+
+@app.post("/stop")
+def stop_index():
+    """End the index job after the file in hand. Before there was a window of its own, closing the
+    console did this."""
+    if INDEX_STATE["running"]:
+        INDEX_STATE["stopping"] = True
+    return back_to(request.form.get("from"))
 
 
 @app.get("/status")
@@ -158,6 +268,26 @@ def parse_filters():
         "within": [w.strip() for w in request.args.getlist("within") if w.strip()],
         "sort": request.args.get("sort", "relevance") if request.args.get("sort") in SORTS else "relevance",
     }
+
+
+@app.get("/ping")
+def ping():
+    """For a second start: that this is PDFSearch, and, when asked by one, show the window. A page of
+    another site cannot send the header."""
+    shown = False
+    if OWN["on"] and request.headers.get("X-PDFSearch-Show") == "1":
+        shown = WINDOW.alive() or WINDOW.open(OWN["url"])
+    return jsonify(app="PDFSearch", version=__version__, window=OWN["on"], shown=shown, pid=WINDOW.pid())
+
+
+@app.post("/outside")
+def outside():
+    """A link to a website, pressed in PDFSearch's own window: it goes to the everyday browser."""
+    href = str((request.get_json(silent=True) or {}).get("href", ""))
+    if not OWN["on"] or not href.startswith("https://") or len(href) > 2000:
+        abort(404)
+    webbrowser.open(href)
+    return ("", 204)
 
 
 SORTS = {"relevance": "relevance", "year": "year, newest first", "year_asc": "year, oldest first", "filename": "file name"}
@@ -209,7 +339,7 @@ def home():
         except sqlite3.OperationalError as exc:
             error = f"The search engine rejected that query: {exc}"
     return render_template("index.html", q=q, f=filters, result=result, error=error,
-                           hl=hl, stats=index_stats(), indexing=INDEX_STATE, sorts=SORTS)
+                           hl=hl, sorts=SORTS)
 
 
 ISSUE_LABELS = {
@@ -235,7 +365,7 @@ def issues_page():
             "when": time.strftime("%d %b %Y", time.localtime(r[6])),
             "doc_id": (db().execute("SELECT id FROM docs WHERE path=?", (r[0],)).fetchone() or [None])[0],
         })
-    return render_template("issues.html", groups=groups, labels=ISSUE_LABELS, total=len(rows), stats=index_stats())
+    return render_template("issues.html", groups=groups, labels=ISSUE_LABELS, total=len(rows))
 
 
 @app.get("/issues.csv")
@@ -276,7 +406,7 @@ def desktop_only() -> None:
         abort(404, "Not available on the server: open the PDF in the viewer instead.")
 
 
-@app.get("/open-path")
+@app.post("/open-path")
 def open_path():
     """Open a file that has no docs row (e.g. an encrypted PDF) in the default application."""
     desktop_only()
@@ -292,7 +422,84 @@ def open_path():
 
 @app.get("/help")
 def help_page():
-    return render_template("help.html")
+    return render_template("help.html", sections=[(i, Markup(h), Markup(t)) for i, h, t in wording.help_sections(SERVER_MODE)],
+                           top=Markup(wording.words("help.heading", "help")), lede=Markup(wording.words("help.sub-heading", "help")))
+
+
+# --------------------------------------------------------------------------- #
+# Settings
+# --------------------------------------------------------------------------- #
+KINDS = {"update": "Update index", "ocr": "Update with OCR", "rebuild": "Rebuild from scratch"}
+
+
+def last_run() -> dict | None:
+    row = db().execute("SELECT value FROM meta WHERE key='last_run'").fetchone()
+    try:
+        run = json.loads(row[0]) if row else None
+    except ValueError:
+        return None
+    if run:
+        run["at"] = time.strftime("%d %b %Y, %H:%M", time.localtime(run["when"]))
+        run["name"] = KINDS.get(run["kind"], run["kind"])
+    return run
+
+
+def root_rows() -> list[dict]:
+    """The collection's folders: whether each can be reached now, and how many of its PDFs are indexed."""
+    folders = [settings.norm(r[0]) for r in db().execute("SELECT folder FROM docs")]
+    out = []
+    for root in CFG["roots"]:
+        r = settings.norm(root)
+        out.append({"path": root, "there": os.path.isdir(root),
+                    "docs": sum(1 for f in folders if f == r or f.startswith(r + "/"))})
+    return out
+
+
+@app.get("/settings")
+def settings_page():
+    return render_template("settings.html", roots=root_rows(), run=last_run(), ocr=settings.ocr_state(CFG),
+                           busy_elsewhere="" if INDEX_STATE["running"] else lock_holder(CFG["db_path"]))
+
+
+def settings_change(make):
+    """Save what `make` returns; the message of a refusal goes to the page as it is."""
+    global CONFIG_TROUBLE
+    desktop_only()
+    try:
+        fresh = settings.save(make(request.get_json(silent=True) or {}))
+    except (settings.SettingsError, ConfigError) as exc:
+        return bad(str(exc))
+    except OSError as exc:
+        return bad(f"The settings could not be written: {exc.strerror or exc}.", 500)
+    CFG.clear()
+    CFG.update(fresh)
+    CONFIG_TROUBLE = ""
+    return jsonify(saved=True)
+
+
+@app.post("/settings/collection")
+def settings_collection():
+    return settings_change(lambda got: {"roots": settings.clean_roots(got.get("roots"), CFG["roots"])})
+
+
+@app.post("/settings/ocr")
+def settings_ocr():
+    return settings_change(lambda got: settings.clean_ocr(got.get("ocr"), got.get("language"), got.get("folder")))
+
+
+@app.post("/settings/ocr-test")
+def settings_ocr_test():
+    return jsonify(settings.ocr_test(CFG))
+
+
+@app.post("/settings/look")
+def settings_look():
+    """The folders in a folder, for the Browse box."""
+    desktop_only()
+    try:
+        return jsonify(settings.look(str((request.get_json(silent=True) or {}).get("at", ""))))
+    except settings.SettingsError as exc:
+        return bad(str(exc))
 
 
 @app.get("/export.csv")
@@ -372,7 +579,7 @@ def page_text(page_id: int):
                            filename=filename, title=title or filename, q=q, stem=stem, hl=hl)
 
 
-@app.get("/open/<int:doc_id>")
+@app.post("/open/<int:doc_id>")
 def open_pdf(doc_id: int):
     desktop_only()
     _, path, _ = doc_row(doc_id)
@@ -388,7 +595,7 @@ def open_pdf(doc_id: int):
     return ("", 204)
 
 
-@app.get("/reveal/<int:doc_id>")
+@app.post("/reveal/<int:doc_id>")
 def reveal(doc_id: int):
     desktop_only()
     _, path, _ = doc_row(doc_id)
@@ -400,30 +607,128 @@ def reveal(doc_id: int):
 
 
 # --------------------------------------------------------------------------- #
-if __name__ == "__main__":
+# Starting and stopping
+# --------------------------------------------------------------------------- #
+PORT_TRIES = 10
+NO_EDGE = ("PDFSearch is open in your browser, because Microsoft Edge was not found for a window of its own.\n\n"
+           "Leave this box open while you use PDFSearch. Click OK to stop it.")
+STILL_BUSY = "The index is still being worked on. PDFSearch will stop by itself when that is done."
+
+
+def who_is_on(port: int, show: bool = False) -> dict | None:
+    """What answers on this port of this computer: None for nothing, {} for some other program, and
+    what /ping says for a PDFSearch (one older than 1.12.0 is known by its /status)."""
+    import http.client
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            pass
+    except OSError:
+        return None
+    for path in ("/ping", "/status"):
+        con = http.client.HTTPConnection("127.0.0.1", port, timeout=4)
+        try:
+            con.request("GET", path, headers=dict({"Host": f"localhost:{port}"}, **({"X-PDFSearch-Show": "1"} if show else {})))
+            answer = con.getresponse()
+            got = json.loads(answer.read() or b"{}") if answer.status == 200 else {}
+        except TimeoutError:
+            return {}                # something is there, and it does not speak as a web server does
+        except (OSError, ValueError, http.client.HTTPException):
+            continue
+        finally:
+            con.close()
+        if isinstance(got, dict) and (got.get("app") == "PDFSearch" or {"kind", "done", "version"} <= set(got)):
+            return dict(got, app="PDFSearch")
+    return {}
+
+
+def watch_window(stop) -> None:
+    """Closing the window stops PDFSearch, as closing the console did; but never while the index is being
+    worked on. Then it goes on with no window and stops when that is done, unless the window has been
+    opened again by then, which starting PDFSearch again does."""
+    while True:
+        time.sleep(1.5)
+        if WINDOW.alive() or INDEX_STATE["running"]:
+            continue
+        time.sleep(1.5)                     # twice, a moment apart: a window being opened again
+        if WINDOW.alive() or INDEX_STATE["running"]:
+            continue
+        stop()
+        return
+
+
+def stop_box(stop) -> None:
+    """With neither a window of its own nor a console: a box that stays open while PDFSearch runs in the
+    browser, and stops it when OK is clicked."""
+    window.box(NO_EDGE)
+    if INDEX_STATE["running"]:
+        window.box(STILL_BUSY, warn=True)
+    while INDEX_STATE["running"]:
+        time.sleep(1.5)
+    stop()
+
+
+def main() -> int:
     import logging
     logging.getLogger("werkzeug").setLevel(logging.ERROR)   # keep the console for indexing output
-    port = int(CFG.get("port", 5055))
-    # Already running (the shortcut was double-clicked again)? Then just show the existing server.
-    import socket
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.settimeout(0.5)
-        already = probe.connect_ex(("127.0.0.1", port)) == 0
-    if already:
-        print(f"PDFSearch is already running at http://localhost:{port}/ - opening it in your browser.\n"
-              f"(Close this window; the other PDF SEARCH SERVER window is the live one.)", flush=True)
-        if "--no-browser" not in sys.argv:
-            webbrowser.open(f"http://127.0.0.1:{port}/")
-        time.sleep(3)
-        sys.exit(0)
-    url = f"http://localhost:{port}/"
+    own = "--window" in sys.argv
+    console = sys.stdout is not None
+    if not console or sys.stderr is None:                   # pythonw: there is nothing to print to, and print would fail
+        nowhere = open(os.devnull, "w", encoding="utf-8")
+        sys.stdout, sys.stderr = sys.stdout or nowhere, sys.stderr or nowhere
+
+    def tell(text, warn=False):
+        print(text, flush=True) if console else window.box(text, warn=warn)
+
+    if CONFIG_TROUBLE:
+        tell(CONFIG_TROUBLE, warn=True)
+    first = int(CFG.get("port", 5055))
+    httpd = None
+    for port in range(first, first + PORT_TRIES):
+        there = who_is_on(port, show=own)
+        if there and there.get("app") == "PDFSearch":       # already running (the shortcut was double-clicked again)
+            print(f"PDFSearch is already running at http://localhost:{port}/ - opening it.", flush=True)
+            if own and there.get("window"):
+                window.to_front(int(there.get("pid") or 0))
+            elif "--no-browser" not in sys.argv:
+                webbrowser.open(f"http://localhost:{port}/")
+            return 0
+        if there is None:
+            try:
+                httpd = make_server("127.0.0.1", port, app, threaded=True)
+                break
+            except (OSError, SystemExit):                   # taken in the meantime, or reserved by Windows
+                continue
+    if httpd is None:
+        tell(f"PDFSearch could not start: ports {first} to {first + PORT_TRIES - 1} are all in use by other programs.\n"
+             f"Close one of them, or give \"port\" another number in config\\config.json.", warn=True)
+        return 1
+    if port != first:
+        print(f"Port {first} is in use by another program, so PDFSearch is using {port} instead.", flush=True)
+    url = shown = f"http://localhost:{port}/"
     if os.environ.get("WT_SESSION"):            # Windows Terminal: print the address as a real link
-        url = f"\x1b]8;;{url}\x1b\\{url}\x1b]8;;\x1b\\"
-        hint = " (Ctrl+click the address to open it)"
-    else:
-        hint = ""
-    print(f"PDF SEARCH SERVER {__version__}  -  {url}  -  program: {ROOT}\n"
-          f"Leave this window open; close it to stop the server.{hint}\n", flush=True)
-    if "--no-browser" not in sys.argv:
-        threading.Timer(1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()
-    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
+        shown = f"\x1b]8;;{url}\x1b\\{url}\x1b]8;;\x1b\\ (Ctrl+click the address to open it)"
+    print(f"PDF SEARCH SERVER {__version__}  -  {shown}  -  program: {ROOT}", flush=True)
+    # The page may be asked for before serve_forever() runs: it waits in the socket's queue.
+    OWN["url"] = url
+    if own:
+        OWN["on"] = True                        # before the first page is asked for: it says so
+        if WINDOW.open(url) and WINDOW.wait_until_there():
+            print("It is in a window of its own. Close that window to stop.\n", flush=True)
+            threading.Thread(target=watch_window, args=(httpd.shutdown,), daemon=True).start()
+        else:
+            OWN["on"] = False
+    if not OWN["on"]:
+        print("Leave this window open; close it to stop the server.\n", flush=True)
+        if "--no-browser" not in sys.argv:
+            threading.Timer(0.6, webbrowser.open, [url]).start()
+        if not console:
+            threading.Thread(target=stop_box, args=(httpd.shutdown,), daemon=True).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

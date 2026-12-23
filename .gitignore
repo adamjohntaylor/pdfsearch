@@ -21,3 +21,10 @@ config/config.json.*
 
 # Transcribed copies of collection PDFs awaiting copying into the collection (not source)
 transcribed/
+
+# What Windows keeps for the folder's icon, and files a Claude session leaves on a computer
+desktop.ini
+Claude outputs/
+
+# The release built by tools/make_release.py
+dist/

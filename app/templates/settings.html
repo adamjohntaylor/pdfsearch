@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% set here = 'settings' %}
+{% block title %}Settings – PDFSearch{% endblock %}
+{% block main_class %} class="narrow"{% endblock %}
+{% block body %}
+{% from "base.html" import info, popup, index_button with context %}
+<h1>{{ W('settings.heading') }}</h1>
+<p class="lede">{{ W('settings.sub-heading') }}</p>
+
+<section class="card" id="collection"><h2>{{ W('settings.collection.heading') }}{{ info('i-collection', 'settings.collection') }}</h2>
+<p class="small muted">{{ W('settings.collection.sub-heading') }}</p>
+<table class="list" id="roots">
+{% for r in roots %}<tr data-root="{{ r.path }}"><td class="path"><code>{{ r.path }}</code></td><td class="num muted">{{ '{:,}'.format(r.docs) }} indexed</td><td><span class="pill {{ 'ok' if r.there else 'warn' }}">{{ W('settings.collection.found.label' if r.there else 'settings.collection.not-found.label') }}</span></td>{% if not server_mode %}<td><button type="button" class="link" data-remove>{{ W('settings.collection.remove.button') }}</button></td>{% endif %}</tr>
+{% endfor %}
+</table>
+<p class="muted" id="no-roots"{% if roots %} hidden{% endif %}>{{ W('settings.collection.none.label') }}</p>
+{% if server_mode %}<p class="small muted">{{ W('settings.collection.server.text') }}</p>
+{% else %}
+<div class="field"><label for="new-root">{{ W('settings.collection.folder.label') }}</label>
+  <div class="row-in"><input type="text" id="new-root" spellcheck="false" autocomplete="off"><button type="button" data-browse="new-root">{{ W('settings.collection.browse.button') }}</button><button type="button" id="add-root" data-remove-word="{{ Wt('settings.collection.remove.button') }}">{{ W('settings.collection.add.button') }}</button></div></div>
+<div class="error" id="roots-err" role="alert" style="margin-top:12px" hidden></div>
+<div class="acts-row"><button type="button" class="primary" id="save-roots" data-url="{{ url_for('settings_collection') }}" disabled>{{ W('settings.collection.save.button') }}</button><span class="small muted" id="roots-said" role="status"></span></div>
+{% endif %}
+</section>
+
+<section class="card" id="index">
+{% set state = 'working' if indexing.running or busy_elsewhere else ('empty' if not stats.docs else ('unfinished' if stats.rebuild_incomplete else 'ready')) %}
+<h2>{{ W('settings.index.heading') }}{{ info('i-index', 'settings.index') }}<span class="pill {{ 'ok' if state == 'ready' else 'warn' }}" id="index-state">{{ W('settings.index.' ~ state ~ '.label') }}</span></h2>
+<p>{{ '{:,}'.format(stats.docs) }} documents, {{ '{:,}'.format(stats.pages) }} pages{% if stats.issues %}; {{ stats.issues }} with <a href="{{ url_for('issues_page') }}">issues</a>{% endif %}.</p>
+{% if busy_elsewhere %}<div class="notice">The automatic update is running at this moment ({{ busy_elsewhere }}).</div>{% endif %}
+{% if stats.rebuild_incomplete and not indexing.running %}<div class="notice">A rebuild started at {{ stats.rebuild_incomplete }} did not finish. Press <strong>{{ W('index.update.button') }}</strong> to carry on from where it stopped.</div>{% endif %}
+<p class="small muted" id="last-run">{% if run %}Last worked on {{ run.at }}: {{ run.name }}, {{ 'by the automatic update or a command window' if run.by == 'schedule' else 'from these pages' }}.
+  {% if run.stopped %}It was stopped; what had been read was kept.{% else %}{{ '{:,}'.format(run.added) }} added, {{ '{:,}'.format(run.updated) }} read again, {{ '{:,}'.format(run.removed) }} removed, {{ '{:,}'.format(run.skipped) }} unchanged{% if run.failed %}, {{ run.failed }} could not be read{% endif %}.{% endif %}
+  {% if run.removal_skipped %}<strong>Not reached: {{ run.missing_roots|join('; ') or 'no files were found' }}</strong>; what the index held was kept.{% endif %}{% else %}Last updated {{ stats.last_indexed }}.{% endif %}</p>
+{% if not indexing.running %}<div class="acts-row">{{ index_button('update', 'settings', 'primary') }}{{ index_button('ocr', 'settings') }}
+  <button type="button" data-dialog="ask-rebuild">{{ W('index.rebuild.button') }}</button></div>{% endif %}
+<details class="more"><summary>{{ W('settings.index.where.label') }}</summary>
+<table class="list"><tr><td>Index</td><td class="path"><code>{{ stats.db_path }}</code></td></tr><tr><td>Program</td><td class="path"><code>{{ stats.program_dir }}</code></td></tr><tr><td>Version</td><td>{{ version }}; what changed is in <code>docs\CHANGELOG.md</code></td></tr></table></details>
+</section>
+<dialog id="ask-rebuild"><div class="head"><span>{{ W('index.rebuild.question-title') }}</span><button type="button" class="x" data-shut aria-label="{{ Wt('common.close.button') }}">&times;</button></div>
+{{ W('index.rebuild.question', docs='{:,}'.format(stats.docs), pages='{:,}'.format(stats.pages)) }}
+<form method="post" action="{{ url_for('reindex') }}" class="sure"><input type="hidden" name="from" value="settings"><input type="hidden" name="rebuild" value="1"><button type="button" data-shut autofocus>{{ W('common.cancel.button') }}</button><button class="danger">{{ W('index.rebuild-yes.button') }}</button></form></dialog>
+
+<section class="card" id="ocr"><h2>{{ W('settings.ocr.heading') }}{{ info('i-ocr', 'settings.ocr') }}<span class="pill {{ 'ok' if ocr.found else 'warn' }}">{{ W('settings.ocr.ready.label' if ocr.found else 'settings.ocr.not-found.label') }}</span></h2>
+<p class="small muted">{{ W('settings.ocr.sub-heading') }}</p>
+{% if ocr.found %}<p class="small muted">Program: <code>{{ ocr.program }}</code></p>{% else %}{{ W('settings.ocr.missing.text') }}{% endif %}
+{% if server_mode %}<p class="small">{{ W('settings.ocr.language.label') }}: <code>{{ ocr.language }}</code></p>
+{% else %}
+<label class="check"><input type="checkbox" id="ocr-always"{% if ocr.always %} checked{% endif %}> {{ W('settings.ocr.always.label') }}</label>
+<div class="field"><label for="ocr-language">{{ W('settings.ocr.language.label') }}</label><input type="text" id="ocr-language" value="{{ ocr.language }}" size="12" spellcheck="false" autocomplete="off"></div>
+<div class="field"><label for="ocr-folder">{{ W('settings.ocr.folder.label') }}</label><div class="row-in"><input type="text" id="ocr-folder" value="{{ ocr.folder }}" spellcheck="false" autocomplete="off"><button type="button" data-browse="ocr-folder">{{ W('settings.collection.browse.button') }}</button></div></div>
+{% endif %}
+<div id="ocr-out" role="status" style="margin-top:12px"></div>
+<div class="acts-row">{% if not server_mode %}<button type="button" class="primary" id="save-ocr" data-url="{{ url_for('settings_ocr') }}">{{ W('settings.ocr.save.button') }}</button>{% endif %}
+<button type="button" id="test-ocr" data-url="{{ url_for('settings_ocr_test') }}" data-testing="{{ Wt('settings.ocr.testing.label') }}"{% if not ocr.found %} disabled{% endif %}>{{ W('settings.ocr.test.button') }}</button></div>
+</section>
+
+<section class="card" id="reading"><h2>{{ W('settings.reading.heading') }}{{ info('i-reading', 'settings.reading') }}</h2>
+<p class="small muted">{{ W('settings.reading.sub-heading') }}</p>
+<div class="setrow"><label for="set-split">{{ W('settings.reading.pane.label') }}</label><select id="set-split" data-keep="pdfsearch.split"><option value="below">{{ W('settings.reading.pane-below.label') }}</option><option value="side">{{ W('settings.reading.pane-side.label') }}</option></select></div>
+<div class="setrow"><label for="set-view">{{ W('settings.reading.view.label') }}</label><select id="set-view" data-keep="pdfsearch.view"><option value="text">{{ W('settings.reading.view-text.label') }}</option><option value="pdf">{{ W('settings.reading.view-pdf.label') }}</option></select></div>
+<div class="setrow"><label for="set-zoom">{{ W('settings.reading.zoom.label') }}</label><select id="set-zoom" data-keep="pdfsearch.zoom"><option value="split">{{ W('settings.reading.zoom-suit.label') }}</option><option value="page-fit">{{ W('settings.reading.zoom-page.label') }}</option><option value="page-width">{{ W('settings.reading.zoom-width.label') }}</option><option value="auto">{{ W('settings.reading.zoom-auto.label') }}</option></select></div>
+</section>
+{{ popup('i-collection', 'settings.collection') }}{{ popup('i-index', 'settings.index') }}{{ popup('i-ocr', 'settings.ocr') }}{{ popup('i-reading', 'settings.reading') }}
+{% if not server_mode %}<dialog id="pick" data-url="{{ url_for('settings_look') }}"><div class="head"><span>{{ W('settings.browse.heading') }}</span><button type="button" class="x" data-shut aria-label="{{ Wt('common.close.button') }}">&times;</button></div>
+<div class="places"></div><div class="at"></div><div class="list"></div><div class="error" role="alert" hidden></div>
+<div class="foot"><span class="small muted count"></span><button type="button" data-shut>{{ W('common.cancel.button') }}</button><button type="button" class="primary" data-use>{{ W('settings.browse.use.button') }}</button></div></dialog>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='settings.js', v=version) }}"></script>{% endblock %}

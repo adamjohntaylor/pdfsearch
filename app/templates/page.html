@@ -1,19 +1,22 @@
 {% extends "base.html" %}
-{% block title %}p. {{ page_no }} – {{ title }}{% endblock %}
-{% block header %}<span class="stats">{{ title }} · page {{ page_no }} · <a href="{{ url_for('view_pdf', doc_id=doc_id, page=page_no, hl=hl) }}" target="pdfviewer">open PDF at this page</a></span>{% endblock %}
+{% set here = 'page' %}
+{% block title %}p. {{ page_no }} – {{ title }} – PDFSearch{% endblock %}
+{% block main_class %} class="narrow"{% endblock %}
 {% block body %}
-<pre class="pagetext">{{ text|safe }}</pre>
+<div class="page-head"><h1>{{ filename }}, page {{ page_no }}</h1>
+<p class="lede">The text of the page, as it was indexed. <a href="{{ url_for('view_pdf', doc_id=doc_id, page=page_no, hl=hl) }}">{{ W('pane.pdf.button') }}</a></p></div>
+<pre class="pagetext card">{{ text|safe }}</pre>
+{% endblock %}
+{% block scripts %}
 <script>
-  // The snippet in focus (1.10.0; shared routine since 1.10.4): the hit that opened this page passes its
-  // snippet as ?snip=, with the matched terms wrapped in ⟦ ⟧. focusSnippet() (base.html) finds it in the
-  // page text and outlines the <mark>s inside it; the first is scrolled into view.
-  // (Run once the page has loaded: focusSnippet() is defined in base.html's script, which comes after this block.)
-  document.addEventListener('DOMContentLoaded', function(){
+  // The hit that opened this page passes its snippet as ?snip=, with the matched words between ⟦ and ⟧.
+  // focusSnippet() (app.js) finds it in the page and outlines the matches inside it; the first is brought into view.
+  (function () {
     var snip = new URLSearchParams(location.search).get('snip'), pre = document.querySelector('pre.pagetext');
-    if (!snip || !pre) return;
+    if (!snip) return;
     focusSnippet(pre, snip, 'mark', document);
     var m = pre.querySelector('mark.focus');
     if (m) m.scrollIntoView({block: 'center'});
-  });
+  })();
 </script>
 {% endblock %}

@@ -2,7 +2,7 @@
 
 Every file in the program folder, what it does, and where it lives. Kept
 alongside `CLAUDE.md`, which refers here rather than repeating the list.
-Last revised 8 November 2026 (1.3.2).
+Last revised 23 December 2026 (1.12.0).
 
 ## Where the program lives
 
@@ -25,17 +25,21 @@ Everything below is in the repository except the rows marked
 
 ```
 pdfSearch\
-  PDFSearch-RUN.bat            start the server          (desktop shortcut target)
+  PDFSearch-RUN.bat            start PDFSearch           (desktop shortcut target)
   PDFSearch-SETUP.bat          one-click install on a new PC
   PDFSearch-UPDATE.bat         fetch + apply the latest commits from GitHub (how every computer gets a change)
   PDFSearch-PUSH.bat           commit + push a change made by hand (the exception since 1.11.0)
   PDFSearch-DEPLOY.bat         copy the program + PDFs to the research VM and (re)start it there
   PDFSearch-CLONE.cmd          one-file bootstrap for a colleague (clone, then offer setup)
-  CLAUDE.md                    guidance for Claude (project knowledge)
+  CLAUDE.md, CLAUDE-log.md     guidance for Claude; decisions and history
   config\                      config.json (local) and config.example.json
   index\                       index.db (+ -wal, -shm), index.lock while indexing, auto-index.log (local)
   .gitignore, .gitattributes   git housekeeping
-  app\                         the program
+  app\                         the program (its words in app\ui\, its look in app\static\)
+  images\                      the Windows icon
+  tests\                       the checks of the program and its pages
+  .github\                     builds and publishes a release for each version
+  dist\                        what make_release.py builds            (local)
   tools\                       helper scripts and the Python requirements
   docs\                        README, notes, licences, this inventory
   mac\                         macOS / Linux launcher and notes (the root is Windows-only)
@@ -48,14 +52,15 @@ pdfSearch\
 
 | File | What it does |
 |---|---|
-| `PDFSearch-RUN.bat` | Starts the server. Re-opens itself in Windows Terminal when `wt.exe` is installed (so the address in the banner is a Ctrl+clickable link; `--no-wt` skips this), sets up the purple "PDF SEARCH SERVER" console (100×37, 3000-line scroll-back), finds Python 3 without relying on PATH, creates `.venv` and installs the requirements on first run, then runs `app\app.py`. The desktop shortcut `PDFSearch.lnk` points here. |
+| `PDFSearch-RUN.bat` | Starts PDFSearch in a window of its own, with no console: `.venv\Scripts\pythonw.exe app\app.py --window` (1.12.0). Makes the `.venv` on the first run, finding Python per-user without PATH. `console`: the start as before, the purple "PDF SEARCH SERVER" window (in Windows Terminal where installed) and the browser; with `--min` that window is minimised. |
 | `PDFSearch-CLONE.cmd` | The one file to give a colleague. Opens a non-elevated PowerShell window, clones the repository into `%USERPROFILE%\Utilities\PDFSearch` (or `git pull`s an existing checkout), then offers to run `PDFSearch-SETUP.bat`. Needs Git for Windows; the private repository prompts for a GitHub sign-in on first use. |
 | `PDFSearch-SETUP.bat` | One-click installation on a new PC, needing no administrator rights: installs Python 3.13 per-user via winget if absent, discards any copied `.venv`/`index\` (after confirmation), builds the environment, asks for the PDF folder and the index folder (refusing OneDrive/Google Drive/Dropbox/iCloud), offers Tesseract OCR and (1.10.12) Windows Terminal via winget, writes `config\config.json`, creates the desktop shortcut (via `tools\install-desktop-shortcut.bat`), calls `tools\install-auto-update-task.bat /quiet` for the update jobs and starts the server. |
 | `PDFSearch-PUSH.bat` | Commits and pushes to GitHub. Since 1.11.0 the exception: Claude sessions push from their own clone, so this is for a change made by hand on this computer. Runs `tools\push.ps1` with the execution policy bypassed for that script only. Authentication is Git Credential Manager's stored GitHub login, so it must be run from Windows (Claude's shell on Hannah can commit but not push). |
 | `PDFSearch-UPDATE.bat` | How every computer gets a change (since 1.11.0): fetches and applies the latest commits from GitHub after a Claude session has pushed, or on the machine that did *not* commit them. Runs `tools\pull.ps1`, same execution-policy arrangement. |
 | `PDFSearch-DEPLOY.bat` | Puts the program on the UniMelb research VM (runs `tools\deploy.ps1`): scp of a clean copy to `~/pdfsearch`, one run of the PDF mirror, then `server/remote_setup.sh` over ssh. Needs the VPN and the machine's SSH key. See `server\README-SERVER.md`. |
-| `CLAUDE.md` | Guidance for Claude: what the program is, conventions, state of play. A copy is the project knowledge of the "PDFSearch Server" Claude project. |
-| `config\config.json` *(local)* | This machine's settings: `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`, and `server` (true only on the VM: hides and refuses the desktop-only actions). Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`; the default is `"db": "index/index.db"`. |
+| `CLAUDE.md` | Guidance for Claude: rules, where it runs, how development is done. A copy is in the "PDFSearch Server" Claude project. |
+| `CLAUDE-log.md` | Status and decisions, newest first, and `CLAUDE.md` as it stood before 1.12.0. |
+| `config\config.json` *(local)* | This machine's settings, written by the Settings page since 1.12.0 (the one before is kept as `config.json.bak`): `roots` (folders to index), `db` (index path, relative to the program folder), `ocr`, `ocr_language`, `tesseract`, `open_command`, `port` (5055), `extensions`, and `server` (true only on the VM: hides and refuses the desktop-only actions). Written by setup (which creates the folder); machine-specific, so not in the repository. A relative `db` is resolved against the program root, not `config\`; the default is `"db": "index/index.db"`. |
 | `config\config.example.json` | Template showing every key, with placeholder paths. |
 | `index\index.db`, `index.db-wal`, `index.db-shm` *(local)* | The SQLite/FTS5 index and its write-ahead-log files, in their own folder. Delete all three to rebuild from nothing (or use the Rebuild button). `indexer.py` creates the folder if it is missing. |
 | `index\auto-index.log` *(local)* | Appended to by every unattended update (`tools\auto-index.bat`). Kept with the index so the root holds only hand-launched files. Once it passes about 1 MB the batch file renames it to `auto-index.previous.log` (replacing the last one) and starts afresh. |
@@ -67,17 +72,27 @@ pdfSearch\
 
 | File | What it does |
 |---|---|
-| `app.py` | The Flask web application. Routes: `/` search page; `/view/<doc>/<page>` opens the PDF.js viewer at a page with the terms highlighted; `/pdf/…` serves the file; `/page/<id>` shows the indexed text of a page with matches marked; `/export.csv`; `/issues` and `/issues.csv` (extraction problems); `/open/<doc>` and `/reveal/<doc>` (open in the PDF app / show in folder); `/reindex` (POST, runs the indexer in a background thread); `/status` (JSON progress, polled by the page); `/help`. Resolves `config\config.json` through `indexer.py`; template auto-reload is on. |
+| `app.py` | The Flask application and the start of the program. Pages `/`, `/issues`, `/settings`, `/help`; `/view`, `/pdf`, `/page` for a hit; `/export.csv`, `/issues.csv`; `/status`, `/ping`; and by POST only `/reindex`, `/stop`, `/open`, `/reveal`, `/open-path`, `/settings/...`, `/outside`. `who_may_ask()` looks at every request first. `main()`: the port, the window, a second start. |
 | `indexer.py` | Builds and updates the index. Walks `roots`, extracts page text with PyMuPDF; when `ocr` is on, Tesseract reads pages that have no text layer, image pages carrying only a residual line (a copyright stamp on a scan), and pages whose text extracts as symbols (fonts without a Unicode mapping), rendered to a fixed pixel size so tiny ClearScan pages work. Stores `docs`, `pages`, two FTS5 tables (`fts_stem` with Porter stemming, `fts_exact`), fts5vocab tables for token positions, `issues` and `meta`. Incremental by file size and mtime; an OCR run revisits files flagged scanned/partial/symbols. `diagnose()` classifies each file's pages (blank by design, needs OCR, symbols, OCR'd and still empty) into the Issues types. The year is the four-digit year in the file name. Reads `config\config.json` from the program folder (the parent of `app\`) and resolves a relative `db` against it. Runnable directly (`--rebuild`, `--ocr`). |
+| `settings.py` | (1.12.0) What the Settings page does: checks and writes the folders and OCR in `config.json`, lists a folder for the Browse box, tests OCR on a page with known words. |
+| `window.py` | (1.12.0, after Qualcite's) Finds Edge and opens it in app mode with a profile of PDFSearch's own; says whether the window is open, brings it forward, shows a message box. Makes no connection. |
+| `wording.py` | (1.12.0, after Qualcite's) Reads `ui\wording.txt` and `ui\help.txt` and gives the pages each entry. |
+| `ui\wording.txt` | The headings, labels, buttons and pop-ups of the pages. Adam edits it: `docs\HOWTO-wording.md`. |
+| `ui\help.txt` | The text of Help, in the same form. |
 | `query.py` | Query-language parser → AST → FTS5 expression. Implicit/explicit AND, OR, binary NOT, phrases, prefix `*`, `w/N` (unordered proximity → FTS5 NEAR), `pre/N` (ordered), chains, `(a OR b)` groups as proximity operands. Precedence: proximity > NOT > AND > OR. |
-| `version.py` | The version number, `__version__ = "1.3.2"` (MAJOR.MINOR.PATCH, meaning in the file's docstring). The only place it is written; `app.py` imports it for the page header, the footer, the console banner and `/status`. Bump it with every pushed change and add a line to `docs\CHANGELOG.md`. |
+| `version.py` | The version number, `__version__` (MAJOR.MINOR.PATCH, meaning in the file's docstring). The only place it is written. A new number pushed to `main` makes a release. |
 | `search.py` | Runs a parsed query: FTS lookup, exact evaluation of `pre/N` from token positions, grouping of page hits by document (BM25), snippets, filters (folder, filename, year range), stemming/exact mode. |
-| `templates\base.html` | Shared layout and styles: header ("By ajt", Issues and Help links), dialog behaviour, the resizable bottom viewer pane. |
-| `templates\index.html` | The search page: query box with syntax popup, filter row, result cards, CSV export, footer with paths and the three index buttons (Update, Update with OCR, Rebuild from scratch) and their progress popups. |
-| `templates\help.html` | The full user guide served at `/help`, with "try" examples for each operator. |
-| `templates\issues.html` | Extraction-problems page: files grouped by cause, red = nothing indexed, amber = partly; open/folder buttons; CSV export. |
-| `templates\page.html` | A single page's indexed text with the query terms marked. |
-| `static\icon.svg` | The favicon. |
+| `templates\base.html` | What every page has: the bar at the top, the foot, the strip that shows the index being worked on; the macros for i buttons, pop-ups and index buttons. |
+| `templates\index.html` | The Search page: the band with the query and filters, the results, the line about the index, and the pane. |
+| `templates\help.html` | Lays out Help; the words are in `ui\help.txt`. |
+| `templates\issues.html` | PDFs that could not be read, by cause; open and folder buttons; CSV export. |
+| `templates\page.html` | The indexed text of one page with the matches marked; shown in the pane. |
+| `static\icon.svg` | The icon, in the bar and on the window. As a Windows icon: `images\PDFSearch.ico`. |
+| `templates\settings.html` | (1.12.0) The Settings page: the collection, the index, OCR, reading a hit. |
+| `static\app.css` | (1.12.0) The whole look: colours as tokens, light and dark. |
+| `static\app.js` | (1.12.0) What every page needs: the size buttons, pop-ups, the strip, requests, and `focusSnippet()`. |
+| `static\results.js` | (1.12.0) The Search page: recent searches, the pane, the PDF viewer's outline, the arrow keys. |
+| `static\settings.js` | (1.12.0) The Settings page and its Browse box. |
 | `static\pdfjs\` | Mozilla PDF.js 5.4 prebuilt viewer (`build\`, `web\`, `LICENSE`), opened as `web\viewer.html?file=…#page=N&search=terms`. Third-party; do not edit. |
 
 ## `tools\` — helper scripts
@@ -88,7 +103,8 @@ pdfSearch\
 | `auto-index.bat` | Unattended incremental update, run by Task Scheduler or the Startup-folder shortcut; appends to `index\auto-index.log` (creating `index\` if needed, rotating the log at about 1 MB). Exits silently if `.venv` is absent. |
 | `make-test-pdfs.py` | Writes nine small synthetic PDFs (named `firstauthorYEAR`, one encrypted, one containing `p < 0.05`, two image-only "scans" with a residual text line — one on ClearScan-sized 90×130 pt pages — and one with blank pages) to a folder (default `%TEMP%\pdfsearch-test\pdfs`) for testing indexing and query changes without touching the real collection. Run with `.venv\Scripts\python.exe`. |
 | `test_pdfsearch.py` | The tests: the query parser (expected FTS5 expression and error message for each case) and an end-to-end run that indexes the synthetic PDFs in a temporary folder and checks proximity, ordering, filters, sorting, HTML escaping of snippets, the Issues classification of scans and blank pages, an OCR run over the scans (when Tesseract is found, on the PATH or via `config\config.json`), the missing-root guard and the lock; plus unit cases for `text_quality_issue()` and `diagnose()`. `.venv\Scripts\python.exe tools\test_pdfsearch.py` (or `-m pytest tools`). Add a case whenever the query language changes. |
-| `Check-on-Windows.bat` | (1.11.0) Runs `test_pdfsearch.py` with the `.venv` on the computer in front of you and prints the computer name, version, Python version, commit and the number of uncommitted tracked files, to paste to Claude, whose sessions work in a clone and cannot run Windows. Synthetic PDFs in a temporary folder only; the real index and collection are never read. |
+| `make_release.py` | (1.12.0) Builds `dist\PDFSearch-<version>.zip`, the copy without development files, from a list of what goes in; `--check` uses the program from the zip. See `RELEASING.md`. |
+| `Check-on-Windows.bat` | Runs `tools\test_pdfsearch.py` and `tests\test_app.py` with the `.venv` on the computer in front of you and prints the computer name, version, Python version, commit and the number of uncommitted tracked files, to paste to Claude. Invented PDFs in a temporary folder only. |
 | `reset-ocr-issues.py` | One-off repair (1.10.7): turns *No recoverable text* (`no_text`) rows back into *Scanned, no text layer* so the next **Update with OCR** revisits them. Needed on an index whose OCR run happened without Tesseract before 1.10.7 (the VM's first pass). Reads `config\config.json`; safe to repeat. `.venv\Scripts\python.exe tools\reset-ocr-issues.py` (VM: `.venv/bin/python tools/reset-ocr-issues.py`). |
 | `diagnose-issues.py` | Looks closely at the files on the Issues page (or at the files/folders given): structure check and font kinds with whether they carry ToUnicode maps (both through `pikepdf`, if it has been installed by hand into the `.venv`; otherwise those two lines say so), encryption, producer/creator, page counts by class, a sample of the bad text and a trial OCR of one bad page at the indexer's render size, with a verdict per file; `--out file.csv` writes the findings. Read-only. |
 | `deploy.ps1` | The PowerShell behind `PDFSearch-DEPLOY.bat`: warns if the working copy is uncommitted, checks ssh, stages a copy without `.venv`/`.git`/`index`/`config.json`, writes `DEPLOYED_COMMIT.txt`, scp's it, calls `sync-pdfs.ps1`, then runs `remote_setup.sh` on the VM and prints the URL and the remaining one-time steps. |
@@ -102,6 +118,16 @@ pdfSearch\
 | `pull.ps1` | The PowerShell behind `PDFSearch-UPDATE.bat`: works in the program folder, refuses to run over uncommitted local edits (push or discard them first), fetches, reports the incoming commits, then `git pull --ff-only` (or `--rebase` if this copy also has unpushed commits), says which version it went from and to and reminds you to restart the server (1.11.0), says when this copy holds commits GitHub lacks, warns when `tools\PDFSearch-requirements.txt` changed so the `.venv` can be refreshed with `PDFSearch-SETUP.bat`, and waits for Enter. |
 | `push.ps1` | The PowerShell behind `PDFSearch-PUSH.bat`: works in the program folder, lists uncommitted changes and asks for a commit message, which is led by the version from `app\version.py` — Enter gives `v1.1.2`, typing a note gives `v1.1.2: note` (it warns if the number is the same as in the last commit). Commits, tags the commit `v1.1.2` if no such tag exists, fetches, pushes commits and tags (`--follow-tags`), and waits for Enter so the result can be read. Falls back to a timestamped message if `version.py` is missing. |
 
+## `tests\`, `images\`, `.github\`
+
+| File | What it does |
+|---|---|
+| `tests\test_app.py` | (1.12.0) The checks of everything round the engine: who may ask, the pages, the words, the settings, the index job, the window (with a stand-in for Edge, not on Windows), the release list. |
+| `tests\browser_check.py` | (1.12.0) Drives the pages in Chromium: the pane, the keys, the sizes, four widths, contrast in light and dark. Needs Playwright. |
+| `tests\window_on_windows.py` | (1.12.0) Starts the release copy with `PDFSearch-RUN.bat` on GitHub's Windows machine and closes its window. |
+| `images\PDFSearch.ico` | The icon for Windows (16 to 256 px), used by the desktop shortcut. |
+| `.github\workflows\release.yml` | Tests, builds and publishes a release when `app\version.py` changes on `main`. |
+
 ## `docs\` — notes and licences
 
 | File | What it does |
@@ -110,6 +136,9 @@ pdfSearch\
 | `CHANGELOG.md` | What changed in each version, newest first, with the version-number rules. Started at 1.1.2 (8 Nov 2026). |
 | `PDFSearch-README.md` | User documentation: installation, query syntax, OCR, limitations, acknowledgements. (GitHub shows only a file named exactly `README.md` on the repository front page, so this one is read from the file list.) |
 | `INSTALL-ON-A-NEW-PC.txt` | Plain-language steps for installing on another computer with `PDFSearch-SETUP.bat`. |
+| `DESIGN.md` | (1.12.0) How the program is put together, and why. |
+| `RELEASING.md` | (1.12.0) What a release holds and how one is made. |
+| `HOWTO-settings.md`, `HOWTO-wording.md` | (1.12.0) Choosing the folders; changing the words on the pages. |
 | `THIRD-PARTY-LICENCES.txt` | Licence texts for the bundled components: Flask, PyMuPDF (AGPL v3), SQLite, PDF.js (Apache 2.0), Tesseract (Apache 2.0); the summary table also names pikepdf (MPL 2.0, carrying qpdf, Apache 2.0), which `tools\diagnose-issues.py` uses only if installed by hand, and gunicorn (MIT, with its licence text), installed on the shared server copy only. Linked from Help > Acknowledgements. |
 
 ## `mac\` — macOS / Linux

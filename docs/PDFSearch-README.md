@@ -4,33 +4,36 @@ A small dtSearch-style full-text search engine for a personal PDF collection.
 It indexes every page of every PDF under the folders you nominate, and lets
 you query the collection with Boolean, phrase, wildcard and proximity
 operators. Clicking a hit opens the PDF **at that page, with the search
-terms highlighted**, in a viewer in your browser.
+terms highlighted**.
 
 Everything runs locally on your PC: Python, SQLite's FTS5 engine for the
-index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine.
+index, and Mozilla's PDF.js for the viewer. Nothing leaves the machine. Since
+1.12.0 it opens in a window of its own (Microsoft Edge without its tabs and
+address bar); closing the window stops it.
 
 ## Installation (Windows)
 
-Copy the program folder to the new PC (anywhere outside OneDrive or another
+Unzip the release (or copy the program folder) on the new PC (anywhere outside OneDrive or another
 synced folder, e.g. `D:\Users\<you>\Utilities\pdfSearch`) and double-click
 **`PDFSearch-SETUP.bat`**. It installs Python 3.13 if needed, builds the
 program's private Python environment, asks which folder holds your PDFs and
 where to keep the index, offers to install Tesseract OCR, writes
 `config\config.json`, puts a PDFSearch shortcut on the desktop, registers the
-automatic index updates and starts the server. `docs\INSTALL-ON-A-NEW-PC.txt`
+automatic index updates and starts PDFSearch. `docs\INSTALL-ON-A-NEW-PC.txt`
 has the same steps in plain language.
 
-Day to day, the desktop shortcut (or `PDFSearch-RUN.bat`) starts the server
-and opens http://localhost:5055/ in your browser. Click **Update index** at
-the foot of the page to build the index the first time; born-digital papers
+Day to day, the desktop shortcut (or `PDFSearch-RUN.bat`) starts PDFSearch in
+its window. `PDFSearch-RUN.bat console` starts it with a console window, in the
+browser at http://localhost:5055/. Click **Update index** to build the index
+the first time; born-digital papers
 index at a few files a second, and later runs are incremental, reading only
 new or changed files.
 
-To set things up by hand instead: copy `config\config.example.json` to
-`config\config.json`, set `"roots"` to the folder(s) holding your PDFs (use
-forward slashes, e.g. `"D:/Users/adam/Documents/Papers"`; subfolders are
-always included) and run `PDFSearch-RUN.bat`, which creates the Python
-environment on first run.
+The folders, OCR and how a hit is shown are chosen on the **Settings** page
+(`docs\HOWTO-settings.md`); no file has to be edited. To set things up without
+Setup, run `PDFSearch-RUN.bat`, which creates the Python environment on its
+first run, and choose the folders there. The words on the pages can be changed
+in two text files (`docs\HOWTO-wording.md`).
 
 `tools\index.bat` does the indexing from a command window (`--rebuild`,
 `--ocr`). To keep the index current automatically, double-click

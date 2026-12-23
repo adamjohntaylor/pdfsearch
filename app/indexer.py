@@ -38,11 +38,38 @@ CONFIG_PATH = ROOT / "config" / "config.json"
 # --------------------------------------------------------------------------- #
 # Configuration and schema
 # --------------------------------------------------------------------------- #
+class ConfigError(ValueError):
+    """config.json could not be read. The message is in plain words, for a person."""
+
+
+def read_config_file(path: Path | None = None) -> dict:
+    """config.json as it stands, or {} when there is none yet.
+
+    A path typed by hand with single backslashes ("O:\\Nota Bene\\PDFs") is not valid JSON and used to
+    stop the program (14 Nov 2026). Where the file cannot be read as it is, it is read once more with
+    every single backslash doubled, which is what was meant."""
+    path = Path(path or CONFIG_PATH)
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return {}
+    try:
+        got = json.loads(text)
+    except ValueError as exc:
+        try:
+            got = json.loads(re.sub(r'(?<!\\)\\(?![\\"])', r"\\\\", text))
+        except ValueError:
+            raise ConfigError(f"The settings file {path} could not be read: {exc}. Put it right in Notepad, or "
+                              f"rename it and choose the folders again on the Settings page.") from exc
+    if not isinstance(got, dict):
+        raise ConfigError(f"The settings file {path} does not hold settings.")
+    return got
+
+
 def load_config() -> dict:
-    with open(CONFIG_PATH, encoding="utf-8") as fh:
-        cfg = json.load(fh)
+    cfg = read_config_file()
     cfg.setdefault("roots", [])
-    cfg.setdefault("db", "index.db")
+    cfg.setdefault("db", "index/index.db")
     cfg.setdefault("ocr", False)
     cfg.setdefault("ocr_language", "eng")
     cfg.setdefault("port", 5055)
@@ -54,6 +81,32 @@ def load_config() -> dict:
         db = ROOT / db
     cfg["db_path"] = str(db)
     return cfg
+
+
+def tesseract_folders() -> list[str]:
+    """Where Tesseract's Windows installers put it, for all users and for one user."""
+    return [os.path.join(base, *tail) for base, tail in (
+        (os.environ.get("ProgramFiles"), ("Tesseract-OCR",)),
+        (os.environ.get("LOCALAPPDATA"), ("Programs", "Tesseract-OCR"))) if base]
+
+
+def find_tesseract(cfg: dict) -> str | None:
+    """The tesseract program an OCR run would use, or None: the folder named in the settings, then
+    the PATH, then the usual places."""
+    named = cfg.get("tesseract")
+    return ((shutil.which("tesseract", path=named) if named else None) or shutil.which("tesseract")
+            or shutil.which("tesseract", path=os.pathsep.join(tesseract_folders()) or os.devnull))
+
+
+def use_tesseract(cfg: dict) -> str | None:
+    """find_tesseract(), put first on this process's PATH so that ocr_page() uses that one."""
+    exe = find_tesseract(cfg)
+    if exe:
+        folder = os.path.dirname(exe)
+        path = os.environ.get("PATH", "")
+        if path.split(os.pathsep)[0] != folder:
+            os.environ["PATH"] = folder + os.pathsep + path
+    return exe
 
 
 SCHEMA = """
@@ -133,6 +186,10 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
+# Since 1.12.0 the program may run with no console (pythonw), and then Windows would open a console window
+# for every page Tesseract reads, unless told not to (CREATE_NO_WINDOW).
+NO_WINDOW = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
+
 OCR_TARGET_PX = 2200     # long edge of the image given to Tesseract, whatever the page's nominal size
 OCR_MIN_DPI = 200        # but never below this for an ordinary page
 OCR_MAX_PX = 4500        # and never above this (posters, plans)
@@ -197,7 +254,7 @@ def ocr_page(page: pymupdf.Page, language: str) -> str:
     try:
         out = subprocess.run(
             [exe, "stdin", "stdout", "-l", language, "--psm", "3"],
-            input=png, capture_output=True, timeout=120,
+            input=png, capture_output=True, timeout=120, **NO_WINDOW,
         )
         return out.stdout.decode("utf-8", "replace")
     except (subprocess.TimeoutExpired, OSError):
@@ -424,6 +481,11 @@ class IndexBusy(RuntimeError):
     pass
 
 
+class Stopped(Exception):
+    """Raised by a progress callback to end a run between two files. What has been read is kept,
+    and the next run carries on from there."""
+
+
 def _pid_alive(pid: int) -> bool:
     """Is a process with this pid still running?  Used to recognise a lock left behind when the
     process that made it died (the server console closed mid-run, a crash, a reboot)."""
@@ -451,6 +513,16 @@ def _pid_alive(pid: int) -> bool:
         return False
     except PermissionError:
         return True                           # exists, owned by someone else
+
+
+def lock_holder(db_path: str) -> str:
+    """What the index lock says of the run that holds it, or "" when no live run does."""
+    try:
+        info = Path(db_path).with_suffix(".lock").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    m = re.match(r"pid (\d+)", info)
+    return info if m and _pid_alive(int(m.group(1))) else ""
 
 
 def acquire_lock(db_path: str) -> str:
@@ -500,6 +572,16 @@ def run_index(cfg: dict, rebuild: bool = False, force_ocr: bool = False, progres
             pass
 
 
+def record_run(con: sqlite3.Connection, rebuild: bool, ocr: bool, stats: dict, stopped: bool) -> None:
+    """How the last run went, for the Settings page: whoever started it, the pages or the scheduled task."""
+    con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('last_run', ?)", (json.dumps({
+        "when": time.time(), "kind": "rebuild" if rebuild else ("ocr" if ocr else "update"),
+        "by": "page" if "flask" in sys.modules else "schedule", "stopped": stopped,
+        **{k: stats[k] for k in ("added", "updated", "skipped", "failed", "removed", "total", "missing_roots", "removal_skipped")},
+    }),))
+    con.commit()
+
+
 def _run_index(cfg: dict, rebuild: bool, force_ocr: bool, progress) -> dict:
     db_path = cfg["db_path"]
     if rebuild and os.path.exists(db_path):
@@ -514,9 +596,7 @@ def _run_index(cfg: dict, rebuild: bool, force_ocr: bool, progress) -> dict:
         con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('rebuild_started', ?)", (str(time.time()),))
         con.commit()
     use_ocr = bool(cfg.get("ocr")) or force_ocr
-    if cfg.get("tesseract"):   # e.g. "C:/Program Files/Tesseract-OCR"
-        os.environ["PATH"] = cfg["tesseract"] + os.pathsep + os.environ.get("PATH", "")
-    if use_ocr and not shutil.which("tesseract"):
+    if use_ocr and not use_tesseract(cfg):
         print("  ! OCR requested but tesseract was not found; pages without a text layer will be skipped",
               file=sys.stderr)
 
@@ -533,7 +613,13 @@ def _run_index(cfg: dict, rebuild: bool, force_ocr: bool, progress) -> dict:
         if result != "skipped":
             con.commit()
         if progress:
-            progress(n, len(files), str(path), result, npages)
+            try:
+                progress(n, len(files), str(path), result, npages)
+            except Stopped:
+                con.commit()
+                record_run(con, rebuild, force_ocr, stats, stopped=True)
+                con.close()
+                raise
         elif result != "skipped":
             print(f"[{n}/{len(files)}] {result:8s} {path.name}  ({npages} pages)")
 
@@ -560,6 +646,7 @@ def _run_index(cfg: dict, rebuild: bool, force_ocr: bool, progress) -> dict:
     con.execute("INSERT INTO fts_stem(fts_stem) VALUES('optimize')")
     con.execute("INSERT INTO fts_exact(fts_exact) VALUES('optimize')")
     con.commit()
+    record_run(con, rebuild, force_ocr, stats, stopped=False)
     con.execute("PRAGMA optimize")   # refresh the query planner's statistics after the changes
     con.close()
     stats["seconds"] = round(time.time() - t0, 1)
@@ -573,9 +660,12 @@ def main() -> None:
                     help="OCR pages with no text layer, image pages with a residual line, and pages whose text "
                          "extracts as symbols (needs tesseract)")
     args = ap.parse_args()
-    cfg = load_config()
+    try:
+        cfg = load_config()
+    except ConfigError as exc:
+        sys.exit(str(exc))
     if not cfg["roots"]:
-        sys.exit("No folders listed under \"roots\" in config\\config.json")
+        sys.exit("No folders to index yet: choose them on PDFSearch's Settings page")
     print(f"Indexing {len(cfg['roots'])} folder(s) into {cfg['db_path']}")
     try:
         stats = run_index(cfg, rebuild=args.rebuild, force_ocr=args.ocr)

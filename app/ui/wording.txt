@@ -1,0 +1,607 @@
+# PDFSearch: the words on its pages
+#
+# This file holds the headings, the sub-headings, the labels, the words on the buttons and the text
+# of the pop-ups of PDFSearch's pages: Search, Issues and Settings. It is laid out as Qualcite's
+# wording.txt is.
+#
+# To change any of them: change the words here, save the file, and reload the page (F5). PDFSearch
+# does not need to be started again.
+#
+#
+# HOW THE FILE IS LAID OUT
+#
+#   A name in square brackets, on a line of its own, and under it the words that belong to it:
+#
+#       [settings.ocr.heading]
+#       OCR
+#
+#   Change the words. Do not change the names: PDFSearch finds the words by them. The end of a name
+#   says what the words are:
+#
+#       .heading          a bold heading
+#       .sub-heading      the lighter words beside or under a heading
+#       .button           the words on a button
+#       .label            any other short label
+#       .hint             what shows when the pointer rests on something
+#       .pop-up-title     the title of the pop-up that an i button opens
+#       .pop-up           the text of that pop-up
+#       .question-title   the title of a box that asks before something is done
+#       .question         the text of that box
+#
+#   A line that begins with one # (as this one does) is a note. It is shown nowhere.
+#
+#
+# IN THE WORDS
+#
+#   `w/5`      between backticks: shown as something typed, a file or a folder
+#   *page*     between single stars: italic
+#   **Clear**  between double stars: bold
+#   {n}        a word in curly brackets is where PDFSearch puts a number or a name. Keep it,
+#              spelled as it is. You may move it within its sentence.
+#
+#
+# IN A POP-UP
+#
+#   A blank line starts a new paragraph. A line with  |  in it is one row of a table: the term,
+#   then what it means. A line that begins with ## is a small heading.
+#   <a href="..."> ... </a> is a link. Change the words between; leave the rest.
+#
+#
+# IF A NAME IN SQUARE BRACKETS SHOWS ON THE PAGE
+#
+#   PDFSearch could not find that name in this file. Put it back, as the page shows it, with its
+#   words under it.
+#
+#
+# WHAT IS NOT IN THIS FILE
+#
+#   Sentences that PDFSearch puts together from numbers or from how the index stands, and messages.
+#   Help has a file of its own beside this one, help.txt.
+#
+#
+# AFTER YOU HAVE CHANGED THIS FILE
+#
+#   Help may name a heading or a button you have renamed: search help.txt for the old words too.
+#   If this folder came from GitHub, then run PDFSearch-PUSH.bat. Until you do, PDFSearch-UPDATE.bat stops and says that there are
+#   changes not yet sent.
+
+
+# ---------------------------------------------------------------- on every page
+
+[common.search.label]
+Search
+
+[common.issues.label]
+Issues
+
+[common.settings.label]
+Settings
+
+[common.help.label]
+Help
+
+[common.this-computer.label]
+runs on this computer
+
+[common.this-computer.hint]
+Nothing is sent anywhere. The PDFs are read where they are and never changed.
+
+[common.server.label]
+shared copy on the server
+
+[common.server.hint]
+The PDFs and the index are on a University server. Adding PDFs is done on Adam's computer.
+
+[common.close.button]
+Close
+
+[common.cancel.button]
+Cancel
+
+[common.acknowledgements.label]
+Acknowledgements and licences
+
+
+# ---------------------------------------------------------------- the pane
+
+[pane.text.button]
+open text page here
+
+[pane.text.hint]
+Show the text of this page, as it was indexed
+
+[pane.pdf.button]
+open PDF here
+
+[pane.pdf.hint]
+Show the PDF at this page
+
+[pane.tab.button]
+open PDF in tab
+
+[pane.tab.hint]
+Open the PDF at this page in a window or tab of its own
+
+[pane.close.button]
+close
+
+[pane.resize.hint]
+Drag to resize
+
+
+# ---------------------------------------------------------------- the Search page: the query
+
+[search.query.hint]
+Words, "phrases", AND / OR / NOT, prefix*, and proximity: pastoral w/5 power (either order) or pastoral pre/5 power (in that order). Press Enter to search.
+
+[search.go.button]
+Search
+
+[search.syntax.pop-up-title]
+Query syntax at a glance
+
+[search.syntax.pop-up]
+`pastoral power` | both words on the same page
+`pastoral w/5 power` | within 5 words of each other, either order
+`pastoral pre/5 power` | *pastoral* followed by *power* within 5 words
+`"pastoral power"` | the exact phrase
+`(mentor OR coach) w/10 "pre-service teacher"` | groups and phrases, near each other
+`leader*` | words that begin so: leader, leaders, leadership
+`mentoring NOT coaching` | leave out pages with the second term
+`a OR b AND c` | proximity is read first, then NOT, then AND, then OR; use parentheses
+
+With stemming on, `mentor` also finds mentors, mentored and mentoring. Searches are per page: all the terms must be on the same page. <a href="help">The full guide</a>.
+
+[search.matching.label]
+matching
+
+[search.matching.stemming.label]
+Stemming
+
+[search.matching.exact.label]
+Exact
+
+[search.matching.hint]
+Stemming finds the forms of a word (lead, leads, leading); Exact finds only the word as typed
+
+[search.matching.pop-up-title]
+Stemming or Exact
+
+[search.matching.pop-up]
+**Stemming** (the default) reduces every word to its stem before matching, so a search for one form finds the others:
+
+`mentor` | mentors, mentored, mentoring
+`care` | caring, cared, cares
+`govern` | governs, governed, governance, government
+`"pastoral power"` | also *pastoral powers*: stemming applies inside phrases and proximity too
+
+**Exact** finds only the form you type: `mentor` finds *mentor* and nothing else. Use it when the inflection matters, when stemming casts too wide a net (*general* and *generalisation* share a stem), or when searching for a name.
+
+Neither minds capitals or accents, and wildcards (`lead*`) work in both. Two indexes are kept, so switching costs nothing. <a href="help#stemming">More in Help</a>.
+
+[search.folder.label]
+folder contains
+
+[search.folder.hint]
+Only PDFs whose folder path contains this text, for example Governance
+
+[search.folder.pop-up-title]
+Folder contains
+
+[search.folder.pop-up]
+Searches only the PDFs whose folder path contains the text, so it is the way to search one part of the collection. Capitals do not matter. It applies to any part of the path, so it takes in a subfolder and everything beneath it.
+
+`Governance` | files in a *Governance* folder, or any folder below it
+`Flexi\2024` | one subfolder
+*(empty)* | the whole collection
+
+If all the PDFs are in one folder this filter has nothing to choose between. It is useful once they are sorted into subfolders, which the index picks up by itself.
+
+[search.filename.label]
+filename contains
+
+[search.filename.hint]
+Only PDFs whose file name contains this text, for example Foucault or Foucault2007
+
+[search.filename.pop-up-title]
+Filename contains
+
+[search.filename.pop-up]
+Searches only the PDFs whose file name contains the text. With files named *firstauthorYEAR*, this is the author filter:
+
+`Foucault` | everything by Foucault in the collection
+`Foucault2007` | one work
+`2019` | everything with 2019 in the name (for a range, use the year filter)
+
+It matches anywhere in the name, so `Smith` also finds *Goldsmith2015.pdf*. Capitals do not matter. The folder is not tested; use the folder filter as well if you need both.
+
+[search.year.label]
+year
+
+[search.year.hint]
+The year of publication, from the file name; either end may be left empty
+
+[search.year.pop-up-title]
+Year from, to
+
+[search.year.pop-up]
+Searches only the PDFs published within the range, both ends included. The year is the four digits in the file name, so with files named *firstauthorYEAR* it is the year of publication. The dates inside the PDF are not used.
+
+`2015` – `2020` | published 2015 to 2020
+`2020` – *(empty)* | 2020 onwards
+*(empty)* – `1999` | up to 1999
+`2007` – `2007` | that year only
+
+A file with no year in its name is left out whenever a range is set. A suffix such as *Smith2019a.pdf* is fine.
+
+[search.sort.label]
+sort by
+
+[search.sort.hint]
+The order of the documents in the results
+
+[search.recent.label]
+recent searches...
+
+[search.recent.hint]
+Your last 10 searches
+
+[search.clear.button]
+Clear
+
+[search.clear.hint]
+Clear the query, the filters and the results
+
+
+# ---------------------------------------------------------------- the Search page: before a query
+
+[search.examples.heading]
+Query examples
+
+[search.example-near.label]
+within 5 words, either order
+
+[search.example-order.label]
+in that order
+
+[search.example-phrase.label]
+the exact phrase
+
+[search.example-groups.label]
+groups, near a phrase
+
+[search.example-prefix.label]
+words that begin so
+
+[search.example-not.label]
+leave out a term
+
+[search.recent.heading]
+Recent searches
+
+[search.recent-none.label]
+None yet.
+
+[search.nothing-indexed.text]
+**Nothing is indexed yet.** Choose the folders that hold your PDFs on the <a href="settings">Settings</a> page, then press *Update index*.
+
+
+# ---------------------------------------------------------------- the Search page: the results
+
+[search.export.button]
+Export CSV
+
+[search.copy-names.button]
+copy file names
+
+[search.copy-names.hint]
+Copy the file names of these documents (your citation keys) to the clipboard
+
+[search.expand-all.button]
+expand all
+
+[search.collapse-all.button]
+collapse all
+
+[search.as-sent.label]
+query as sent
+
+[search.as-sent.hint]
+The expression the query was turned into
+
+[search.none.text]
+**No page matches.** Try *Stemming* instead of *Exact*, a wider distance (`w/20` for `w/5`), or fewer filters.
+
+[search.within.label]
+search within these results
+
+[search.within.button]
+Go
+
+[search.within.pop-up-title]
+Search within these results
+
+[search.within.pop-up]
+Runs a new query over *only the documents in the current results*. A document counts if it matched the earlier query on any of its pages, so the two queries need not land on the same page. That is the difference from adding `AND` to the query, which asks for both on one page.
+
+`pastoral w/5 power` then `mentor*` | pages about mentoring in the works that also discuss pastoral power
+`phenomenograph*` then `"variation theory"` | the phrase, but only in the phenomenographic literature
+
+Steps can be added one after another. The line above the results shows them, and **× back out** goes back one. Changing the main query keeps the restriction; **Clear** drops it. Export CSV respects it. A `pre/N` in an earlier step is read as `w/N` when the documents are chosen; the current query is always read exactly.
+
+[search.open-in-app.button]
+open in app
+
+[search.open-in-app.hint]
+Open in the program this computer uses for PDFs
+
+[search.show-in-folder.button]
+show in folder
+
+[search.show-in-folder.hint]
+Show the file in its folder
+
+[search.page-text.button]
+page text
+
+[search.page-text.hint]
+Show the text of this page, as it was indexed
+
+
+# ---------------------------------------------------------------- the index: on the Search and Settings pages
+
+[index.update.button]
+Update index
+
+[index.update.hint]
+Read new and changed files, and drop files that are gone
+
+[index.ocr.button]
+Update with OCR
+
+[index.ocr.hint]
+The same, and read scanned pages as well
+
+[index.rebuild.button]
+Rebuild from scratch
+
+[index.stop.button]
+Stop
+
+[index.stop.hint]
+Stop after the file in hand. What has been read is kept
+
+[index.stopping.label]
+Stopping after this file...
+
+[index.more.label]
+index and settings
+
+[index.rebuild.question-title]
+Rebuild the index from scratch?
+
+[index.rebuild.question]
+This deletes the whole index and reads every PDF in the collection again. It is not needed for new or changed files: *Update index* does those in seconds. Use it if the index seems wrong.
+
+Time | as long as the very first run: {docs} documents, {pages} pages at present
+Searching meanwhile | works, but covers only the files read so far
+OCR text | is lost; run *Update with OCR* afterwards for scanned files
+Stopping | is safe; the next *Update index* carries on from there
+
+[index.rebuild-yes.button]
+Delete the index and rebuild
+
+
+# ---------------------------------------------------------------- the Issues page
+
+[issues.heading]
+Issues
+
+[issues.sub-heading]
+PDFs whose text could not be read, or only in part, by cause.
+
+[issues.none.text]
+**Every file in the collection yielded usable text.** There is nothing to do.
+
+[issues.export.button]
+Export CSV
+
+[issues.nothing-indexed.label]
+nothing usable indexed
+
+[issues.partly.label]
+partly indexed
+
+[issues.open.button]
+open
+
+[issues.folder.button]
+folder
+
+[issues.view.button]
+view
+
+
+# ---------------------------------------------------------------- the Settings page
+
+[settings.heading]
+Settings
+
+[settings.sub-heading]
+Which PDFs are searched, the index, OCR, and how a hit is shown.
+
+[settings.collection.heading]
+The collection
+
+[settings.collection.sub-heading]
+The folders whose PDFs are searched, with all their subfolders.
+
+[settings.collection.pop-up-title]
+The collection
+
+[settings.collection.pop-up]
+PDFSearch reads the PDFs in these folders and in every folder beneath them. It never changes, moves or copies them.
+
+Add a folder | type it or *Browse* to it, press *Add*, then *Save*, then *Update index*
+Remove a folder | press *remove*, then *Save*. Its files leave the index at the next update; the PDFs stay where they are
+*not found* | the folder cannot be reached now, for example because its drive is not connected. Its files stay in the index
+
+One folder cannot be inside another on the list, because the outer one already takes it in.
+
+[settings.collection.none.label]
+No folder has been chosen yet.
+
+[settings.collection.found.label]
+found
+
+[settings.collection.not-found.label]
+not found
+
+[settings.collection.remove.button]
+remove
+
+[settings.collection.folder.label]
+Another folder
+
+[settings.collection.browse.button]
+Browse
+
+[settings.collection.add.button]
+Add
+
+[settings.collection.save.button]
+Save
+
+[settings.collection.server.text]
+On the shared copy the folders are set in `config/config.json` on the server.
+
+[settings.index.heading]
+The index
+
+[settings.index.pop-up-title]
+The index
+
+[settings.index.pop-up]
+The index holds the text of every page, so that a search takes a moment. It is one file in PDFSearch's own folder, and can always be made again from the PDFs.
+
+*Update index* | reads new and changed files, and drops files that are gone. Safe at any time
+*Update with OCR* | the same, and reads scanned pages with Tesseract
+*Rebuild from scratch* | deletes the index and reads every PDF again. Seldom needed
+
+Searching works meanwhile. *Stop* ends the work after the file in hand, and the next update carries on from there. <a href="help#index">More in Help</a>.
+
+[settings.index.ready.label]
+Ready
+
+[settings.index.working.label]
+Being updated
+
+[settings.index.unfinished.label]
+Not finished
+
+[settings.index.empty.label]
+Empty
+
+[settings.index.where.label]
+Where things are
+
+[settings.ocr.heading]
+OCR
+
+[settings.ocr.sub-heading]
+Reading the text of scanned pages, with Tesseract.
+
+[settings.ocr.pop-up-title]
+OCR
+
+[settings.ocr.pop-up]
+A scanned PDF is a picture of its pages, with no words to search. Tesseract, a free program, reads the words from the picture.
+
+*Update with OCR* | reads the scanned pages that have not been read yet
+Read scanned pages at every update | does that each time, the automatic updates included. Slower when new scans arrive
+Language | Tesseract's short name for it: `eng`, or several joined by a plus, `eng+fra`. Each must have been installed with Tesseract
+Tesseract's folder | needed only where PDFSearch does not find the program by itself
+
+*Test OCR now* has Tesseract read a page with known words, and says how that went. None of your PDFs is used.
+
+[settings.ocr.ready.label]
+Ready
+
+[settings.ocr.not-found.label]
+Not found
+
+[settings.ocr.missing.text]
+Tesseract was not found on this computer. Without it scanned pages cannot be searched; everything else works. `PDFSearch-SETUP.bat` offers to install it.
+
+[settings.ocr.always.label]
+Read scanned pages at every update
+
+[settings.ocr.language.label]
+Language
+
+[settings.ocr.folder.label]
+Tesseract's folder (empty: found by itself)
+
+[settings.ocr.save.button]
+Save
+
+[settings.ocr.test.button]
+Test OCR now
+
+[settings.ocr.testing.label]
+Reading the test page...
+
+[settings.reading.heading]
+Reading a hit
+
+[settings.reading.sub-heading]
+Kept as soon as you choose, by this window or browser.
+
+[settings.reading.pop-up-title]
+Reading a hit
+
+[settings.reading.pop-up]
+A hit opens in a pane on the Search page.
+
+Pane | *below* the results, or *beside* them. In a window narrower than 820 pixels it is always below
+A hit opens as | *page text*: the text as it was indexed, at once, with every match marked. *PDF*: the page itself in the built-in viewer
+Size of the PDF | *to suit the pane*: the whole page beside the results, automatic below them. Or always the whole page, the page's width, or the viewer's own choice
+
+[settings.reading.pane.label]
+Pane
+
+[settings.reading.pane-below.label]
+Below the results
+
+[settings.reading.pane-side.label]
+Beside the results
+
+[settings.reading.view.label]
+A hit opens as
+
+[settings.reading.view-text.label]
+Page text
+
+[settings.reading.view-pdf.label]
+PDF
+
+[settings.reading.zoom.label]
+Size of the PDF
+
+[settings.reading.zoom-suit.label]
+To suit the pane
+
+[settings.reading.zoom-page.label]
+Whole page
+
+[settings.reading.zoom-width.label]
+Page width
+
+[settings.reading.zoom-auto.label]
+Automatic
+
+[settings.browse.heading]
+Choose a folder
+
+[settings.browse.use.button]
+Use this folder

@@ -7,7 +7,7 @@ saying what the change was. MAJOR.MINOR.PATCH:
     MINOR  a new feature (query operator, filter, page, script)
     PATCH  a fix or a cosmetic change
 
-Read by app.py (page header, footer, console banner, /status) and by anything
+Read by app.py (page footer, console banner, /status) and by anything
 else that needs to say which build it is: ``from version import __version__``.
 """
-__version__ = "1.11.3"
+__version__ = "1.12.0"

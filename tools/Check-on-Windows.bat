@@ -15,6 +15,7 @@ for /f "delims=" %%i in ('git rev-parse --short HEAD 2^>nul') do echo Commit:  %
 for /f %%n in ('git status --porcelain --untracked-files^=no 2^>nul ^| find /c /v ""') do echo Tracked files changed here and not committed: %%n
 echo.
 ".venv\Scripts\python.exe" -B tools\test_pdfsearch.py
+".venv\Scripts\python.exe" -B tests\test_app.py
 echo.
 echo Select the lines above, copy them, and paste them to Claude.
 pause

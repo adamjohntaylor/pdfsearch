@@ -4,7 +4,11 @@ PDFSearch - installing on another computer
 Nothing in the installation needs administrator rights, so it works on a
 university-managed laptop as well as on your own PC.
 
-1. Get the program folder onto the new computer. Either:
+1. Get the program folder onto the new computer. One of:
+
+   -  From a release: unzip PDFSearch-<version>.zip outside OneDrive, e.g. to
+      C:\Users\<name>\Utilities. This is the way for anyone who only uses
+      PDFSearch. (The two ways below are for the full development copy.)
 
    a. Double-click PDFSearch-CLONE.cmd (the one file to pass to a colleague).
       It opens a PowerShell window, clones the program from GitHub into
@@ -21,8 +25,6 @@ university-managed laptop as well as on your own PC.
      - which folder holds the PDFs (subfolders are included)
      - where to keep the index (not in OneDrive or Google Drive)
      - whether to install Tesseract OCR (for scanned PDFs; optional)
-     - whether to install Windows Terminal if it is missing (optional; makes the
-       server window's address Ctrl+clickable)
    It installs Python if needed (via winget, per-user), builds the program's
    environment, writes config\config.json, puts a PDFSearch shortcut on the
    desktop, registers automatic index updates (every 2 hours, and 5 minutes
@@ -33,16 +35,20 @@ university-managed laptop as well as on your own PC.
    the logon update another way (PowerShell, or a shortcut in your Startup
    folder) and says which it used; there is nothing further to do.
 
-3. In the browser page that opens, click "Update index" at the bottom and
-   let it run through the collection (a few files a second; search works
+3. In the window that opens, press "Update index" and let it run through the
+   collection (a few files a second; search works
    meanwhile). Afterwards the index keeps itself current.
 
-Day to day: the desktop shortcut (or PDFSearch-RUN.bat) starts PDFSearch at
-http://localhost:5055/. The console window it opens is the server; leave it
-open while searching. "Help" in the page header explains the query language.
-To pick up a newer version of the program later, double-click
-PDFSearch-UPDATE.bat in the program folder (it fetches and applies the
-latest commits from GitHub, and refuses to run over uncommitted local edits).
+Day to day: the desktop shortcut (or PDFSearch-RUN.bat) starts PDFSearch in a
+window of its own. Close the window to stop it. "Help" at the top explains the
+query language, and "Settings" is where folders are added or removed.
+If it does not start, run  PDFSearch-RUN.bat console  to see why.
+
+A newer version later:
+  - from a release: close PDFSearch and unzip the new zip over the same folder.
+    Your settings and the index are kept. Do NOT run Setup again: it starts
+    afresh and deletes the index.
+  - from GitHub (the folder has PDFSearch-UPDATE.bat in it): double-click that.
 
 Needs: Windows 10/11, internet access during setup, about 150 MB for Python
 and packages plus roughly 10-20% of the collection's size for the index.

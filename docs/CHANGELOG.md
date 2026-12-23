@@ -1,10 +1,39 @@
 # PDFSearch — change log
 
-The version number lives in `app\version.py` and is shown in the page header
-(after "By ajt"), in the footer, in the console banner and in `/status`.
+The version number lives in `app\version.py` and is shown
+at the foot of every page, in the console banner and in `/status`.
 Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
+
+## 1.12.0 — 23 December 2026
+
+PDFSearch brought up to the standard of Qualcite 6.3.0 (asked for by Adam). **The index and the query language are
+unchanged: nothing has to be rebuilt.**
+
+- **A window of its own.** `PDFSearch-RUN.bat` opens PDFSearch in a window without tabs, address bar or console
+  (Microsoft Edge in app mode, with a profile of its own). Closing the window stops it, but never while the index is being
+  worked on: then it stops when that is done. Started again, it brings its window forward. Where Edge is not found, the
+  browser as before. `PDFSearch-RUN.bat console` is the start as it was. The window keeps its own recent searches and
+  reading choices, so they begin empty.
+- **A new look, PDFSearch's own:** a plum band holding the query, highlighter yellow for the page in hand and the words
+  found, results on plain paper between thin rules. − and + at the top make the pages smaller or larger. Light and dark.
+- **A Settings page** in place of the dialog, and of editing `config.json`: the folders (type or *Browse*), the state of the
+  index and how its last update went, automatic updates included, OCR with *Test OCR now*, and how a hit is shown.
+- **Requests made by other websites are refused.** Until now a page of any website open in the same browser could have
+  PDFSearch delete and rebuild its index. *open in app* and *show in folder* no longer answer to a plain link.
+- **Stop** ends an index job after the file in hand; the next update carries on. A progress bar, on every page.
+- **The words of the pages are in `app\ui\wording.txt` and Help in `app\ui\help.txt`**, which can be edited in Notepad.
+  Help rewritten in shorter pieces, with *Starting and stopping*, *Settings* and *If something goes wrong* added.
+- **A release for people who only use PDFSearch:** `tools\make_release.py` builds a zip without any development file, and
+  GitHub tests and publishes one for each new version (`docs\RELEASING.md`).
+- Put right: a folder typed into `config.json` with single backslashes no longer stops the program; another program on port
+  5055 is no longer taken for PDFSearch; two quick presses of *Update index* start one job; an update refused because
+  the automatic one is running is said as that, not as a failure.
+- The Search link goes back to the last results. A search that finds nothing suggests what to try.
+- Setup no longer offers Windows Terminal, which only the console start uses. The shortcut has PDFSearch's icon.
+- For development: `tests\test_app.py`, `tests\browser_check.py`, `docs\DESIGN.md`; `CLAUDE.md` cut down to what a session
+  needs, its history in `CLAUDE-log.md`.
 
 ## 1.11.3 — 15 December 2026
 

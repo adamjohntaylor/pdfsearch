@@ -1,303 +1,70 @@
 {% extends "base.html" %}
+{% set here = 'search' %}
 {% block title %}{% if q %}{{ q }} – {% endif %}PDFSearch{% endblock %}
-{% block header %}
-  <span class="stats">{{ '{:,}'.format(stats.docs) }} documents · {{ '{:,}'.format(stats.pages) }} pages indexed · last indexed {{ stats.last_indexed }}</span>
-{% endblock %}
-{% block body %}
-
-{% if indexing.running %}
-<div class="indexing status-bar" id="idx">Indexing… <span id="idx-prog">{{ indexing.done }}/{{ indexing.total }}</span> <span id="idx-cur">{{ indexing.current }}</span></div>
-<script>
-  function showBusy(){
-    fetch('{{ url_for('status') }}').then(r=>r.json()).then(s=>{
-      document.getElementById('busy-kind').textContent = s.kind || 'Indexing';
-      document.getElementById('busy-start').textContent = s.started || '';
-      document.getElementById('busy-prog').textContent = s.done+' of '+s.total;
-      document.getElementById('busy-cur').textContent = s.current || '';
-    }).finally(()=>document.getElementById('busy').showModal());
-  }
-  (function poll(){ fetch('{{ url_for('status') }}').then(r=>r.json()).then(s=>{
-    if(s.running){ document.getElementById('idx-prog').textContent = s.done+'/'+s.total; document.getElementById('idx-cur').textContent = s.current; setTimeout(poll,1500); }
-    else { location.reload(); }
-  }); })();
-</script>
-{% elif indexing.result %}
-<div class="indexing status-bar">Index updated in {{ indexing.result.seconds }}s: {{ indexing.result.added }} added, {{ indexing.result.updated }} updated, {{ indexing.result.skipped }} unchanged, {{ indexing.result.removed }} removed, {{ indexing.result.failed }} failed.
-  {% if indexing.result.removal_skipped %}<strong>Folder unavailable ({{ indexing.result.missing_roots|join('; ') or 'no files found' }}): existing entries were kept, nothing was removed.</strong>{% endif %}</div>
-{% elif indexing.error %}
-<div class="error status-bar">Indexing failed: {{ indexing.error }}</div>
-{% endif %}
-<script>
-  // Expand/collapse all result documents, and close the PDF pane when its document is collapsed.
-  // (Defined here, outside the indexing block above, so the links work whether or not a job is running.)
-  function toggleAll(open){ document.querySelectorAll('details.hits-wrap').forEach(d=>d.open=open); if(!open) closePane(); return false; }
-  document.addEventListener('toggle', function(e){ if (e.target.matches('details.hits-wrap') && !e.target.open) closePane(); }, true);
-
-  // Keyboard navigation of the results (1.7.0). With the focus on a snippet or a file name:
-  //   Down / Up   move to the next / previous snippet. Past the last snippet of a document the focus goes on
-  //               to the next document: its first snippet if it is expanded, otherwise its file name (the
-  //               file name of an expanded document is not a stop on the way through; Up mirrors all this).
-  //   Right       expands the current document (on an expanded file name: moves to its first snippet).
-  //   Left        collapses it and puts the focus on its file name.
-  // Landing on a snippet opens that page in the pane, so the arrows act as a preview cursor; landing on a
-  // collapsed file name previews its first hit page without unfolding it. The load waits 120 ms so that a
-  // held-down key does not fetch a page per repeat. Enter still opens the focused link as a click would.
-  (function(){
-    var timer = null;
-    function sequence(){   // every row in order; a file name is a stop only when its document is collapsed
-      var seq = [];
-      document.querySelectorAll('article.doc details.hits-wrap').forEach(function(d){
-        seq.push({el: d.querySelector('summary.row'), stop: !d.open});
-        if (d.open) d.querySelectorAll('li.hit .snip a').forEach(function(a){ seq.push({el: a, stop: true}); });
-      });
-      return seq;
-    }
-    function current(t){   // the row the focused element belongs to: its snippet link, or the file-name row
-      if (!t || !t.closest) return null;
-      var hit = t.closest('li.hit');
-      return hit ? hit.querySelector('.snip a') : t.closest('details.hits-wrap > summary.row');
-    }
-    function reveal(el){   // keep the focused row clear of the pane and the status strip at the foot of the window
-      var r = el.getBoundingClientRect(), bottom = window.innerHeight, pad = 40;
-      var pane = document.getElementById('pane');
-      if (document.body.classList.contains('split')) { var pr = pane.getBoundingClientRect(); if (pr.left < 1) bottom = Math.min(bottom, pr.top); }
-      var sb = document.querySelector('.status-bar'); if (sb) bottom = Math.min(bottom, sb.getBoundingClientRect().top);
-      if (r.bottom > bottom - pad) window.scrollBy(0, r.bottom - (bottom - pad));
-      else if (r.top < pad) window.scrollBy(0, r.top - pad);
-    }
-    function land(el){
-      el.focus({preventScroll: true}); reveal(el);
-      clearTimeout(timer);
-      var d = el.closest('details.hits-wrap');
-      var a = el.matches('a') ? el : (!d.open ? d.querySelector('summary .title a') : null);
-      if (a) timer = setTimeout(function(){ openFromLink(a); reveal(el); }, 120);
-    }
-    document.addEventListener('keydown', function(e){
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      var step = {ArrowDown: 1, ArrowUp: -1, ArrowRight: 0, ArrowLeft: 0};
-      if (!(e.key in step)) return;
-      var cur = current(e.target); if (!cur) return;
-      var d = cur.closest('details.hits-wrap');
-      e.preventDefault();
-      if (e.key === 'ArrowRight') {
-        if (!d.open) d.open = true;
-        else if (cur.matches('summary')) land(d.querySelector('li.hit .snip a'));
-        return;
-      }
-      if (e.key === 'ArrowLeft') { d.open = false; d.querySelector('summary.row').focus(); return; }
-      var seq = sequence(), i = seq.findIndex(function(x){ return x.el === cur; });
-      for (var j = i + step[e.key]; j >= 0 && j < seq.length; j += step[e.key]) {
-        if (seq[j].stop) { land(seq[j].el); return; }
-      }
-    });
-  })();
-</script>
-{% if stats.rebuild_incomplete and not indexing.running %}
-<div class="indexing">A rebuild started at {{ stats.rebuild_incomplete }} did not finish, so the index covers only the files re-read so far ({{ '{:,}'.format(stats.docs) }} documents). Click <strong>Update index</strong> below to carry on from where it stopped.</div>
-{% endif %}
-
+{% block band %}
+{% from "base.html" import info with context %}
+<div class="band">
 <form class="search" method="get" action="{{ url_for('home') }}">
   {% for w in f.within %}<input type="hidden" name="within" value="{{ w }}">{% endfor %}
   <div class="qrow">
-    <input class="q" type="text" name="q" value="{{ q }}" title="Words, &quot;phrases&quot;, AND / OR / NOT, prefix*, and proximity: pastoral w/5 power (either order) or pastoral pre/5 power (in that order). Press Enter to search; the i button has the full syntax." autofocus spellcheck="false" autocomplete="off">
-    <button type="button" class="info" onclick="document.getElementById('syntax').showModal()" title="Query syntax" aria-label="Query syntax">i</button>
-    <button type="submit" class="go">Search</button>
+    <input class="q" type="text" name="q" value="{{ q }}" title="{{ Wt('search.query.hint') }}" aria-label="Query" autofocus spellcheck="false" autocomplete="off">
+    {{ info('i-syntax', 'search.syntax') }}
+    <button type="submit" class="go primary">{{ W('search.go.button') }}</button>
   </div>
   <div class="filters">
-    <label title="Stemming matches word forms (lead, leads, leading, leadership); Exact matches only the words as typed">matching <select name="stem"><option value="1" {% if f.stem %}selected{% endif %}>Stemming</option><option value="0" {% if not f.stem %}selected{% endif %}>Exact</option></select>
-      <button type="button" class="info small" onclick="document.getElementById('stemming').showModal()" title="About stemming" aria-label="About stemming">i</button></label>
-    <label title="Only PDFs whose folder path contains this text, e.g. Governance or 2024">folder contains <input type="text" name="folder" value="{{ f.folder or '' }}" size="14">
-      <button type="button" class="info small" onclick="document.getElementById('folderinfo').showModal()" title="About the folder filter" aria-label="About the folder filter">i</button></label>
-    <label title="Only PDFs whose file name contains this text, e.g. Foucault or Foucault2007 (case does not matter)">filename contains <input type="text" name="filename" value="{{ f.filename or '' }}" size="14">
-      <button type="button" class="info small" onclick="document.getElementById('filenameinfo').showModal()" title="About the filename filter" aria-label="About the filename filter">i</button></label>
-    <label title="Publication year from the four digits in the file name; either end may be left empty">year <input class="narrow" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" name="year_from" value="{{ f.year_from or '' }}" placeholder="from" aria-label="Year from"> <span class="dash">–</span> <input class="narrow" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" name="year_to" value="{{ f.year_to or '' }}" placeholder="to" aria-label="Year to">
-      <button type="button" class="info small" onclick="document.getElementById('yearinfo').showModal()" title="About the year filter" aria-label="About the year filter">i</button></label>
-    <label title="Order of the documents in the results">sort by <select name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label title="{{ Wt('search.matching.hint') }}">{{ W('search.matching.label') }} <select name="stem"><option value="1" {% if f.stem %}selected{% endif %}>{{ W('search.matching.stemming.label') }}</option><option value="0" {% if not f.stem %}selected{% endif %}>{{ W('search.matching.exact.label') }}</option></select>{{ info('i-matching', 'search.matching') }}</label>
+    <label title="{{ Wt('search.folder.hint') }}">{{ W('search.folder.label') }} <input type="text" name="folder" value="{{ f.folder or '' }}" size="10">{{ info('i-folder', 'search.folder') }}</label>
+    <label title="{{ Wt('search.filename.hint') }}">{{ W('search.filename.label') }} <input type="text" name="filename" value="{{ f.filename or '' }}" size="10">{{ info('i-filename', 'search.filename') }}</label>
+    <label title="{{ Wt('search.year.hint') }}">{{ W('search.year.label') }} <input class="narrow" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" name="year_from" value="{{ f.year_from or '' }}" placeholder="from" aria-label="Year from">–<input class="narrow" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" name="year_to" value="{{ f.year_to or '' }}" placeholder="to" aria-label="Year to">{{ info('i-year', 'search.year') }}</label>
+    <label title="{{ Wt('search.sort.hint') }}">{{ W('search.sort.label') }} <select name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {% if f.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <span class="tools">
-      <select id="recent" onchange="if(this.value){location.href=this.value}" title="Your last 10 searches (kept in this browser)" aria-label="Recent searches"><option value="">recent searches…</option></select>
-      <a class="clear" href="{{ url_for('home') }}" title="Clear the query, filters and results">Clear</a>
+      <select id="recent" title="{{ Wt('search.recent.hint') }}" aria-label="Recent searches"><option value="">{{ W('search.recent.label') }}</option></select>
+      <a class="btn" href="{{ url_for('home') }}" title="{{ Wt('search.clear.hint') }}">{{ W('search.clear.button') }}</a>
     </span>
   </div>
 </form>
-<script>
-  (function(){
-    var KEY='pdfsearch.recent', q={{ q|tojson }}, sel=document.getElementById('recent');
-    var list=[]; try{ list=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){}
-    if(q){
-      list=list.filter(function(r){return r.q!==q;});
-      list.unshift({q:q, url:location.pathname+location.search});
-      list=list.slice(0,10);
-      try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){}
-    }
-    list.forEach(function(r){ var o=document.createElement('option'); o.value=r.url; o.textContent=r.q; sel.appendChild(o); });
-    var ul=document.getElementById('recent-list');
-    if(ul){
-      list.forEach(function(r){ var li=document.createElement('li'), a=document.createElement('a'); a.href=r.url; a.textContent=r.q; li.appendChild(a); ul.appendChild(li); });
-      if(list.length) document.getElementById('recent-none').hidden=true;
-    }
-  })();
-</script>
-
-<dialog id="syntax" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Query syntax at a glance</strong><button type="button" class="close" onclick="document.getElementById('syntax').close()" aria-label="Close">×</button></div>
-  <table>
-    <tr><td><code>pastoral power</code></td><td>both words on the same page (implicit AND)</td></tr>
-    <tr><td><code>pastoral w/5 power</code></td><td>within 5 words of each other, either order</td></tr>
-    <tr><td><code>pastoral pre/5 power</code></td><td>"pastoral" followed by "power" within 5 words</td></tr>
-    <tr><td><code>"pastoral power"</code></td><td>exact phrase</td></tr>
-    <tr><td><code>(mentor OR coach) w/10 "pre-service teacher"</code></td><td>groups and phrases as proximity operands</td></tr>
-    <tr><td><code>leader*</code></td><td>prefix wildcard: leader, leaders, leadership</td></tr>
-    <tr><td><code>mentoring NOT coaching</code></td><td>exclude pages containing the second term</td></tr>
-    <tr><td><code>a OR b AND c</code></td><td>precedence: proximity, then NOT, then AND, then OR; use parentheses</td></tr>
-  </table>
-  <p>With stemming on, <code>mentor</code> also finds mentors, mentored, mentoring. Searches are per page: all terms must fall on the same page. Click a snippet or page number to open the PDF at that page with the terms highlighted. <a href="{{ url_for('help_page') }}">Full guide</a>.</p>
 </div>
-</dialog>
-
-<dialog id="folderinfo" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Folder contains</strong><button type="button" class="close" onclick="document.getElementById('folderinfo').close()" aria-label="Close">×</button></div>
-  <p class="lead">Restricts the search to PDFs whose folder path contains the text, so it is the way to search one part of the collection. The match is case-insensitive and applies to any part of the path, which means a subfolder and everything nested beneath it.</p>
-  <table>
-    <tr><td><code>Governance</code></td><td>files in a <em>Governance</em> folder, or any folder below it</td></tr>
-    <tr><td><code>Flexi\2024</code></td><td>a specific subfolder</td></tr>
-    <tr><td><em>(empty)</em></td><td>the whole collection</td></tr>
-  </table>
-  <p>The filter has nothing to bite on in a flat folder; it earns its keep once PDFs are organised into subfolders, which the indexer picks up automatically.</p>
-</div>
-</dialog>
-
-<dialog id="filenameinfo" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Filename contains</strong><button type="button" class="close" onclick="document.getElementById('filenameinfo').close()" aria-label="Close">×</button></div>
-  <p class="lead">Restricts the search to PDFs whose file name contains the text, case-insensitively. With files named <em>firstauthorYEAR</em>, this is the author filter:</p>
-  <table>
-    <tr><td><code>Foucault</code></td><td>everything by Foucault in the collection</td></tr>
-    <tr><td><code>Foucault2007</code></td><td>one work</td></tr>
-    <tr><td><code>2019</code></td><td>everything with 2019 in the name (the year filter is the better tool for ranges)</td></tr>
-  </table>
-  <p>It matches anywhere in the name, so <code>Smith</code> also finds <em>Goldsmith2015.pdf</em>. Only the file name is tested, not the folder; combine with the folder filter if you need both.</p>
-</div>
-</dialog>
-
-<dialog id="withininfo" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Search within these results</strong><button type="button" class="close" onclick="document.getElementById('withininfo').close()" aria-label="Close">×</button></div>
-  <p class="lead">Runs a new query over <em>only the documents in the current results</em>. A document qualifies if it matched the earlier query anywhere in its pages, so the two queries need not land on the same page. That is the difference from adding <code>AND</code> to the query, which demands both on one page.</p>
-  <table>
-    <tr><td><code>pastoral w/5 power</code> then <code>mentor*</code></td><td>pages about mentoring in the works that also discuss pastoral power</td></tr>
-    <tr><td><code>phenomenograph*</code> then <code>"variation theory"</code></td><td>the phrase, but only in the phenomenographic literature</td></tr>
-  </table>
-  <p>Refinements chain; the trail above the summary shows the steps and <strong>× back out</strong> returns to the previous set. Editing the main query and searching again keeps the restriction; <strong>Clear</strong> drops it. Export CSV respects it. Any <code>pre/N</code> in an earlier step is treated as <code>w/N</code> when choosing documents; the current query is always evaluated exactly.</p>
-</div>
-</dialog>
-
-<dialog id="yearinfo" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Year from – to</strong><button type="button" class="close" onclick="document.getElementById('yearinfo').close()" aria-label="Close">×</button></div>
-  <p class="lead">Restricts the search to PDFs published within the range, inclusive. The year is the four-digit year in the file name, so with files named <em>firstauthorYEAR</em> it is the publication year; the PDF's internal dates are not used.</p>
-  <table>
-    <tr><td><code>2015</code> – <code>2020</code></td><td>published 2015 to 2020</td></tr>
-    <tr><td><code>2020</code> – <em>(empty)</em></td><td>2020 onwards</td></tr>
-    <tr><td><em>(empty)</em> – <code>1999</code></td><td>up to 1999</td></tr>
-    <tr><td><code>2007</code> – <code>2007</code></td><td>that year only</td></tr>
-  </table>
-  <p>A file with no year in its name has no year, and is left out whenever a range is set. <em>Foucault2007.pdf</em> gives 2007; a suffix such as <em>Smith2019a.pdf</em> is fine.</p>
-</div>
-</dialog>
-
-<dialog id="rebuild" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Rebuild the index from scratch?</strong><button type="button" class="close" onclick="document.getElementById('rebuild').close()" aria-label="Close">×</button></div>
-  <p class="lead">This deletes the whole index and re-reads every PDF in the collection. It is the right step after a change to how files are indexed (for example the rule for deriving the year) or if the index seems inconsistent; it is not needed for new or changed files, which <strong>Update index</strong> handles in seconds.</p>
-  <table>
-    <tr><td>Time</td><td>as long as the very first indexing run: {{ '{:,}'.format(stats.docs) }} documents, {{ '{:,}'.format(stats.pages) }} pages at present</td></tr>
-    <tr><td>Searching meanwhile</td><td>works, but covers only the files re-indexed so far</td></tr>
-    <tr><td>Issues list</td><td>cleared and regenerated as files are re-examined</td></tr>
-    <tr><td>OCR text</td><td>discarded; run <strong>Update with OCR</strong> again afterwards for scanned files</td></tr>
-    <tr><td>Interrupting</td><td>safe; the next <strong>Update index</strong> carries on from where it stopped</td></tr>
-  </table>
-  <form method="post" action="{{ url_for('reindex') }}" class="confirm">
-    <input type="hidden" name="rebuild" value="1">
-    <button type="button" class="cancel" onclick="document.getElementById('rebuild').close()" autofocus>Cancel</button>
-    <button type="submit" class="danger">Delete the index and rebuild</button>
-  </form>
-</div>
-</dialog>
-
-<dialog id="busy" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>The index is busy</strong><button type="button" class="close" onclick="document.getElementById('busy').close()" aria-label="Close">×</button></div>
-  <p class="lead"><span id="busy-kind">{{ indexing.kind }}</span> has been running since <span id="busy-start">{{ indexing.started }}</span> and is at file <span id="busy-prog">{{ indexing.done }} of {{ indexing.total }}</span>:<br><code id="busy-cur">{{ indexing.current }}</code></p>
-  <p>Only one indexing job can run at a time, so the three buttons are locked until it finishes. Searching still works meanwhile. Come back when the progress bar at the top of the page has been replaced by the "Index updated" summary; the page refreshes itself at that point.</p>
-</div>
-</dialog>
-
-<dialog id="stemming" class="syntax">
-<div class="box">
-  <div class="syntax-head"><strong>Stemming or Exact</strong><button type="button" class="close" onclick="document.getElementById('stemming').close()" aria-label="Close">×</button></div>
-  <p class="lead"><strong>Stemming</strong> (the default) reduces every word to its stem before matching, so a search for one form finds the others:</p>
-  <table>
-    <tr><td><code>mentor</code></td><td>mentors, mentored, mentoring</td></tr>
-    <tr><td><code>care</code></td><td>caring, cared, cares</td></tr>
-    <tr><td><code>govern</code></td><td>governs, governed, governance, government</td></tr>
-    <tr><td><code>"pastoral power"</code></td><td>also <em>pastoral powers</em> — stemming applies inside phrases and proximity operands too</td></tr>
-  </table>
-  <p class="lead"><strong>Exact</strong> matches only the form you type: <code>mentor</code> finds <em>mentor</em> and nothing else. Use it when the inflection matters, when stemming casts too wide a net (<em>general</em> and <em>generalisation</em> share a stem), or when searching for a name.</p>
-  <p>Both modes are case-insensitive and accent-insensitive. Wildcards (<code>lead*</code>) work in either. Two separate indexes are kept, so switching costs nothing. <a href="{{ url_for('help_page') }}#stemming">More in the guide</a>.</p>
-</div>
-</dialog>
-
-
-
-{% if error %}<div class="error">{{ error }}</div>{% endif %}
-{% if not stats.docs and not indexing.running %}
-<div class="indexing">Nothing is indexed yet. Put the folders holding your PDFs in <code>config\config.json</code> under <code>"roots"</code> (use forward slashes, e.g. <code>"D:/Users/adam/Documents/Papers"</code>), then click <strong>Update index</strong> below.</div>
+{% endblock %}
+{% block body %}
+{% from "base.html" import info, popup, index_button with context %}
+{% if stats.rebuild_incomplete and not indexing.running %}
+<div class="notice">A rebuild started at {{ stats.rebuild_incomplete }} did not finish, so the index covers only the files read so far ({{ '{:,}'.format(stats.docs) }} documents). Press <strong>{{ W('index.update.button') }}</strong> below to carry on from where it stopped.</div>
 {% endif %}
 
-{% if not q and stats.docs and not error %}
+{{ popup('i-syntax', 'search.syntax') }}{{ popup('i-matching', 'search.matching') }}{{ popup('i-folder', 'search.folder') }}{{ popup('i-filename', 'search.filename') }}{{ popup('i-year', 'search.year') }}{{ popup('i-within', 'search.within') }}
+
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+{% if not stats.docs and not indexing.running %}<div class="notice" id="empty">{{ W('search.nothing-indexed.text') }}</div>{% endif %}
+
+{% if not q and stats.docs %}
 <section class="start" aria-label="Getting started">
-  <h2>Query examples</h2>
+  <h2>{{ W('search.examples.heading') }}</h2>
   <div class="chips">
-    <a href="{{ url_for('home', q='pastoral w/5 power') }}"><code>pastoral w/5 power</code> within 5 words, either order</a>
-    <a href="{{ url_for('home', q='pastoral pre/5 power') }}"><code>pastoral pre/5 power</code> in that order</a>
-    <a href="{{ url_for('home', q='"pastoral power"') }}"><code>"pastoral power"</code> exact phrase</a>
-    <a href="{{ url_for('home', q='(mentor OR coach) w/10 "pre-service teacher"') }}"><code>(mentor OR coach) w/10 "pre-service teacher"</code> groups as operands</a>
-    <a href="{{ url_for('home', q='leader*') }}"><code>leader*</code> prefix wildcard</a>
-    <a href="{{ url_for('home', q='mentoring NOT coaching') }}"><code>mentoring NOT coaching</code> exclude a term</a>
+    {% for query, name in [('pastoral w/5 power', 'near'), ('pastoral pre/5 power', 'order'), ('"pastoral power"', 'phrase'), ('(mentor OR coach) w/10 "pre-service teacher"', 'groups'), ('leader*', 'prefix'), ('mentoring NOT coaching', 'not')] %}<a href="{{ url_for('home', q=query) }}"><code>{{ query }}</code> {{ W('search.example-' ~ name ~ '.label') }}</a>
+    {% endfor %}
   </div>
-  <h2>Recent searches</h2>
+  <h2>{{ W('search.recent.heading') }}</h2>
   <ul class="recent" id="recent-list"></ul>
-  <p class="none" id="recent-none">None yet in this browser.</p>
+  <p class="muted small" id="recent-none">{{ W('search.recent-none.label') }}</p>
 </section>
 {% endif %}
 
 {% if result %}
+<div class="sheet" id="results">
 {% if f.within %}
-<div class="within-trail">within results for
-  {% for w in f.within %}<span class="step"><code>{{ w }}</code></span>{% if not loop.last %} › {% endif %}{% endfor %}
-  <a class="drop" href="{{ url_for('home', q=f.within[-1], within=f.within[:-1], stem=(1 if f.stem else 0), sort=f.sort, folder=f.folder, filename=f.filename, year_from=f.year_from, year_to=f.year_to) }}" title="Step back out to the previous results">× back out</a>
+<div class="trail">within results for {% for w in f.within %}<code>{{ w }}</code>{% if not loop.last %} › {% endif %}{% endfor %}
+  <a href="{{ url_for('home', q=f.within[-1], within=f.within[:-1], stem=(1 if f.stem else 0), sort=f.sort, folder=f.folder, filename=f.filename, year_from=f.year_from, year_to=f.year_to) }}" title="Go back to the results before">× back out</a>
 </div>
 {% endif %}
 <div class="summary">
-  <strong>{{ result.page_hits }} page hit{{ '' if result.page_hits == 1 else 's' }} in {{ result.docs|length }} document{{ '' if result.docs|length == 1 else 's' }}</strong>
-  {% if result.truncated %}<span>(showing the first 2000 pages by relevance)</span>{% endif %}
-  {% if result.page_hits %}<a href="{{ url_for('export_csv', **request.args) }}">Export CSV</a>
-  <a href="#" id="copy-names" title="Copy the file names of these documents (your citation keys) to the clipboard, comma-separated" onclick="return copyNames(this)">copy file names</a>
-  <script>
-    var RESULT_NAMES = {{ result.docs|map(attribute='filename')|map('replace', '.pdf', '')|list|tojson }};
-    function copyNames(a){
-      navigator.clipboard.writeText(RESULT_NAMES.join(', ')).then(function(){
-        var t=a.textContent; a.textContent='copied '+RESULT_NAMES.length+' names'; setTimeout(function(){a.textContent=t;},1800);
-      }, function(){ prompt('Copy the file names:', RESULT_NAMES.join(', ')); });
-      return false;
-    }
-  </script>{% endif %}
-  {% if result.page_hits %}<span class="toggle-all"><a href="#" onclick="return toggleAll(true)">expand all</a> · <a href="#" onclick="return toggleAll(false)">collapse all</a></span>{% endif %}
-  <details class="fts"><summary title="The FTS5 expression the query was translated into">query as sent</summary><code>{{ result.fts }}</code></details>
+  <strong>{{ '{:,}'.format(result.page_hits) }} page hit{{ '' if result.page_hits == 1 else 's' }} in {{ '{:,}'.format(result.docs|length) }} document{{ '' if result.docs|length == 1 else 's' }}</strong>
+  {% if result.truncated %}<span>(the first 2,000 pages by relevance)</span>{% endif %}
+  {% if result.page_hits %}<a href="{{ url_for('export_csv', **request.args) }}">{{ W('search.export.button') }}</a>
+  <button type="button" class="link" id="copy-names" title="{{ Wt('search.copy-names.hint') }}" data-names="{{ result.docs|map(attribute='filename')|map('replace', '.pdf', '')|join(', ') }}">{{ W('search.copy-names.button') }}</button>
+  <span><button type="button" class="link" data-all="1">{{ W('search.expand-all.button') }}</button> · <button type="button" class="link" data-all="">{{ W('search.collapse-all.button') }}</button></span>{% endif %}
+  <details><summary title="{{ Wt('search.as-sent.hint') }}">{{ W('search.as-sent.label') }}</summary><code>{{ result.fts }}</code></details>
   {% if result.docs|length > 1 %}
-  <form class="within" method="get" action="{{ url_for('home') }}" title="Run a new query over only these {{ result.docs|length }} documents">
+  <form class="within" method="get" action="{{ url_for('home') }}">
     {% for w in f.within %}<input type="hidden" name="within" value="{{ w }}">{% endfor %}
     <input type="hidden" name="within" value="{{ q }}">
     <input type="hidden" name="stem" value="{{ 1 if f.stem else 0 }}">
@@ -306,23 +73,24 @@
     {% if f.filename %}<input type="hidden" name="filename" value="{{ f.filename }}">{% endif %}
     {% if f.year_from %}<input type="hidden" name="year_from" value="{{ f.year_from }}">{% endif %}
     {% if f.year_to %}<input type="hidden" name="year_to" value="{{ f.year_to }}">{% endif %}
-    <label>search within these results <input type="text" name="q" spellcheck="false" autocomplete="off"></label>
-    <button type="submit">Go</button>
-    <button type="button" class="info small" onclick="document.getElementById('withininfo').showModal()" title="About searching within results" aria-label="About searching within results">i</button>
+    <label>{{ W('search.within.label') }} <input type="text" name="q" spellcheck="false" autocomplete="off"></label>
+    <button type="submit" class="within-go">{{ W('search.within.button') }}</button>{{ info('i-within', 'search.within') }}
   </form>
   {% endif %}
 </div>
+{% if not result.page_hits %}<div class="none-found" style="padding-top:12px">{{ W('search.none.text') }}</div>{% endif %}
 
 {% for d in result.docs %}
 <article class="doc">
   <details class="hits-wrap">
   <summary class="row">
-    {% set p0 = d.pages[0] %}<span class="title" title="{{ d.filename }}"><a href="{{ url_for('page_text', page_id=p0.page_id, q=q, stem=(1 if f.stem else 0)) }}" target="pane" data-pdf="{{ url_for('view_pdf', doc_id=d.doc_id, page=p0.page_no, hl=hl) }}">{{ d.filename }}</a></span>
-    <span class="pp">{{ d.npages }} pp · {{ d.pages|length }} hit page{{ '' if d.pages|length == 1 else 's' }} <span class="caret" title="Show the hit pages"></span></span>
-    {% set sub = d.folder|relfolder %}<span class="folder" title="{{ d.folder }}">{{ sub }}</span>
+    {% set p0 = d.pages[0] %}<span class="caret"></span>
+    <span class="title" title="{{ d.filename }}"><a href="{{ url_for('page_text', page_id=p0.page_id, q=q, stem=(1 if f.stem else 0)) }}" target="pane" data-pdf="{{ url_for('view_pdf', doc_id=d.doc_id, page=p0.page_no, hl=hl) }}">{{ d.filename }}</a></span>
+    <span class="pp">{{ d.npages }} pp · {{ d.pages|length }} hit page{{ '' if d.pages|length == 1 else 's' }}</span>
+    <span class="folder" title="{{ d.folder }}">{{ d.folder|relfolder }}</span>
     {% if not server_mode %}<span class="acts">
-      <button onclick="return fire('{{ url_for('open_pdf', doc_id=d.doc_id, page=d.pages[0].page_no) }}')" title="Open in your default PDF application">open in app</button>
-      <button onclick="return fire('{{ url_for('reveal', doc_id=d.doc_id) }}')" title="Show in Explorer">show in folder</button>
+      <button type="button" data-do="{{ url_for('open_pdf', doc_id=d.doc_id, page=p0.page_no) }}" title="{{ Wt('search.open-in-app.hint') }}">{{ W('search.open-in-app.button') }}</button>
+      <button type="button" data-do="{{ url_for('reveal', doc_id=d.doc_id) }}" title="{{ Wt('search.show-in-folder.hint') }}">{{ W('search.show-in-folder.button') }}</button>
     </span>{% endif %}
   </summary>
   <ul class="hits">
@@ -331,33 +99,38 @@
       {% set pdf_url = url_for('view_pdf', doc_id=d.doc_id, page=p.page_no, hl=hl) %}{% set txt_url = url_for('page_text', page_id=p.page_id, q=q, stem=(1 if f.stem else 0)) %}
       <span class="pg"><a href="{{ txt_url }}" target="pane" data-pdf="{{ pdf_url }}">p. {{ p.page_no }}</a></span>
       <span class="snip"><a href="{{ txt_url }}" target="pane" data-pdf="{{ pdf_url }}">{{ p.snippet|safe }}</a></span>
-      <span class="txt"><a href="{{ txt_url }}" target="pane" class="textlink" data-pdf="{{ pdf_url }}" title="Show the indexed text of this page">page text</a></span>
+      <span class="txt"><a href="{{ txt_url }}" target="pane" class="textlink" data-pdf="{{ pdf_url }}" title="{{ Wt('search.page-text.hint') }}">{{ W('search.page-text.button') }}</a></span>
     </li>
   {% endfor %}
   </ul>
   </details>
 </article>
 {% endfor %}
+</div>
 {% endif %}
 
-<div class="admin">
-  <div class="paths">
-    <div><span>Index folders</span>{{ stats.roots|join('; ') }} <em>(edit {{ 'config/config.json on the server' if server_mode else 'config\\config.json' }} to change)</em></div>
-    <div><span>Program location</span>{{ stats.program_dir }}</div>
-    <div><span>Index</span>{{ stats.db_path }}</div>
-    <div><span>Version</span>{{ version }} <em>(app\version.py; history in docs\CHANGELOG.md)</em></div>
-    <div class="credits"><span>Built with</span>Python, Flask, PyMuPDF, SQLite FTS5, PDF.js and Tesseract · <a href="{{ url_for('help_page') }}#licences">acknowledgements &amp; licences</a></div>
-  </div>
-  <div class="actions">
-  {% if indexing.running %}
-    <button type="button" class="locked" onclick="showBusy()">Update index</button>
-    <button type="button" class="locked" onclick="showBusy()">Update with OCR</button>
-    <button type="button" class="locked" onclick="showBusy()">Rebuild from scratch</button>
-  {% else %}
-    <form method="post" action="{{ url_for('reindex') }}"><button>Update index</button></form>
-    <form method="post" action="{{ url_for('reindex') }}"><input type="hidden" name="ocr" value="1"><button>Update with OCR</button></form>
-    <button type="button" onclick="document.getElementById('rebuild').showModal()">Rebuild from scratch</button>
-  {% endif %}
-  </div>
+<div class="index-line" id="index-line"{% if not q %} style="margin-top:28px"{% endif %}>
+  <span>{{ '{:,}'.format(stats.docs) }} documents · {{ '{:,}'.format(stats.pages) }} pages · last updated {{ stats.last_indexed }}</span>
+  {% if not indexing.running %}{{ index_button('update', 'search') }}{% endif %}
+  <a href="{{ url_for('settings_page') }}#index">{{ W('index.more.label') }}</a>
 </div>
+{% endblock %}
+{% block pane %}
+<div id="pane">
+  <div class="grip" id="pane-grip" title="{{ Wt('pane.resize.hint') }}"></div>
+  <div class="bar" id="pane-bar">
+    <span class="name" id="pane-name"></span>
+    <span class="links">
+      <a id="pane-txt" href="#" target="pdfviewer" title="{{ Wt('pane.text.hint') }}" hidden>{{ W('pane.text.button') }}</a>
+      <a id="pane-pdf" href="#" target="pdfviewer" title="{{ Wt('pane.pdf.hint') }}">{{ W('pane.pdf.button') }}</a>
+      <a id="pane-pop" href="#" target="_blank" title="{{ Wt('pane.tab.hint') }}">{{ W('pane.tab.button') }}</a>
+      <button type="button" id="pane-close">{{ W('pane.close.button') }}</button>
+    </span>
+  </div>
+  <iframe id="pane-frame" name="pdfviewer" title="The page of the hit"></iframe>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>var QUERY = {{ q|tojson }};</script>
+<script src="{{ url_for('static', filename='results.js', v=version) }}"></script>
 {% endblock %}

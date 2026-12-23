@@ -1,43 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Extraction issues – PDFSearch{% endblock %}
-{% block header %}<span class="stats"><a href="{{ url_for('home') }}">← back to search</a></span>{% endblock %}
+{% set here = 'issues' %}
+{% block title %}Issues – PDFSearch{% endblock %}
 {% block body %}
-<style>
-  .iss h2 { font-size:16px; margin:26px 0 4px; }
-  .iss h2 small { font-weight:normal; color:var(--muted); font-size:13px; }
-  .iss p.what { margin:0 0 8px; color:var(--muted); font-size:13.5px; max-width:80ch; }
-  .iss table { border-collapse:collapse; width:100%; font-size:13.5px; background:var(--surface); border:1px solid var(--line); }
-  .iss td { padding:6px 10px; border-top:1px solid var(--line); vertical-align:top; }
-  .iss td.sev { width:14px; }
-  .iss td.when { white-space:nowrap; color:var(--muted); font-size:12.5px; }
-  .iss .err { color:#b91c1c; } .iss .warn { color:#b45309; }
-  .iss td.file { white-space:nowrap; }
-  .iss td.file span { display:block; color:var(--muted); font-size:11.5px; white-space:normal; }
-  .iss button { font-size:12px; padding:1px 8px; border:1px solid var(--border); background:var(--surface); border-radius:6px; cursor:pointer; }
-  @media (max-width: 820px) {
-    .iss td.file { white-space:normal; overflow-wrap:anywhere; }
-    .iss td { padding:5px 6px; }
-  }
-</style>
-<div class="iss">
-<p class="summary"><strong>{{ total }} file{{ '' if total == 1 else 's' }} with extraction problems</strong>
-  {% if total %}<a href="{{ url_for('issues_csv') }}">Export CSV</a>{% endif %}
-  <span>of {{ '{:,}'.format(stats.docs) }} indexed</span></p>
-{% if not total %}<p>Every file in the collection yielded usable text. Nothing to do.</p>{% endif %}
+<h1>{{ W('issues.heading') }}</h1>
+<p class="lede">{{ W('issues.sub-heading') }}</p>
+{% if not total %}<div class="good">{{ W('issues.none.text') }}</div>
+{% else %}
+<div class="index-line" style="margin-bottom:12px"><strong>{{ total }} file{{ '' if total == 1 else 's' }}</strong><span>of {{ '{:,}'.format(stats.docs) }} indexed</span>
+  <span><span class="dot error-dot">●</span> {{ W('issues.nothing-indexed.label') }}</span><span><span class="dot warn-dot">●</span> {{ W('issues.partly.label') }}</span>
+  <a href="{{ url_for('issues_csv') }}">{{ W('issues.export.button') }}</a></div>
+{% endif %}
 {% for type, items in groups.items() %}
-<h2>{{ labels[type][0] if type in labels else type }} <small>{{ items|length }}</small></h2>
-<p class="what">{{ labels[type][1] if type in labels else '' }} <span class="err">●</span> nothing usable indexed &nbsp; <span class="warn">●</span> partly indexed</p>
-<table>
+<div class="card iss">
+<h2>{{ labels[type][0] if type in labels else type }} <span class="pill warn">{{ items|length }}</span></h2>
+<p class="small muted">{{ labels[type][1] if type in labels else '' }}</p>
+<table class="list">
 {% for it in items %}
 <tr>
-  <td class="sev {{ 'err' if it.severity == 'error' else 'warn' }}" title="{{ 'Nothing usable indexed' if it.severity == 'error' else 'Partly indexed' }}">●<span class="vh">{{ 'nothing usable indexed' if it.severity == 'error' else 'partly indexed' }}</span></td>
-  <td class="file">{{ it.filename }}<span>{{ it.path }}</span></td>
-  <td>{{ it.details }}{% if it.pages %}<br><span style="color:var(--muted)">pages {{ it.pages }}</span>{% endif %}</td>
-  <td class="when" title="When the problem was last recorded">{{ it.when }}</td>
-  <td style="white-space:nowrap">{% if server_mode %}{% if it.doc_id %}<a href="{{ url_for('view_pdf', doc_id=it.doc_id, page=1) }}" target="_blank">view</a>{% endif %}{% elif it.doc_id %}<button onclick="return fire('{{ url_for('open_pdf', doc_id=it.doc_id) }}')">open</button> <button onclick="return fire('{{ url_for('reveal', doc_id=it.doc_id) }}')">folder</button>{% else %}<button onclick="return fire('{{ url_for('open_path', p=it.path) }}')">open</button>{% endif %}</td>
+  {% set lost = it.severity == 'error' %}<td title="{{ Wt('issues.nothing-indexed.label' if lost else 'issues.partly.label') }}"><span class="dot {{ 'error-dot' if lost else 'warn-dot' }}">●</span><span class="vh">{{ W('issues.nothing-indexed.label' if lost else 'issues.partly.label') }}</span></td>
+  <td class="file"><strong>{{ it.filename }}</strong><span>{{ it.path }}</span></td>
+  <td>{{ it.details }}{% if it.pages %}<br><span class="muted small">pages {{ it.pages }}</span>{% endif %}</td>
+  <td class="when nowrap muted small" title="When the problem was last recorded">{{ it.when }}</td>
+  <td class="nowrap">{% if server_mode %}{% if it.doc_id %}<a href="{{ url_for('view_pdf', doc_id=it.doc_id, page=1) }}" target="_blank">{{ W('issues.view.button') }}</a>{% endif %}{% elif it.doc_id %}<button type="button" data-do="{{ url_for('open_pdf', doc_id=it.doc_id) }}">{{ W('issues.open.button') }}</button> <button type="button" data-do="{{ url_for('reveal', doc_id=it.doc_id) }}">{{ W('issues.folder.button') }}</button>{% else %}<button type="button" data-do="{{ url_for('open_path', p=it.path) }}">{{ W('issues.open.button') }}</button>{% endif %}</td>
 </tr>
 {% endfor %}
 </table>
-{% endfor %}
 </div>
+{% endfor %}
 {% endblock %}

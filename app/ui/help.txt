@@ -1,0 +1,393 @@
+# PDFSearch: Help
+#
+# This file is the text of PDFSearch's Help page. It is laid out as wording.txt is, beside it in
+# this folder, and as Qualcite's help.txt is.
+#
+# To change Help: change the words here, save the file, and reload Help (F5). PDFSearch does not
+# need to be started again.
+#
+#
+# HOW THE FILE IS LAID OUT
+#
+#   [help.heading] and [help.sub-heading] are the top of the page. Then each section of Help is two
+#   entries, in the order the page shows them:
+#
+#       [help.naming.heading]
+#       File naming: what the system expects
+#
+#       [help.naming.text]
+#       The words of the section ...
+#
+#   Change the words. Do not change the names: the middle part of a name (naming) is the section's
+#   address, and other pages link to it. To move a section, move its entries together. A line that
+#   begins with one # is a note. It is shown nowhere.
+#
+#   An entry whose name ends in .text-on-server takes the place of .text on the shared copy on the
+#   University server. If you change one, look at the other.
+#
+#
+# IN THE WORDS
+#
+#   `w/5`      between backticks: shown as something typed, a file or a folder
+#   *page*     between single stars: italic
+#   **Stop**   between double stars: bold
+#   <kbd>Esc</kbd>  a key; <br> a new line; <a href="#naming">...</a> a link:
+#              change the words between, leave the rest
+#
+#
+# IN A SECTION, a blank line starts a new block. A block that begins with
+#
+#   Term | what it means        is a table: one row a line
+#   `query` {try} | meaning     the same, with a link that runs the query
+#   - words                     is a list: one item a line
+#   1. words                    is a numbered list (the numbers count themselves)
+#   > words                     is a note, set apart
+#   ~ words                     is small print
+#   ## Words {#word}            is a small heading, with its own address. Keep the
+#                               part in curly brackets
+#   <                           is HTML, shown as written
+#   anything else               is a paragraph
+#
+#
+# IF A NAME IN SQUARE BRACKETS SHOWS ON THE PAGE
+#
+#   PDFSearch could not find that name in this file. Put it back, as the page shows it, with its
+#   words under it.
+
+
+[help.heading]
+Help
+
+[help.sub-heading]
+How to search, read what is found, and look after the index.
+
+
+[help.what.heading]
+What PDFSearch is
+
+[help.what.text]
+PDFSearch searches the text of every page of your PDF collection, and opens a hit at its page with the words marked.
+
+- **Proximity is what it is for.** `pastoral w/5 power` finds the two words within five words of each other; `pastoral pre/5 power` finds them in that order. See <a href="#proximity">Proximity</a>.
+- **Everything stays on this computer.** The PDFs are read where they are and never changed. The index is a file in PDFSearch's own folder. Nothing is sent anywhere.
+- **The file name is the reference.** Files named `Foucault2007.pdf` can be filtered by author and by year. See <a href="#naming">File naming</a>.
+
+~ The line at the bottom of every page gives the version. The − and + at the top make the pages smaller or larger.
+
+[help.what.text-on-server]
+PDFSearch searches the text of every page of a PDF collection, and opens a hit at its page with the words marked. This is the shared copy on a University server, reached with a password.
+
+- **Proximity is what it is for.** `pastoral w/5 power` finds the two words within five words of each other; `pastoral pre/5 power` finds them in that order. See <a href="#proximity">Proximity</a>.
+- **The file name is the reference.** Files named `Foucault2007.pdf` can be filtered by author and by year. See <a href="#naming">File naming</a>.
+
+[help.starting.heading]
+Starting and stopping
+
+[help.starting.text]
+- **Start:** double-click the *PDFSearch* shortcut on the Desktop, or `PDFSearch-RUN.bat` in the PDFSearch folder. It opens in a window of its own.
+- **Stop:** close that window. If the index is being worked on, PDFSearch finishes that first and then stops by itself.
+- **Start it again while it is running** and its window comes to the front.
+- **A link to a website** opens in your everyday browser.
+
+## If the window is not what you want {#console}
+
+`PDFSearch-RUN.bat console` starts it as before version 1.12: a purple console window that shows each file as it is indexed, with PDFSearch in your browser at `http://localhost:5055/`. You can also open that address in a browser while PDFSearch is in its own window. If Microsoft Edge is not on the computer, PDFSearch opens in the browser by itself and says so.
+
+> The window keeps its own list of recent searches and its own choices under *Reading a hit*, apart from those of your browser.
+
+## Keys in the window {#keys}
+
+<kbd>Ctrl</kbd>+<kbd>F</kbd> | find words on the page
+<kbd>Ctrl</kbd>+<kbd>P</kbd> | print
+<kbd>Alt</kbd>+<kbd>←</kbd> | back to the page before
+
+[help.starting.text-on-server]
+Open the address in a browser and give the user name and password. There is nothing to install and nothing to stop.
+
+[help.naming.heading]
+File naming: what the system expects
+
+[help.naming.text]
+PDFSearch takes almost nothing from a PDF's internal metadata, which in a collection like this is unreliable (publishers' files routinely carry a DOI, a typesetter's job number, or nothing at all as the "title"). It relies instead on the **file name** and the **folder**, and several features work only if those follow a convention.
+
+`FirstauthorYEAR.pdf`<br>`Foucault2007.pdf`, `Smith2019a.pdf`, `Smith2019b.pdf` | The file name is the document's **title** in the results list, so it should identify the work at a glance. The **year** is the first four-digit number between 1800 and 2099 found in the name; a letter suffix for same-year works is fine. The year filter, and the year column in the CSV export, use nothing else: a file with no year in its name has no year and is excluded whenever a year range is set. Avoid other four-digit numbers earlier in the name (`ISBN1234...`, a page range, a volume number) or they will be taken for the year.
+filename contains `Foucault` | The **filename filter** is a plain substring match, so consistent author spelling in file names is what makes it a reliable author filter: `Foucault` gathers all of his works, `Foucault2007` one of them. `Foucault_M` in some files and `Foucault` in others would still be found by `Foucault`; `Focault` would not.
+sub-folders by theme or project<br>`PDFs\Governance\`, `PDFs\Phenomenography\` | The **folder filter** matches any part of the folder path, so organising the root into themed sub-folders gives you a one-word way to confine a search. The results list shows the sub-folder relative to the configured root (nothing for files in the root itself). Folder names are not searched as text; only the path is matched.
+text layer present | Searching is over the text PyMuPDF extracts from each page. A scanned PDF with no text layer yields nothing unless **Update with OCR** is run; the <a href="issues">Issues</a> page lists such files. The **page text** view in the split pane shows exactly what was indexed for any page.
+
+Renaming or moving a file is picked up by the next **Update index** (the file is re-indexed under its new name), so the convention can be applied gradually; nothing needs rebuilding.
+
+[help.basics.heading]
+Basics
+
+[help.basics.text]
+Type a query and press Enter. The unit of retrieval is the *page*: a page is returned when it satisfies the whole query, and every term you ask for must appear on that same page. Searching is case-insensitive and accent-insensitive (`Foucault`, `foucault` and `FOUCAULT` are the same; `Pédagogie` matches `pedagogie`). Punctuation is ignored, so `pre-service` is indexed as the two words `pre` and `service` and is best searched as the phrase `"pre-service"`.
+
+`pastoral` {try} | contain the word *pastoral* (and, with stemming on, *pastorally*)
+`pastoral power` {try} | contain both words, anywhere on the page, in any order
+`"pastoral power"` {try} | contain the exact phrase
+`pastoral w/5 power` {try} | contain the two words within five words of each other
+
+[help.boolean.heading]
+Boolean operators
+
+[help.boolean.text]
+Words placed side by side are joined with AND. `OR` finds pages with either term; `NOT` removes pages containing the term that follows it. Operators are recognised in upper or lower case (`or` works like `OR`), so if you need to search for the actual words *and*, *or* or *not*, put them in a phrase: `"not knowing"`.
+
+`mentoring AND internship` {try} | both words on the page (same as `mentoring internship`)
+`mentoring OR coaching` {try} | either word
+`mentoring NOT coaching` {try} | *mentoring* present and *coaching* absent
+`(mentoring OR coaching) AND internship` {try} | parentheses group terms
+`internship NOT (coaching OR supervision)` {try} | exclude pages with either excluded word
+
+`NOT` is binary, as in Acrobat: it must follow something to subtract from. A query beginning with `NOT` is rejected.
+
+[help.phrases.heading]
+Phrases and wildcards
+
+[help.phrases.text]
+`"community of practice"` {try} | the words in that order, adjacent
+`lead*` {try} | any word beginning *lead*: lead, leads, leader, leaders, leadership, leading
+`"faith-based school*"` {try} | a phrase may end in a wildcard word
+`govern* NOT government` {try} | wildcards combine with any operator
+
+The asterisk is a *prefix* wildcard and can only end a word; `*ship` and `le*d` are not supported. A very short prefix such as `a*` matches an enormous number of words and will be slow.
+
+[help.proximity.heading]
+Proximity
+
+[help.proximity.text]
+Proximity operators are the reason this tool exists. Distance is the number of intervening words allowed, so `pastoral w/0 power` means adjacent (in either order) and `pastoral w/1 power` also allows *pastoral <u>and</u> power*.
+
+`pastoral w/5 power` {try} | *pastoral* and *power* within five words of each other, in either order
+`pastoral pre/5 power` {try} | *pastoral* **followed by** *power* within five words
+`"pastoral power" w/20 foucault` {try} | a phrase as an operand
+`(mentor* OR coach*) w/10 "pre-service teacher"` {try} | a group of alternatives as an operand: any of them within ten words of the phrase
+`leader w/8 (care OR caring OR compassion)` {try} | the group may be on either side
+`principal pre/3 leads pre/6 staff` {try} | a chain: each term follows the previous within the stated distance
+`mentor w/5 power NOT discipline` {try} | proximity results can be combined with Boolean operators
+`(pastoral w/3 power) OR (pastoral w/3 care)` {try} | parenthesise proximity expressions to combine them
+
+Rules for proximity operands. An operand may be a single word, a wildcard word, a quoted phrase, or a parenthesised list of those joined by `OR`. It may not be an arbitrary Boolean expression: `(a AND b) w/5 c` is rejected because there is no single position for *a AND b* to be near. A chain must use one operator throughout (`w/` or `pre/`, not both); the largest distance in the chain is applied to the whole chain by the index and then each link is checked exactly.
+
+How ordered proximity works. The index engine (SQLite FTS5) supports unordered NEAR natively. For `pre/N`, candidate pages are first fetched with the unordered test and then each is checked against the word positions recorded in the index, so that only pages where the left operand precedes the right within N words survive. This is exact, and fast enough that you will rarely notice it, but a `pre/` query over very common words on a large collection is the slowest kind of query the tool runs.
+
+What Acrobat calls "proximity" corresponds to `w/N` with N set in its preferences; dtSearch's `w/N` and `pre/N` are the same as here.
+
+[help.precedence.heading]
+Precedence and parentheses
+
+[help.precedence.text]
+Operators bind in this order, tightest first: `w/` and `pre/`; then `NOT`; then `AND` (including the implicit AND between adjacent terms); then `OR`. So `a OR b AND c` means `a OR (b AND c)`, and `a w/3 b OR c` means `(a w/3 b) OR c`. When in doubt, use parentheses; **query as sent**, beside the hit count, shows the exact expression the engine ran, so you can confirm your query was read as you intended.
+
+[help.stemming.heading]
+Stemming and exact matching
+
+[help.stemming.text]
+The *matching* control chooses between two indexes. *Stemming* (the default) reduces words to their stem with the Porter algorithm, so `mentor` finds mentors, mentored and mentoring; `care` finds caring and cared; `govern` finds governs, governed, governing, governance and government, which all share the stem *govern*. *Exact* matches only the form you typed. Stemming applies inside phrases and proximity operands too: `"mentoring relationship"` in stemmed mode also finds *mentored relationships*.
+
+In stemmed mode a wildcard word is itself stemmed before being matched as a prefix of the stems in the index, so `leading*` and `lead*` behave alike; in exact mode the prefix is matched against the words as written. Stemming can occasionally be broader than you expect (*general* and *generalisation* share a stem); switch to Exact when precision matters.
+
+[help.filters.heading]
+Filters
+
+[help.filters.text]
+folder contains | only PDFs whose folder path contains the text, e.g. `Governance` or `2024`. Useful when a collection is organised by project.
+filename contains | only PDFs whose file name contains the text, case-insensitively. With files named *firstauthorYEAR*, `Foucault` restricts a search to that author's works and `Foucault2007` to one of them.
+year from / to | the publication year, read from the four digits in the file name (`Foucault2007.pdf` → 2007; a suffix such as `Smith2019a.pdf` is fine). A file with no year in its name has no year and is left out whenever a year range is set. The PDF's internal creation date is not used. See <a href="#naming">File naming</a>.
+
+[help.results.heading]
+Reading the results
+
+[help.results.text]
+Hits are grouped by document and ordered by relevance (BM25), the document's best page deciding its place. *sort by* offers year or file name instead.
+
+- **A document is one row**: its file name, its pages, how many of them have hits, and its sub-folder. Click the row to unfold its hits, and again to fold it. *expand all* and *collapse all* do this for every document.
+- **A hit is a page**: a snippet of about forty words with the matched words marked. On a page with many matches the snippet may not show every one.
+- **Click a snippet or a page number** and the page opens in a pane: below the results, or beside them if you choose so on the <a href="settings">Settings</a> page. Drag the edge of the pane to resize it.
+- **The matches of the snippet you clicked are outlined**, so that they are told apart from the page's other matches. In the PDF viewer this depends on the page's text layer, and a poorly scanned page may defeat it.
+
+## The pane: page text, or the PDF {#pane}
+
+The pane shows the *page text* first: the text exactly as it was indexed. It opens at once, it shows why the page matched, and for a scanned page it is the only way to see what OCR produced.
+
+**open PDF here** | shows the page itself in the pane, in the built-in viewer, with the query words highlighted. Further hits in the same paper then open in the viewer too; a hit in another paper goes back to the view you start with
+**open text page here** | goes back to the text
+**open PDF in tab** | opens the viewer in a window or tab of its own
+**close** | closes the pane; <kbd>Esc</kbd> does the same
+
+Below the results, the pane also closes when you click outside it. Beside the results it stays for as long as there are results.
+
+## From the keyboard {#keyboard}
+
+Click a snippet or a file name, or reach one with <kbd>Tab</kbd>. Then:
+
+<kbd>↓</kbd> <kbd>↑</kbd> | the next or the previous hit, which opens in the pane; past the last hit of a document, the next document
+<kbd>→</kbd> | unfold the document
+<kbd>←</kbd> | fold it
+<kbd>Enter</kbd> | open the hit
+<kbd>Esc</kbd> | close the pane
+
+## Taking results elsewhere {#export}
+
+- **Export CSV** saves the whole list (up to 10,000 page hits) with file, folder, title, author, year, page, snippet and path, for Excel or NVivo. Matches are in square brackets.
+- **copy file names** puts the names of the documents found, which are your citation keys, on the clipboard.
+- **recent searches** re-runs one of your last ten queries with the filters it had. **Clear** empties the search page.
+
+## Opening the file itself {#opening}
+
+- **open in app** opens the PDF in the program Windows uses for PDFs. Windows cannot be given the page, so use the pane to land on it.
+- **show in folder** opens File Explorer with the file selected.
+
+[help.results.text-on-server]
+Hits are grouped by document and ordered by relevance (BM25), the document's best page deciding its place. *sort by* offers year or file name instead.
+
+- **A document is one row**: its file name, its pages, how many of them have hits, and its sub-folder. Click the row to unfold its hits, and again to fold it. *expand all* and *collapse all* do this for every document.
+- **A hit is a page**: a snippet of about forty words with the matched words marked. On a page with many matches the snippet may not show every one.
+- **Click a snippet or a page number** and the page opens in a pane: below the results, or beside them if you choose so on the <a href="settings">Settings</a> page. Drag the edge of the pane to resize it.
+- **The matches of the snippet you clicked are outlined**, so that they are told apart from the page's other matches. In the PDF viewer this depends on the page's text layer, and a poorly scanned page may defeat it.
+
+## The pane: page text, or the PDF {#pane}
+
+The pane shows the *page text* first: the text exactly as it was indexed. It opens at once, it shows why the page matched, and for a scanned page it is the only way to see what OCR produced.
+
+**open PDF here** | shows the page itself in the pane, in the built-in viewer, with the query words highlighted. Further hits in the same paper then open in the viewer too; a hit in another paper goes back to the view you start with
+**open text page here** | goes back to the text
+**open PDF in tab** | opens the viewer in a window or tab of its own
+**close** | closes the pane; <kbd>Esc</kbd> does the same
+
+Below the results, the pane also closes when you click outside it. Beside the results it stays for as long as there are results.
+
+## From the keyboard {#keyboard}
+
+Click a snippet or a file name, or reach one with <kbd>Tab</kbd>. Then:
+
+<kbd>↓</kbd> <kbd>↑</kbd> | the next or the previous hit, which opens in the pane; past the last hit of a document, the next document
+<kbd>→</kbd> | unfold the document
+<kbd>←</kbd> | fold it
+<kbd>Enter</kbd> | open the hit
+<kbd>Esc</kbd> | close the pane
+
+## Taking results elsewhere {#export}
+
+- **Export CSV** saves the whole list (up to 10,000 page hits) with file, folder, title, author, year, page, snippet and path, for Excel or NVivo. Matches are in square brackets.
+- **copy file names** puts the names of the documents found, which are your citation keys, on the clipboard.
+- **recent searches** re-runs one of your last ten queries with the filters it had. **Clear** empties the search page.
+
+## Opening the file itself {#opening}
+
+The PDFs are on the server, so the built-in viewer is the way to read them. Its download button saves a copy.
+
+[help.within.heading]
+Searching within results
+
+[help.within.text]
+When a search returns more than one document, the summary line offers **search within these results**. Type a new query there and the search is run over *only the documents the current results came from*. The restriction is at the document level: a document qualifies if it matched the earlier query anywhere, not necessarily on the same page as the new one. This is different from adding `AND` to the query, which demands both on the same page. Try `pastoral w/5 power`, then within those results `mentor*`: you get the pages about mentoring in the works that also discuss pastoral power.
+
+Refinements chain: searching within the refined results narrows the document set again, and the trail above the summary (`pastoral w/5 power › mentor*`) shows the steps, with **× back out** returning to the previous set. While a trail is active, editing the main query box and searching again keeps the restriction; use **Clear** or back out to drop it. The earlier queries are applied at engine level, so an ordered `pre/N` in an earlier step is treated as the unordered `w/N` for the purpose of choosing documents; the current query is always evaluated exactly. Export CSV respects the restriction.
+
+[help.index.heading]
+The index
+
+[help.index.text]
+The index is on the <a href="settings#index">Settings</a> page, in the card *The index*, with *Update index* on the search page as well.
+
+**Update index** | reads new and changed files, and drops files that have been deleted, moved or renamed. Everything else is left alone, so it is safe to run as often as you like
+**Update with OCR** | the same, and reads scanned pages with Tesseract
+**Rebuild from scratch** | deletes the index and reads every PDF again. Seldom needed: only if the index seems wrong
+
+- Searching works while the index is being worked on.
+- **Stop** ends the work after the file in hand. What has been read is kept, and the next update carries on from there.
+- A folder that cannot be reached (a drive not mapped today) does not empty the index: its files are kept until it can be seen again.
+- On a computer where Setup has registered it, the index is also updated by itself every two hours. The Settings page says when the last update was and who started it.
+
+## What OCR reads {#ocr}
+
+OCR is run over three kinds of page:
+
+- pages with no text at all;
+- image pages whose only text is a stamp, such as a copyright or "downloaded from" line;
+- pages whose text comes out as symbols because the PDF's fonts cannot be read (old Distiller output, some Mac-made and ClearScan files).
+
+OCR text is used only where it yields more words than the page's own. The viewer still opens the original scan at the right page, but cannot highlight words in an image. Handwriting and photographs yield nothing, and are listed on the Issues page under *No recoverable text*.
+
+[help.settings.heading]
+Settings
+
+[help.settings.text]
+**The collection** | the folders whose PDFs are searched, with their subfolders. Add one by typing it or with *Browse*, then *Save*, then *Update index*. Taking a folder off the list drops its files from the index at the next update; the PDFs are not touched
+**The index** | whether it is ready, how the last update went, and the three buttons
+**OCR** | whether Tesseract was found, its language, and whether every update should read scanned pages. *Test OCR now* has it read a page with known words, and says how that went
+**Reading a hit** | where the pane opens, whether a hit opens as page text or as the PDF, and the size of the PDF. Kept by this window (or this browser)
+
+~ The folders and the OCR settings are kept in `config\config.json`. The page writes that file for you, and keeps the one before it as `config.json.bak`.
+
+[help.settings.text-on-server]
+The folders and OCR of the shared copy are set on the server and shown here for reference. *Reading a hit* is yours: where the pane opens, whether a hit opens as page text or as the PDF, and the size of the PDF. It is kept by this browser.
+
+[help.issues.heading]
+Extraction issues
+
+[help.issues.text]
+Not every PDF yields text. Each file is checked as it is indexed, and what went wrong is listed on the <a href="issues">Issues</a> page, by cause. Red means that nothing usable was indexed, so searches do not find the file; amber means that part of it was.
+
+Scanned, no text layer | run *Update with OCR*
+Some pages image-only | a fifth or more of the pages are images: run *Update with OCR*
+Text extracts as symbols | the PDF's fonts cannot be read: run *Update with OCR*
+No recoverable text | OCR found nothing (handwriting, photographs): it needs a transcription or a better copy
+Password-protected | remove the password in your PDF editor, then update the index
+Corrupt or unreadable | download the file again, then update the index
+
+Blank pages, dividers and flat-coloured pages are not counted as problems. `tools\diagnose-issues.py` examines the listed files in detail, from a command window.
+
+[help.words.heading]
+Changing the words on the pages
+
+[help.words.text]
+The words on PDFSearch's pages are in two text files that you can edit in Notepad, laid out as Qualcite's are:
+
+`app\ui\wording.txt` | headings, labels, buttons and the text of the pop-ups
+`app\ui\help.txt` | this Help
+
+Change the words, save, and press <kbd>F5</kbd>. Leave the names in square brackets as they are. If such a name shows on a page, that entry is missing from the file. `docs\HOWTO-wording.md` has the steps.
+
+[help.trouble.heading]
+If something goes wrong
+
+[help.trouble.text]
+Nothing happens when you start it | run `PDFSearch-RUN.bat console`: the reason is in the purple window
+A folder is marked *not found* | connect its drive (V: or O:), then reload the page. The index keeps its files in the meantime
+A new PDF is not found by a search | press *Update index*. If it still is not found, look for it on the Issues page
+"The automatic update is running" | wait for it to finish; the Settings page says when it has
+A hit's PDF does not open | the file has been moved or renamed since it was indexed: press *Update index*
+The index seems wrong | *Rebuild from scratch*, on the Settings page
+"That request came from another website" | PDFSearch does only what its own pages ask. Reload the page and press the button there
+
+[help.limits.heading]
+Limits worth knowing
+
+[help.limits.text]
+> Proximity does not cross page boundaries; a phrase split across a page break will not be found. Words hyphenated across a line break are rejoined before indexing, but hyphenation repair is a heuristic.
+
+> Very common words are not stop-listed, so `the w/2 of` matches nearly everything. Wildcards with very short prefixes are slow.
+
+> The PDF viewer's highlighting is a substring search for the query words and their stems. With stemming on it may occasionally mark a word the index matched for a different reason, or miss an irregular inflection. The page-text view in the split pane uses the index's own matching and is the authoritative account of why a page was returned; the page itself is always the one the index matched.
+
+> Results are capped at 2,000 page hits by relevance; narrow the query or use filters if you hit the cap.
+
+[help.licences.heading]
+Acknowledgements and licences
+
+[help.licences.text]
+PDFSearch is built over mature open-source components. Each is used unmodified and under its own licence; the licence texts are in `docs\THIRD-PARTY-LICENCES.txt` in the program folder.
+
+<a href="https://www.python.org/">Python</a> | the language the program is written in | PSF License
+<a href="https://flask.palletsprojects.com/">Flask</a> (with Werkzeug and Jinja) | the local web server and page templates | BSD 3-Clause
+<a href="https://pymupdf.readthedocs.io/">PyMuPDF</a> (MuPDF) | opens each PDF and extracts the text of every page | GNU AGPL v3
+<a href="https://www.sqlite.org/">SQLite</a> with <a href="https://www.sqlite.org/fts5.html">FTS5</a> | stores the index and runs every query, including NEAR proximity and the Porter stemmer | Public domain
+<a href="https://mozilla.github.io/pdf.js/">PDF.js</a> (v5.4) by Mozilla | the built-in viewer that opens a hit at its page with the terms highlighted | Apache 2.0
+<a href="https://github.com/tesseract-ocr/tesseract">Tesseract OCR</a> | optional: reads scanned pages when *Update with OCR* is run | Apache 2.0
+<a href="https://github.com/pikepdf/pikepdf">pikepdf</a> (carrying the <a href="https://qpdf.sourceforge.io/">qpdf</a> library) | optional and not installed by setup: `tools\diagnose-issues.py` uses it for its structure check and font inventory if it has been installed by hand (`pip install pikepdf`) | MPL 2.0 (qpdf: Apache 2.0)
+<a href="https://gunicorn.org/">gunicorn</a> | on the shared server copy only: serves the program there in place of Flask's development server; not installed or used on a personal computer | MIT
+
+The query language (`w/N`, `pre/N`, and the rest) follows the conventions of dtSearch, which has no code in this program. PDFSearch itself was written by Adam Taylor with Claude (Anthropic) and is for his own use; if it is passed to anyone else, note that PyMuPDF's AGPL requires the program's source to be made available with it, which it is, since the program is distributed as source.

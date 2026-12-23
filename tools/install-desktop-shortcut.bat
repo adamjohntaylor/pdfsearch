@@ -9,8 +9,9 @@ rem
 rem Run it again whenever the program folder moves or the launcher is renamed.
 rem Called by PDFSearch-SETUP.bat; usable on its own (double-click).
 rem   /quiet   no pause at the end (used by setup)
-rem   /min     the shortcut starts the server window minimised (passes --min to the
-rem            launcher; the shortcut's own "Run: Minimized" does not reach Windows Terminal)
+rem   /console the shortcut starts PDFSearch as before 1.12.0: the purple server window, and
+rem            PDFSearch in the browser (passes "console" to the launcher)
+rem   /min     with /console: that window starts minimised
 rem Exit code: 0 = shortcut written, 1 = could not write it.
 rem
 rem To remove the shortcut: delete PDFSearch.lnk from the desktop.
@@ -19,7 +20,8 @@ set "QUIET="
 set "ARGS="
 for %%A in (%*) do (
     if /i "%%~A"=="/quiet" set "QUIET=1"
-    if /i "%%~A"=="/min" set "ARGS=--min"
+    if /i "%%~A"=="/console" set "ARGS=console"
+    if /i "%%~A"=="/min" set "ARGS=console --min"
 )
 set "TARGET=%~dp0..\PDFSearch-RUN.bat"
 for %%I in ("%TARGET%") do set "TARGET=%%~fI"
@@ -30,7 +32,7 @@ if not exist "%TARGET%" (
     exit /b 1
 )
 set "LNK="
-for /f "usebackq delims=" %%L in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%TARGET%'; $s.Arguments='%ARGS%'; $s.WorkingDirectory='%WORKDIR%'; $s.IconLocation='%SystemRoot%\System32\shell32.dll,22'; $s.Description='PDFSearch - search the PDF collection'; $s.Save(); $s.FullName" 2^>nul`) do set "LNK=%%L"
+for /f "usebackq delims=" %%L in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\PDFSearch.lnk'); $s.TargetPath='%TARGET%'; $s.Arguments='%ARGS%'; $s.WorkingDirectory='%WORKDIR%'; $s.IconLocation='%WORKDIR%\images\PDFSearch.ico'; $s.Description='PDFSearch - search the PDF collection'; $s.Save(); $s.FullName" 2^>nul`) do set "LNK=%%L"
 if defined LNK if exist "%LNK%" (
     echo  Desktop shortcut created: %LNK%
     echo  It starts %TARGET% %ARGS%

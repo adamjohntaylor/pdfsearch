@@ -1,0 +1,74 @@
+# PDFSearch: build the release copy and publish it on the repository's Releases page.
+#
+# Runs when a new version number reaches main (app/version.py changed). No tag has to be made by hand: a
+# Claude session's connection cannot push one, so this makes the release's tag itself. A version that has a
+# release already is left alone. "Run workflow" on the Actions tab does the same on request.
+#
+# The release leaves out everything that is for developing PDFSearch: tools/make_release.py has the list.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/version.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # The release copy, used on a real Windows as a person uses it: the tests, then PDFSearch-RUN.bat and its window.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet -r tools/PDFSearch-requirements.txt
+      - run: python -B tools/test_pdfsearch.py
+      - run: python -B tests/test_app.py
+      - run: python -B tools/make_release.py --check
+      - name: Start it, start it again, close its window
+        shell: pwsh
+        run: |
+          $v = python -B tools/make_release.py --version
+          python -B tests/window_on_windows.py "dist/PDFSearch-$v"
+
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Packages, and Tesseract for the OCR tests
+        run: |
+          python -m pip install --quiet -r tools/PDFSearch-requirements.txt
+          sudo apt-get install -y -q tesseract-ocr >/dev/null
+
+      - name: Tests
+        run: |
+          python -B tools/test_pdfsearch.py
+          python -B tests/test_app.py
+          for f in app results settings; do node --check app/static/$f.js; done
+
+      - name: Build the release, and use the program from the zip
+        run: python -B tools/make_release.py --check --notes notes.md
+
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(python -B tools/make_release.py --version)"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "Version $v has a release already. Nothing published."
+          else
+            gh release create "v$v" "dist/PDFSearch-$v.zip" --target "$GITHUB_SHA" --title "PDFSearch $v" --notes-file notes.md
+          fi

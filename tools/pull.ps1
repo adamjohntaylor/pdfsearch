@@ -65,7 +65,7 @@ if ($behind -eq 0) {
     } else {
         Write-Host ("Updated. Version " + $verAfter + ".") -ForegroundColor Green
     }
-    Write-Host "If PDFSearch is running, close its server window and start it again to use the new version" -ForegroundColor Yellow
+    Write-Host "If PDFSearch is running, close its window and start it again to use the new version" -ForegroundColor Yellow
     Write-Host "(not while an index job is running)." -ForegroundColor Yellow
     $reqAfter = (git ls-tree HEAD tools/PDFSearch-requirements.txt) -join ''
     if ($reqBefore -ne $reqAfter) {
