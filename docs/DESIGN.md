@@ -95,23 +95,23 @@ appearance"):
 The plum is the server window's, which it has had from the start; the yellow is under the lens of its icon. Green, amber and
 red say only how a thing stands. All of it is tokens in `app/static/app.css`, with a second set for the dark scheme.
 
-- **Themes** (1.13.0, asked for by Adam). Plum and yellow is PDFSearch with no theme named. Five more (`midnight`, `forest`,
+- **Themes** (2.0.0, asked for by Adam). Plum and yellow is PDFSearch with no theme named. Five more (`midnight`, `forest`,
   `claret`, `lagoon`, `graphite`) are blocks of the same tokens under `:root[data-theme="..."]`, light and dark. Each was
   derived from the plum one: every colour keeps its luminance, so every contrast that held still holds, and takes the
   theme's hue; `--pen` and `--mark` were then chosen by hand. The green, amber and red of standing are the same in all.
   The choice is `pdfsearch.theme` in `localStorage`, as the reading choices are; `base.html` puts it on `<html>` before
   anything is drawn. A new token needs a value in every block. `tests/browser_check.py` measures the contrast of every
   word in every theme, light and dark. The PDF.js viewer and the icon are not themed.
-- **The sections of Settings and of Help fold** (1.13.0): each is a `<details class="card">`, shut until opened; on
+- **The sections of Settings and of Help fold** (2.0.0): each is a `<details class="card">`, shut until opened; on
   Settings the pill that says how a thing stands is in the `<summary>`, so it shows either way. One piece of `app.js`
   serves both pages. Which are open is kept in `sessionStorage` (`pdfsearch.open:` and the page's path): saving loads
   the page again and must shut nothing, but a new start begins with all shut. A link to a section or to a heading
   inside one (`settings#ocr`, `help#keyboard`) opens it. *Expand all | Collapse all* and *Return to top* are the macros
   `fold_all()` and `to_top()` in `base.html`. Cost: the browser's Ctrl+F does not find words in a shut section.
-- **The Index page** (1.13.0; `the_index.html`, `/index`, `index_page()`) was the index section of Settings. Its words are
+- **The Index page** (2.0.0; `the_index.html`, `/index`, `index_page()`) was the index section of Settings. Its words are
   `index.page.*` in `wording.txt`. A button of the index pressed there comes back there (`back_to()`).
 - **An id in Help must not be an id the stylesheet styles.** `{#pane}` took the styles of the reading pane and the
-  heading did not show, from 1.12.0 until `tests/browser_check.py` found it in 1.13.0.
+  heading did not show, from 1.12.0 until `tests/browser_check.py` found it in 2.0.0.
 
 - **The size buttons** set `--z`, used as CSS `zoom` on the bar, the band, `main`, the foot and the pop-ups, not on the
   document: the pane's place is worked out from the window, and must not grow with the page. So the pane is outside `main`.

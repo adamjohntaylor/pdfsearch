@@ -6,9 +6,11 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
-## 1.13.0 — 23 December 2026
+## 2.0.0 — 23 December 2026
 
-Asked for by Adam. **The index and the query language are unchanged: nothing has to be rebuilt.**
+Asked for by Adam, who gave it the number 2.0.0 for how much it changes. It was published an hour earlier as 1.13.0;
+the program is the same. **The index and the query language are unchanged: nothing has to be rebuilt**, and the
+settings are read as they are.
 
 - **Setup checks for every component PDFSearch runs on, and installs the ones that are missing.** `PDFSearch-SETUP.bat`
   now hands that to the new `tools\install-components.ps1`: Python 3.11 or later (with winget where Windows has it,

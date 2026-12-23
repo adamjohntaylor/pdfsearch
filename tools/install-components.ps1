@@ -1,4 +1,4 @@
-# install-components.ps1 - check for, and install, the open-source components PDFSearch runs on (1.13.0).
+# install-components.ps1 - check for, and install, the open-source components PDFSearch runs on (2.0.0).
 # Run by PDFSearch-SETUP.bat (which bypasses the execution policy for this script only); usable on its own:
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\install-components.ps1 -CheckOnly
@@ -11,7 +11,7 @@
 #   Flask, PyMuPDF           needed    installed into .venv with pip from tools\PDFSearch-requirements.txt
 #                                      (Werkzeug, Jinja2 and the rest of what Flask needs come with it)
 #   Visual C++ runtime       needed    by PyMuPDF. Microsoft's, not open source; most computers have it. Where it is
-#                                      missing (a new Windows; found in Windows Sandbox, 1.13.0) PyMuPDF does not
+#                                      missing (a new Windows; found in Windows Sandbox, 2.0.0) PyMuPDF does not
 #                                      load: the msvc-runtime package is put into .venv with pip, and msvcp140.dll beside PyMuPDF.
 #                                      Microsoft's own installer would need administrator rights
 #   SQLite with FTS5         needed    part of Python: checked, never installed

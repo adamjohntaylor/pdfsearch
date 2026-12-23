@@ -462,7 +462,7 @@ def settings_page():
 
 @app.get("/index")
 def index_page():
-    """The index: how it stands, its last update, and the buttons (1.13.0; a section of Settings before)."""
+    """The index: how it stands, its last update, and the buttons (2.0.0; a section of Settings before)."""
     return render_template("the_index.html", run=last_run(),
                            busy_elsewhere="" if INDEX_STATE["running"] else lock_holder(CFG["db_path"]))
 

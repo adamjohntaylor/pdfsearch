@@ -15,7 +15,7 @@
   --accent:#c3a2ea;--accent-dark:#d6bdf3;--accent-soft:#35264a;--on-accent:#24143a;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;
   --doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#625009;--code:#ffffff14;--snip:#d5cddd;
   --lift:0 4px 18px #0008;--veil:#000a;color-scheme:dark}}
-/* The other themes (1.13.0), chosen on the Settings page and kept as pdfsearch.theme; base.html puts the name on <html>
+/* The other themes (2.0.0), chosen on the Settings page and kept as pdfsearch.theme; base.html puts the name on <html>
    before anything is drawn. Each was derived from the plum one above: every colour keeps its luminance, so every
    contrast holds, and takes the theme's hue; --pen and --mark were then chosen by hand. A new token above needs a
    value in each of these. */

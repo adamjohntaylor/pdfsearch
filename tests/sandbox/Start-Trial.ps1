@@ -1,4 +1,4 @@
-# Start-Trial.ps1 - try the release's setup on a clean Windows, in Windows Sandbox (1.13.0).
+# Start-Trial.ps1 - try the release's setup on a clean Windows, in Windows Sandbox (2.0.0).
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests\sandbox\Start-Trial.ps1
 #

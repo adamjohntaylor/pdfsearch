@@ -49,7 +49,7 @@ function measure() {
   if (strip && !strip.hidden) root.setProperty('--strip-h', strip.getBoundingClientRect().height + 'px');
 }
 
-/* ---- sections that fold: Settings and Help (1.13.0). All are shut when PDFSearch is first opened; after that they are
+/* ---- sections that fold: Settings and Help (2.0.0). All are shut when PDFSearch is first opened; after that they are
    as they were left, page by page, for as long as this window stays open (sessionStorage), so that saving, which loads
    the page again, shuts nothing. A link to a section, or to a heading inside one (help#keyboard), opens it. */
 (function () {

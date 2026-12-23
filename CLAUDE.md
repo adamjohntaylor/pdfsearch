@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch (hub)
 
-Guidance for Claude when working on this project. Revised 23 December 2026 (1.12.0; a line added in 1.13.0), when it was cut down to what a
+Guidance for Claude when working on this project. Revised 23 December 2026 (1.12.0; a line added in 2.0.0), when it was cut down to what a
 session needs at the start; how things came to be is in `CLAUDE-log.md`.
 
 **PDFSearch** is Adam's local, dtSearch-style full-text search of his PDF collection: Boolean, phrase, wildcard and

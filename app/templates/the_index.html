@@ -4,7 +4,7 @@
 {% block main_class %} class="narrow"{% endblock %}
 {% block body %}
 {% from "base.html" import info, popup, index_button with context %}
-{#- The index: how it stands, how its last update went, and the three buttons. A page of its own since 1.13.0;
+{#- The index: how it stands, how its last update went, and the three buttons. A page of its own since 2.0.0;
     before that a section of the Settings page. #}
 {% set state = 'working' if indexing.running or busy_elsewhere else ('empty' if not stats.docs else ('unfinished' if stats.rebuild_incomplete else 'ready')) %}
 <h1 class="with-pill">{{ W('index.page.heading') }}{{ info('i-index', 'index.page') }}<span class="pill {{ 'ok' if state == 'ready' else 'warn' }}" id="index-state">{{ W('index.page.' ~ state ~ '.label') }}</span></h1>
