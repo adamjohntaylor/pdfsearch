@@ -1,6 +1,6 @@
 # CLAUDE.md — PDFSearch (hub)
 
-Guidance for Claude when working on this project. Revised 23 December 2026 (1.12.0), when it was cut down to what a
+Guidance for Claude when working on this project. Revised 23 December 2026 (1.12.0; a line added in 1.13.0), when it was cut down to what a
 session needs at the start; how things came to be is in `CLAUDE-log.md`.
 
 **PDFSearch** is Adam's local, dtSearch-style full-text search of his PDF collection: Boolean, phrase, wildcard and
@@ -39,6 +39,8 @@ The same way as Qualcite (Adam, 15 Dec 2026). GitHub is where the program is cha
    tools/test_pdfsearch.py` (the engine), `python -B tests/test_app.py` (everything round it) and, for a change to a
    page, `python -B tests/browser_check.py --shots FOLDER` (Playwright), and it looks at the pictures. The clone is
    Linux: batch files, PowerShell, the Edge window and Task Scheduler are **not** exercised there. Say so.
+   A change to Setup or to `tools\install-components.ps1` is tried on a clean Windows with
+   `tests\sandbox\Start-Trial.ps1` (Windows Sandbox; `docs/RELEASING.md`), on a computer, by Adam or a session there.
 3. It bumps `app/version.py`, adds an entry to `docs/CHANGELOG.md` and a row to `CLAUDE-log.md`, commits as
    `v1.12.0: note` and pushes `main`. **It makes no tag** (its connection cannot push one): GitHub makes the release and
    its tag from the new number (`docs/RELEASING.md`). Do not ask Adam to tag.

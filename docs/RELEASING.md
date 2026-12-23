@@ -29,6 +29,19 @@ The repository is private, so its releases are too. To give PDFSearch to somebod
 
 On a computer: `python -B tools/make_release.py --check` builds `dist/` (kept out of git) and tries it.
 
+## Trying Setup on a clean Windows
+
+GitHub's machine has Python and Microsoft's runtime already, so it cannot show what a new computer meets. On a Windows
+computer with the Windows Sandbox feature (the University laptop has it):
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File tests\sandbox\Start-Trial.ps1
+
+It builds the zip and starts a sandbox that has no Python, no Tesseract, no winget and no Visual C++ runtime. There
+`PDFSearch-SETUP.bat` is run without questions, as a standard user and then as an administrator; invented PDFs are
+indexed with OCR; PDFSearch is started as the shortcut starts it and asked for a page of text and a scanned page.
+About five minutes. Do this after any change to Setup, `tools\install-components.ps1` or the requirements.
+Not tried by it: installing with winget (the sandbox has none), and the questions Setup asks.
+
 ## Bringing an installed release up to date
 
 Close PDFSearch, and unzip the new release over the same folder. The settings (`config\config.json`), the index and the Python

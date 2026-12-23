@@ -49,6 +49,29 @@ function measure() {
   if (strip && !strip.hidden) root.setProperty('--strip-h', strip.getBoundingClientRect().height + 'px');
 }
 
+/* ---- sections that fold: Settings and Help (1.13.0). All are shut when PDFSearch is first opened; after that they are
+   as they were left, page by page, for as long as this window stays open (sessionStorage), so that saving, which loads
+   the page again, shuts nothing. A link to a section, or to a heading inside one (help#keyboard), opens it. */
+(function () {
+  var cards = $$('details.card'); if (!cards.length) return;
+  var KEY = 'pdfsearch.open:' + location.pathname;
+  function remember() { try { sessionStorage.setItem(KEY, cards.filter(function (d) { return d.open; }).map(function (d) { return d.id; }).join(' ')); } catch (e) {} }
+  function reveal(id, go) {
+    var e = id && document.getElementById(id), d = e && e.closest('details.card');
+    if (d) { d.open = true; if (go) e.scrollIntoView(); }
+  }
+  var was = [];
+  try { was = (sessionStorage.getItem(KEY) || '').split(' '); } catch (e) {}
+  cards.forEach(function (d) { d.open = was.indexOf(d.id) >= 0; d.addEventListener('toggle', remember); });
+  reveal(decodeURIComponent(location.hash.slice(1)), true);
+  window.addEventListener('hashchange', function () { reveal(decodeURIComponent(location.hash.slice(1)), true); });
+  document.addEventListener('click', function (e) {      // before the browser goes there, so that there is somewhere to go
+    var a = e.target.closest('a[href^="#"]'), all = e.target.closest('[data-fold-all]');
+    if (a && a.getAttribute('href').length > 1) reveal(decodeURIComponent(a.getAttribute('href').slice(1)), false);
+    if (all) cards.forEach(function (d) { d.open = !!all.dataset.foldAll; });
+  });
+})();
+
 /* ---- the Search link goes back to the last search, with its results */
 if (!EMBEDDED) {
   if (PDFS.home === location.pathname) { try { sessionStorage.setItem('pdfsearch.last', location.search); } catch (e) {} }

@@ -207,7 +207,7 @@ Hits are grouped by document and ordered by relevance (BM25), the document's bes
 - **Click a snippet or a page number** and the page opens in a pane: below the results, or beside them if you choose so on the <a href="settings">Settings</a> page. Drag the edge of the pane to resize it.
 - **The matches of the snippet you clicked are outlined**, so that they are told apart from the page's other matches. In the PDF viewer this depends on the page's text layer, and a poorly scanned page may defeat it.
 
-## The pane: page text, or the PDF {#pane}
+## The pane: page text, or the PDF {#reading-pane}
 
 The pane shows the *page text* first: the text exactly as it was indexed. It opens at once, it shows why the page matched, and for a scanned page it is the only way to see what OCR produced.
 
@@ -247,7 +247,7 @@ Hits are grouped by document and ordered by relevance (BM25), the document's bes
 - **Click a snippet or a page number** and the page opens in a pane: below the results, or beside them if you choose so on the <a href="settings">Settings</a> page. Drag the edge of the pane to resize it.
 - **The matches of the snippet you clicked are outlined**, so that they are told apart from the page's other matches. In the PDF viewer this depends on the page's text layer, and a poorly scanned page may defeat it.
 
-## The pane: page text, or the PDF {#pane}
+## The pane: page text, or the PDF {#reading-pane}
 
 The pane shows the *page text* first: the text exactly as it was indexed. It opens at once, it shows why the page matched, and for a scanned page it is the only way to see what OCR produced.
 
@@ -290,7 +290,7 @@ Refinements chain: searching within the refined results narrows the document set
 The index
 
 [help.index.text]
-The index is on the <a href="settings#index">Settings</a> page, in the card *The index*, with *Update index* on the search page as well.
+The index has a page of its own, <a href="index">Index</a>, beside Settings at the top, with *Update index* on the search page as well.
 
 **Update index** | reads new and changed files, and drops files that have been deleted, moved or renamed. Everything else is left alone, so it is safe to run as often as you like
 **Update with OCR** | the same, and reads scanned pages with Tesseract
@@ -299,7 +299,7 @@ The index is on the <a href="settings#index">Settings</a> page, in the card *The
 - Searching works while the index is being worked on.
 - **Stop** ends the work after the file in hand. What has been read is kept, and the next update carries on from there.
 - A folder that cannot be reached (a drive not mapped today) does not empty the index: its files are kept until it can be seen again.
-- On a computer where Setup has registered it, the index is also updated by itself every two hours. The Settings page says when the last update was and who started it.
+- On a computer where Setup has registered it, the index is also updated by itself every two hours. The Index page says when the last update was and who started it.
 
 ## What OCR reads {#ocr}
 
@@ -316,14 +316,16 @@ Settings
 
 [help.settings.text]
 **The collection** | the folders whose PDFs are searched, with their subfolders. Add one by typing it or with *Browse*, then *Save*, then *Update index*. Taking a folder off the list drops its files from the index at the next update; the PDFs are not touched
-**The index** | whether it is ready, how the last update went, and the three buttons
 **OCR** | whether Tesseract was found, its language, and whether every update should read scanned pages. *Test OCR now* has it read a page with known words, and says how that went
 **Reading a hit** | where the pane opens, whether a hit opens as page text or as the PDF, and the size of the PDF. Kept by this window (or this browser)
+**Colours** | one of six themes: plum and yellow, midnight and amber, forest and lime, claret and apricot, lagoon and coral, graphite and yellow. Each has a light and a dark form. Kept by this window (or this browser)
+
+~ Each section opens and shuts with a click on its heading; all are shut when PDFSearch starts. *Expand all* and *Collapse all* are at the top of the page, and *Return to top* at the foot of each section.
 
 ~ The folders and the OCR settings are kept in `config\config.json`. The page writes that file for you, and keeps the one before it as `config.json.bak`.
 
 [help.settings.text-on-server]
-The folders and OCR of the shared copy are set on the server and shown here for reference. *Reading a hit* is yours: where the pane opens, whether a hit opens as page text or as the PDF, and the size of the PDF. It is kept by this browser.
+The folders and OCR of the shared copy are set on the server and shown here for reference. *Reading a hit* and *Colours* are yours: where the pane opens, whether a hit opens as page text or as the PDF, the size of the PDF, and the theme. They are kept by this browser.
 
 [help.issues.heading]
 Extraction issues
@@ -358,9 +360,9 @@ If something goes wrong
 Nothing happens when you start it | run `PDFSearch-RUN.bat console`: the reason is in the purple window
 A folder is marked *not found* | connect its drive (V: or O:), then reload the page. The index keeps its files in the meantime
 A new PDF is not found by a search | press *Update index*. If it still is not found, look for it on the Issues page
-"The automatic update is running" | wait for it to finish; the Settings page says when it has
+"The automatic update is running" | wait for it to finish; the Index page says when it has
 A hit's PDF does not open | the file has been moved or renamed since it was indexed: press *Update index*
-The index seems wrong | *Rebuild from scratch*, on the Settings page
+The index seems wrong | *Rebuild from scratch*, on the Index page
 "That request came from another website" | PDFSearch does only what its own pages ask. Reload the page and press the button there
 
 [help.limits.heading]
@@ -401,4 +403,4 @@ PDFSearch is built over mature open-source components. Each is used unmodified a
 <a href="https://github.com/pikepdf/pikepdf">pikepdf</a> (carrying the <a href="https://qpdf.sourceforge.io/">qpdf</a> library) | optional and not installed by setup: `tools\diagnose-issues.py` uses it for its structure check and font inventory if it has been installed by hand (`pip install pikepdf`) | MPL 2.0 (qpdf: Apache 2.0)
 <a href="https://gunicorn.org/">gunicorn</a> | on the shared server copy only: serves the program there in place of Flask's development server; not installed or used on a personal computer | MIT
 
-The query language (`w/N`, `pre/N`, and the rest) follows the conventions of dtSearch, which has no code in this program. PDFSearch itself was written by Adam Taylor with Claude (Anthropic). The program is its own source: whoever has a copy has all of it. If you use the shared copy on the University server, ask him for the source.
+The query language (`w/N`, `pre/N`, and the rest) follows the conventions of dtSearch, which has no code in this program. PDFSearch itself was written by Adam Taylor with Claude (Anthropic). The program is its own source: whoever has a copy has all of it.

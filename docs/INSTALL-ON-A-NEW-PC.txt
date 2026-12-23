@@ -25,8 +25,18 @@ university-managed laptop as well as on your own PC.
      - which folder holds the PDFs (subfolders are included)
      - where to keep the index (not in OneDrive or Google Drive)
      - whether to install Tesseract OCR (for scanned PDFs; optional)
-   It installs Python if needed (via winget, per-user), builds the program's
-   environment, writes config\config.json, puts a PDFSearch shortcut on the
+   It first checks for the open-source components PDFSearch runs on, installs
+   the ones that are missing and shows a table of what it found:
+     - Python 3.11 or later: with winget where Windows has it, otherwise the
+       installer from python.org; for you only, not for all users
+     - Flask and PyMuPDF, in an environment of the program's own (.venv)
+     - Microsoft's Visual C++ runtime, which PyMuPDF needs and a new Windows
+       may lack: put into the same environment, only where it is missing
+     - SQLite and PDF.js: these come with Python and with PDFSearch, and are
+       only checked
+     - Tesseract OCR, if you said yes: with winget, otherwise the installer
+       from the Tesseract project
+   Then it writes config\config.json, puts a PDFSearch shortcut on the
    desktop, registers automatic index updates (every 2 hours, and 5 minutes
    after logon), and starts the program.
 
@@ -43,6 +53,9 @@ Day to day: the desktop shortcut (or PDFSearch-RUN.bat) starts PDFSearch in a
 window of its own. Close the window to stop it. "Help" at the top explains the
 query language, and "Settings" is where folders are added or removed.
 If it does not start, run  PDFSearch-RUN.bat console  to see why.
+
+To see at any time which components are there, without changing anything:
+  PDFSearch-SETUP.bat /check    (in a command window, from the program folder)
 
 A newer version later:
   - from a release: close PDFSearch and unzip the new zip over the same folder.

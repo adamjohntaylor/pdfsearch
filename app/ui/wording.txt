@@ -74,11 +74,23 @@ Search
 [common.issues.label]
 Issues
 
+[common.index.label]
+Index
+
 [common.settings.label]
 Settings
 
 [common.help.label]
 Help
+
+[common.expand-all.button]
+Expand all
+
+[common.collapse-all.button]
+Collapse all
+
+[common.to-top.label]
+Return to top
 
 [common.this-computer.label]
 runs on this computer
@@ -378,7 +390,7 @@ Stop after the file in hand. What has been read is kept
 Stopping after this file...
 
 [index.more.label]
-index and settings
+more on the Index page
 
 [index.rebuild.question-title]
 Rebuild the index from scratch?
@@ -431,7 +443,7 @@ view
 Settings
 
 [settings.sub-heading]
-Which PDFs are searched, the index, OCR, and how a hit is shown.
+Which PDFs are searched, OCR, how a hit is shown, and the colours.
 
 [settings.collection.heading]
 The collection
@@ -478,13 +490,16 @@ Save
 [settings.collection.server.text]
 On the shared copy the folders are set in `config/config.json` on the server.
 
-[settings.index.heading]
+[index.page.heading]
+Index
+
+[index.page.sub-heading]
+How the index stands, how its last update went, and the buttons that bring it up to date.
+
+[index.page.pop-up-title]
 The index
 
-[settings.index.pop-up-title]
-The index
-
-[settings.index.pop-up]
+[index.page.pop-up]
 The index holds the text of every page, so that a search takes a moment. It is one file in PDFSearch's own folder, and can always be made again from the PDFs.
 
 *Update index* | reads new and changed files, and drops files that are gone. Safe at any time
@@ -493,19 +508,19 @@ The index holds the text of every page, so that a search takes a moment. It is o
 
 Searching works meanwhile. *Stop* ends the work after the file in hand, and the next update carries on from there. <a href="help#index">More in Help</a>.
 
-[settings.index.ready.label]
+[index.page.ready.label]
 Ready
 
-[settings.index.working.label]
+[index.page.working.label]
 Being updated
 
-[settings.index.unfinished.label]
+[index.page.unfinished.label]
 Not finished
 
-[settings.index.empty.label]
+[index.page.empty.label]
 Empty
 
-[settings.index.where.label]
+[index.page.where.label]
 Where things are
 
 [settings.ocr.heading]
@@ -558,7 +573,7 @@ Reading the test page...
 Reading a hit
 
 [settings.reading.sub-heading]
-Kept as soon as you choose, by this window or browser.
+Autosaved as soon as you choose
 
 [settings.reading.pop-up-title]
 Reading a hit
@@ -602,6 +617,41 @@ Page width
 
 [settings.reading.zoom-auto.label]
 Automatic
+
+[settings.look.heading]
+Colours
+
+[settings.look.sub-heading]
+Autosaved as soon as you choose
+
+[settings.look.pop-up-title]
+Colours
+
+[settings.look.pop-up]
+Six themes: the colour of the band at the top, of the links and buttons, and of the highlighter that marks the page in hand and the words found. Each has a light and a dark form, and follows the setting of Windows.
+
+The choice is kept by this window or browser, as the choices under *Reading a hit* are; nothing is stored in the program's settings.
+
+[settings.look.theme.label]
+Theme
+
+[settings.look.theme-plum.label]
+Plum and yellow
+
+[settings.look.theme-midnight.label]
+Midnight and amber
+
+[settings.look.theme-forest.label]
+Forest and lime
+
+[settings.look.theme-claret.label]
+Claret and apricot
+
+[settings.look.theme-lagoon.label]
+Lagoon and coral
+
+[settings.look.theme-graphite.label]
+Graphite and yellow
 
 [settings.browse.heading]
 Choose a folder

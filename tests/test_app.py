@@ -124,7 +124,7 @@ class WhoMayAsk(unittest.TestCase):
 
 class Pages(unittest.TestCase):
     def test_every_page(self):
-        for path in ("/", "/?q=pastoral", "/?q=pastoral&within=power", "/?q=zzzz", "/?q=(", "/issues", "/settings", "/help",
+        for path in ("/", "/?q=pastoral", "/?q=pastoral&within=power", "/?q=zzzz", "/?q=(", "/issues", "/index", "/settings", "/help",
                      "/issues.csv", "/export.csv?q=pastoral", "/status", "/ping"):
             r = client.get(path)
             self.assertEqual(r.status_code, 200, path)
@@ -152,7 +152,7 @@ class Pages(unittest.TestCase):
 
     def test_under_an_address_prefix(self):
         """On the server the program is at /pdfsearch: every address must carry it."""
-        for path in ("/", "/?q=pastoral", "/settings", "/issues", "/help"):
+        for path in ("/", "/?q=pastoral", "/index", "/settings", "/issues", "/help"):
             body = client.get(path, environ_overrides={"SCRIPT_NAME": "/pdfsearch"}).get_data(as_text=True)
             for a in re.findall(r'(?:href|src|action|data-url|data-do|data-pdf)="(/[^"]*)"', body):
                 self.assertTrue(a.startswith("/pdfsearch/"), "%s on %s" % (a, path))
@@ -174,7 +174,7 @@ class Words(unittest.TestCase):
         asked |= {"common.%s.%s" % (p, k) for p in ("server", "this-computer") for k in ("label", "hint")}
         asked |= {"search.example-%s.label" % x for x in ("near", "order", "phrase", "groups", "prefix", "not")}
         asked |= {"index.%s.%s" % (x, k) for x in ("update", "ocr") for k in ("button", "hint")}
-        asked |= {"settings.index.%s.label" % x for x in ("ready", "working", "unfinished", "empty")}
+        asked |= {"index.page.%s.label" % x for x in ("ready", "working", "unfinished", "empty")}
         self.assertEqual(asked - have, set(), "asked for, not in wording.txt")
         self.assertEqual(have - asked, set(), "in wording.txt, used nowhere")
 
@@ -276,8 +276,8 @@ class Settings(unittest.TestCase):
 
 class TheIndexJob(unittest.TestCase):
     def test_it_says_how_it_went(self):
-        quiet(update, **{"from": "settings"})
-        body = client.get("/settings").get_data(as_text=True)
+        quiet(update, **{"from": "index"})
+        body = client.get("/index").get_data(as_text=True)
         self.assertIn("Update index, from these pages", body)
         self.assertIn("8 unchanged", body)
 
@@ -296,13 +296,13 @@ class TheIndexJob(unittest.TestCase):
             indexer.index_file = real
         self.assertEqual(len(seen), 3)
         self.assertIn("Stopped at file 3 of 9", program.INDEX_STATE["note"])
-        self.assertIn("Not finished", client.get("/settings").get_data(as_text=True))
+        self.assertIn("Not finished", client.get("/index").get_data(as_text=True))
         self.assertFalse(Path(program.CFG["db_path"]).with_suffix(".lock").exists())
         quiet(update)
         with program.app.app_context():
             self.assertEqual(program.index_stats()["docs"], 8)
         self.assertGreater(program.INDEX_STATE["result"]["skipped"], 0)      # carried on, not begun again
-        self.assertNotIn("Not finished", client.get("/settings").get_data(as_text=True))
+        self.assertNotIn("Not finished", client.get("/index").get_data(as_text=True))
 
     def test_two_presses_start_one_job(self):
         real, n = program._reindex, []
@@ -319,7 +319,7 @@ class TheIndexJob(unittest.TestCase):
     def test_the_automatic_update_is_not_an_error(self):
         lock = indexer.acquire_lock(program.CFG["db_path"])
         try:
-            self.assertIn("automatic update is running", client.get("/settings").get_data(as_text=True))
+            self.assertIn("automatic update is running", client.get("/index").get_data(as_text=True))
             quiet(update)
             self.assertIsNone(program.INDEX_STATE["error"])
             self.assertIn("automatic update", program.INDEX_STATE["note"])

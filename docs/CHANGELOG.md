@@ -6,6 +6,36 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.13.0 — 23 December 2026
+
+Asked for by Adam. **The index and the query language are unchanged: nothing has to be rebuilt.**
+
+- **Setup checks for every component PDFSearch runs on, and installs the ones that are missing.** `PDFSearch-SETUP.bat`
+  now hands that to the new `tools\install-components.ps1`: Python 3.11 or later (with winget where Windows has it,
+  otherwise the installer from python.org, whose signature is checked), the environment, Flask and PyMuPDF (pip),
+  Tesseract OCR if wanted (winget, otherwise the Tesseract project's installer, checked against a SHA-256); SQLite's FTS5,
+  PDF.js and Edge are checked. It ends with a table of what was found, what was installed and what is missing, and
+  stops if something needed is not there. Until now a computer without winget was told to install Python by hand.
+- **Fixed: on a new Windows, PDFSearch could not start after Setup.** PyMuPDF needs Microsoft's Visual C++ runtime,
+  which a computer has only once some other program has brought it. Found by trying the release in Windows Sandbox
+  (`ImportError: DLL load failed while importing _extra`). Setup now sees this and puts the runtime into the
+  program's own environment (the `msvc-runtime` package), which needs no administrator rights.
+  `PDFSearch-SETUP.bat /check` shows the table and changes nothing. Nothing needs administrator rights.
+- **Setup can run without questions** (`PDFSEARCH_SETUP_PDFS`, `_INDEX`, `_OCR`, `_NOSTART`), so that a release can be
+  tried on a clean computer in Windows Sandbox: `tests\sandbox\Start-Trial.ps1` does that (`docs\RELEASING.md`).
+- **Six themes, chosen on the Settings page under *Colours*:** plum and yellow (as before), midnight and amber, forest
+  and lime, claret and apricot, lagoon and coral, graphite and yellow. Each has a light and a dark form. Kept by the
+  window or browser, as the reading choices are.
+- **The index has a page of its own, *Index*, in the bar at the top immediately to the left of Settings.** It was a
+  section of the Settings page. How the index stands, how its last update went, the three buttons and where things
+  are. *more on the Index page*, at the foot of the Search page, goes there.
+- **The sections of the Settings page and of Help fold.** All are shut when PDFSearch starts (on Settings, with how each
+  stands still showing); a click on a heading opens one; *Expand all | Collapse all* are at the top. They stay as left
+  while the window is open. A link to a section, in the contents of Help or from another page, opens it.
+- ***Return to top*** at the foot of each section of Settings and of Help.
+- **Fixed: in Help, the heading *The pane: page text, or the PDF* did not show** (since 1.12.0): its anchor had the name
+  of the pane itself and took its styles. It is `help#reading-pane` now.
+
 ## 1.12.2 — 23 December 2026
 
 - **The program folder has PDFSearch's icon in Explorer, on every computer.** `PDFSearch-RUN.bat` calls the new

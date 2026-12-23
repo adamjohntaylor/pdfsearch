@@ -11,11 +11,14 @@
 <script>
   if (window.top !== window) document.documentElement.classList.add('embedded');
   try { var z = +localStorage.getItem('pdfsearch.size'); if (z >= 50 && z <= 200) document.documentElement.style.setProperty('--z', z / 100); } catch (e) {}
+  try { var th = localStorage.getItem('pdfsearch.theme'); if (/^[a-z]+$/.test(th || '') && th !== 'plum') document.documentElement.dataset.theme = th; } catch (e) {}
   var PDFS = {{ {'home': url_for('home'), 'status': url_for('status'), 'outside': url_for('outside'), 'own': own_window}|tojson }};
 </script>
 </head>
 {% macro info(id, name) %}<button type="button" class="info" data-dialog="{{ id }}" title="{{ Wt(name ~ '.pop-up-title') }}" aria-label="About: {{ Wt(name ~ '.pop-up-title') }}">i</button>{% endmacro %}
 {% macro popup(id, name) %}<dialog id="{{ id }}"><div class="head"><span>{{ W(name ~ '.pop-up-title') }}</span><button type="button" class="x" data-shut aria-label="{{ Wt('common.close.button') }}">&times;</button></div>{{ W(name ~ '.pop-up') }}</dialog>{% endmacro %}
+{% macro fold_all() %}<p class="fold-all"><button type="button" class="link" data-fold-all="1">{{ W('common.expand-all.button') }}</button> | <button type="button" class="link" data-fold-all="">{{ W('common.collapse-all.button') }}</button></p>{% endmacro %}
+{% macro to_top() %}<p class="to-top"><a href="#">{{ W('common.to-top.label') }}</a></p>{% endmacro %}
 {% macro index_button(kind, page, class='') %}<form method="post" action="{{ url_for('reindex') }}"><input type="hidden" name="from" value="{{ page }}">{% if kind == 'ocr' %}<input type="hidden" name="ocr" value="1">{% endif %}<button class="{{ class }}" title="{{ Wt('index.' ~ kind ~ '.hint') }}">{{ W('index.' ~ kind ~ '.button') }}</button></form>{% endmacro %}
 {% set here = here|default('') %}
 <body>
@@ -24,6 +27,7 @@
   <nav id="nav">
     <a href="{{ url_for('home') }}" id="nav-search"{% if here == 'search' %} class="on" aria-current="page"{% endif %}>{{ W('common.search.label') }}</a>
     <a href="{{ url_for('issues_page') }}"{% if here == 'issues' %} class="on" aria-current="page"{% endif %}>{{ W('common.issues.label') }}{% if stats and stats.issues %}<span class="n">{{ stats.issues }}</span>{% endif %}</a>
+    <a href="{{ url_for('index_page') }}"{% if here == 'index' %} class="on" aria-current="page"{% endif %}>{{ W('common.index.label') }}</a>
     <a href="{{ url_for('settings_page') }}"{% if here == 'settings' %} class="on" aria-current="page"{% endif %}>{{ W('common.settings.label') }}</a>
   </nav>
   <span id="zoom" role="group" aria-label="Size of the page"><button type="button" id="zoom-out" aria-label="Smaller">&minus;</button><button type="button" id="zoom-in" aria-label="Larger">+</button></span>

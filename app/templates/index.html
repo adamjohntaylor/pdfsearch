@@ -112,7 +112,7 @@
 <div class="index-line" id="index-line"{% if not q %} style="margin-top:28px"{% endif %}>
   <span>{{ '{:,}'.format(stats.docs) }} documents · {{ '{:,}'.format(stats.pages) }} pages · last updated {{ stats.last_indexed }}</span>
   {% if not indexing.running %}{{ index_button('update', 'search') }}{% endif %}
-  <a href="{{ url_for('settings_page') }}#index">{{ W('index.more.label') }}</a>
+  <a href="{{ url_for('index_page') }}">{{ W('index.more.label') }}</a>
 </div>
 {% endblock %}
 {% block pane %}

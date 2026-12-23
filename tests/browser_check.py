@@ -83,6 +83,20 @@ def main():
             p.goto(base)
             check("with nothing indexed the Search page says where to begin", p.locator("#empty").is_visible())
             p.goto(base + "settings")
+            check("Settings: every section is shut at first", p.locator("details.card").count() == 4 and p.locator("details.card[open]").count() == 0)
+            shot("settings-shut")
+            p.click("#ocr > summary h2")
+            check("a click on its heading opens a section", p.locator("details.card[open]").count() == 1 and p.locator("#ocr-language").is_visible())
+            p.click("#ocr > summary button.info")
+            check("its i button opens the pop-up and leaves the section as it was", p.locator("dialog[open]").count() == 1 and p.locator("#ocr[open]").count() == 1)
+            p.keyboard.press("Escape")
+            p.click("[data-fold-all='']")
+            check("Collapse all shuts them", p.locator("details.card[open]").count() == 0)
+            p.click("[data-fold-all='1']")
+            check("Expand all opens them", p.locator("details.card[open]").count() == 4)
+            p.click("#look .to-top a")
+            p.wait_for_function("scrollY === 0")
+            check("Return to top, at the foot of each section, goes to the top", p.locator("details.card[open] .to-top a").count() == 4)
             check("Save waits for a change", p.locator("#save-roots").is_disabled())
             p.fill("#new-root", str(tmp / "nowhere"))
             p.click("#add-root")
@@ -103,17 +117,26 @@ def main():
             with p.expect_navigation():
                 p.click("#save-roots")
             check("saved, and it says what to do next", "Press Update index" in p.inner_text("#roots-said"))
+            check("the sections are as they were left when the page loads again", p.locator("details.card[open]").count() == 4)
             check("the folder is marked found", p.locator("#roots .pill.ok").count() == 1)
+            shot("settings")
+            links = p.locator("#nav a").all_inner_texts()
+            check("Index is in the bar, immediately to the left of Settings", [x.split()[0] for x in links] == ["Search", "Issues", "Index", "Settings"], links)
+            p.click("#nav a:has-text('Index')")
+            check("the Index page: the index is no longer a section of Settings", p.locator("h1").inner_text().startswith("Index") and p.locator("#index-state").inner_text() == "Empty")
             p.click("#index form button.primary")
             p.wait_for_selector("#strip .said", timeout=20000)
             check("the strip says what came of it", "9 added" in p.inner_text("#strip"), p.inner_text("#strip"))
-            shot("settings")
+            check("an update started on the Index page comes back to it", p.url.endswith("/index"), p.url)
+            shot("index")
             p.click("[data-dismiss]")
             p.reload()
             check("the strip stays away once closed", not p.locator("#strip").is_visible())
+            p.goto(base + "settings")
             p.click("#test-ocr")
             p.wait_for_selector("#ocr-out .good, #ocr-out .error", timeout=60000)
             check("Test OCR now gives an answer", p.locator("#ocr-out .good").count() == 1 or not shutil.which("tesseract"), p.inner_text("#ocr-out"))
+            p.goto(base + "index")
             p.click("[data-dialog=ask-rebuild]")
             check("a rebuild asks first, with the numbers", "9 documents" in p.inner_text("#ask-rebuild"))
             shot("rebuild")
@@ -151,7 +174,7 @@ def main():
             p.keyboard.press("Escape")
             p.locator("body").click(position={"x": 700, "y": 230})
             p.wait_for_timeout(100)
-            check("a click outside closes the pane below the results", not p.locator("#pane").is_visible())
+            check("a click outside closes the pane below the results", not p.locator("#reading-pane").is_visible())
             p.click("#copy-names")
             p.wait_for_selector("#toast:visible")
             check("copy file names", "Longpaper2020" in p.evaluate("navigator.clipboard.readText()"))
@@ -198,6 +221,42 @@ def main():
             shot("beside-pdf")
             p.evaluate("localStorage.clear()")
 
+            # ---- the themes, chosen in Settings
+            p.goto(base + "settings")
+            band = "getComputedStyle(document.getElementById('top')).backgroundColor"
+            seen = {p.evaluate(band)}
+            for theme in THEMES[1:]:
+                p.select_option("#set-theme", theme)
+                seen.add(p.evaluate(band))
+                check("theme %s: taken at once" % theme, p.evaluate("document.documentElement.dataset.theme") == theme)
+            check("the six themes have six bands", len(seen) == 6, seen)
+            p.goto(base + "?q=pastoral")
+            check("the theme is kept, and is on every page", p.evaluate("document.documentElement.dataset.theme") == THEMES[-1])
+            p.goto(base + "settings")
+            check("Settings shows the theme chosen", p.input_value("#set-theme") == THEMES[-1])
+            p.select_option("#set-theme", "plum")
+            check("plum is PDFSearch as it was", p.evaluate("document.documentElement.dataset.theme") is None and p.evaluate(band) in seen)
+            p.click("[data-fold-all='']")
+            p.goto(base + "settings#ocr")
+            check("a link to a section opens it", p.locator("#ocr[open]").count() == 1 and p.locator("details.card[open]").count() == 1)
+
+            # ---- Help folds as Settings does
+            p.goto(base + "help")
+            n = p.locator("details.card").count()
+            check("Help: every section is shut at first", n > 5 and p.locator("details.card[open]").count() == 0, n)
+            shot("help-shut")
+            p.click(".toc a >> nth=2")
+            check("Help: a link in the contents opens its section", p.locator("details.card[open]").count() == 1 and p.evaluate("document.querySelector('details.card[open]').id === location.hash.slice(1)"))
+            p.click("[data-fold-all='1']")
+            check("Help: Expand all opens them, each with Return to top", p.locator("details.card[open]").count() == n and p.locator("details.card[open] .to-top a").count() == n)
+            p.click("details.card >> nth=-1 >> .to-top a")
+            p.wait_for_function("scrollY === 0")
+            p.click("[data-fold-all='']")
+            check("Help: Collapse all shuts them", p.locator("details.card[open]").count() == 0)
+            p.goto(base + "help#reading-pane")
+            p.wait_for_timeout(300)
+            check("Help: a link to a heading inside a section opens that section", p.locator("details.card[open]").count() == 1 and p.locator("#reading-pane").is_visible())
+
             # ---- every page: pop-ups, narrow windows, no error in a script
             p.goto(base + "?q=pastoral")
             for b in p.locator("button.info").all():
@@ -210,7 +269,7 @@ def main():
             check("a click outside shuts a pop-up", p.locator("dialog[open]").count() == 0)
             for w in (420, 760, 1280, 1900):
                 p.set_viewport_size({"width": w, "height": 900})
-                for path in ("", "?q=pastoral+OR+leadership", "settings", "issues", "help"):
+                for path in ("", "?q=pastoral+OR+leadership", "index", "settings", "issues", "help"):
                     p.goto(base + path)
                     over = p.evaluate("document.documentElement.scrollWidth - innerWidth")
                     check("%d wide, /%s: nothing runs off the side" % (w, path), over <= 0, over)
@@ -218,16 +277,19 @@ def main():
                         shot("%d-%s" % (w, re.sub(r"\W+", "", path) or "search"))
             p.set_viewport_size({"width": 1440, "height": 900})
 
-            # ---- the dark scheme: words can be read on every ground
-            for scheme in ("light", "dark"):
-                p.emulate_media(color_scheme=scheme)
-                for path in ("?q=pastoral+OR+leadership", "settings", "issues", "help"):
-                    p.goto(base + path)
-                    p.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-                    if path in ("settings", "?q=pastoral+OR+leadership"):
-                        shot("%s-%s" % (scheme, "settings" if path == "settings" else "results"))
-                    weak = p.evaluate(CONTRAST)
-                    check("%s, /%s: every word has a contrast of 4.5 or more" % (scheme, path), not weak, weak[:4])
+            # ---- every theme, light and dark: words can be read on every ground
+            for theme in THEMES:
+                p.evaluate("t => localStorage.setItem('pdfsearch.theme', t)", theme)
+                for scheme in ("light", "dark"):
+                    p.emulate_media(color_scheme=scheme)
+                    for path in ("?q=pastoral+OR+leadership", "index", "settings", "issues", "help"):
+                        p.goto(base + path)
+                        p.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+                        if path in ("settings", "?q=pastoral+OR+leadership"):
+                            shot("%s-%s-%s" % (theme, scheme, "settings" if path == "settings" else "results"))
+                        weak = p.evaluate(CONTRAST)
+                        check("%s, %s, /%s: every word has a contrast of 4.5 or more" % (theme, scheme, path), not weak, weak[:4])
+            p.evaluate("localStorage.removeItem('pdfsearch.theme')")
             p.emulate_media(color_scheme="light")
             check("no error in any script", not wrong, wrong[:3])
             browser.close()
@@ -238,6 +300,8 @@ def main():
     print("%d of %d" % (sum(RESULTS), len(RESULTS)))
     return 0 if all(RESULTS) else 1
 
+
+THEMES = ("plum", "midnight", "forest", "claret", "lagoon", "graphite")      # the first is PDFSearch with no theme named
 
 CONTRAST = r"""() => {
   const lum = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };

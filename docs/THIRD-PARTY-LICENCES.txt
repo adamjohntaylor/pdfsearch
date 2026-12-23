@@ -34,6 +34,10 @@ pikepdf; Apache 2.0 for qpdf; zlib, libjpeg-turbo and OpenSSL notices) in its
 dist-info folder, which is why they are not reproduced here. SQLite is public domain and has no licence text.
 The PDF.js bundle in static/pdfjs/ carries its own LICENSE file; its cmaps
 and ICC profile sub-folders carry theirs.
+Microsoft's Visual C++ runtime is not open source and is not bundled. PyMuPDF
+needs it; most Windows computers have it. Only where it is missing does setup
+(tools\install-components.ps1) fetch the msvc-runtime package from PyPI into
+the .venv, under Microsoft's own terms for redistributing the runtime.
 gunicorn is not bundled and is not used on a personal computer: on the shared
 server copy only, server/remote_setup.sh installs it into the .venv there to
 serve the program in place of Flask's development server.

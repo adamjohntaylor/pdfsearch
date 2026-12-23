@@ -1,8 +1,32 @@
 @echo off
+rem PDFSearch-SETUP.bat - set PDFSearch up on this computer. No administrator rights needed.
+rem
+rem   PDFSearch-SETUP.bat          checks for the components PDFSearch runs on, installs the ones that
+rem                                are missing, asks for the folders, and starts PDFSearch
+rem   PDFSearch-SETUP.bat /check   only reports which components are here and which are missing;
+rem                                installs and changes nothing
+rem
+rem The components (Python, Flask, PyMuPDF, SQLite, PDF.js, Tesseract OCR) are checked and installed by
+rem tools\install-components.ps1; its first lines say where each comes from.
+rem
+rem Without questions (used to try a release on a clean computer): set these before starting it.
+rem   PDFSEARCH_SETUP_PDFS      the folder holding the PDFs; setting it is what turns the questions off
+rem   PDFSEARCH_SETUP_INDEX     the folder for the index (not set = index\ beside the program)
+rem   PDFSEARCH_SETUP_OCR       yes = install Tesseract OCR if it is missing; anything else = do not
+rem   PDFSEARCH_SETUP_NOSTART   set = do not start PDFSearch at the end
 setlocal EnableDelayedExpansion
 title PDFSearch setup
 color 5F
 cd /d "%~dp0"
+set "UNATT="
+if defined PDFSEARCH_SETUP_PDFS set "UNATT=1"
+
+if /i "%~1"=="/check" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\install-components.ps1" -CheckOnly
+    set "RC=!errorlevel!"
+    if not defined UNATT pause
+    exit /b !RC!
+)
 
 echo.
 echo  ===========================================================
@@ -10,10 +34,12 @@ echo   PDFSearch - setup on this computer
 echo  ===========================================================
 echo.
 echo  This will:
-echo    1. install Python 3.13 if it is not already here (via winget)
-echo    2. build the program's private Python environment
+echo    1. check for the open-source components PDFSearch runs on, and install the
+echo       ones that are missing: Python, and in an environment of the program's own
+echo       Flask and PyMuPDF
+echo    2. offer to install Tesseract OCR for scanned PDFs
 echo    3. ask which folder holds the PDFs to index
-echo    4. offer to install Tesseract OCR for scanned PDFs
+echo    4. ask where to keep the index
 echo    5. put a PDFSearch shortcut on the desktop
 echo    6. register automatic index updates (every 2 hours, and at logon)
 echo    7. start PDFSearch
@@ -27,6 +53,7 @@ if exist "index\index.db" (
     echo  An index already exists in this folder, so PDFSearch has been set up here before.
     echo  Continuing will DELETE that index and the Python environment and start again.
     echo.
+    if defined UNATT (echo  Not done without being asked. Setup cancelled. & exit /b 1)
     choice /c YN /n /m "  Continue and start again? [Y/N] "
     if errorlevel 2 (echo  Setup cancelled. & pause & exit /b 0)
     del /q index\index.db index\index.db-wal index\index.db-shm auto-index.log 2>nul
@@ -37,38 +64,42 @@ if exist ".venv" (
 )
 if exist "app\__pycache__" rmdir /s /q "app\__pycache__"
 
-rem ---- 1. Python ---------------------------------------------------------------
-call :findpython
-if not defined PY (
-    echo.
-    echo  Python was not found. Installing Python 3.13 with winget ...
-    where winget >nul 2>&1 || (
-        echo  winget is not available on this PC. Install Python from
-        echo  https://www.python.org/downloads/windows/  ticking "Add python.exe to PATH",
-        echo  then run PDFSearch-SETUP.bat again.
-        pause & exit /b 1
-    )
-    winget install --id Python.Python.3.13 -e --accept-source-agreements --accept-package-agreements --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0"
-    call :findpython
-    if not defined PY (echo  Python still not found after installation. Run PDFSearch-SETUP.bat again. & pause & exit /b 1)
+rem ---- 1 and 2. the components ---------------------------------------------------
+rem tools\install-components.ps1 looks for each one, installs what is missing, prints a
+rem table of what it found and writes where Python and Tesseract are to a file read here.
+set "OCRARG=ask"
+if defined UNATT set "OCRARG=no"
+if /i "%PDFSEARCH_SETUP_OCR%"=="yes" set "OCRARG=yes"
+if /i "%PDFSEARCH_SETUP_OCR%"=="no" set "OCRARG=no"
+set "RES=%TEMP%\pdfsearch-setup-%RANDOM%.txt"
+del "%RES%" 2>nul
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\install-components.ps1" -Ocr %OCRARG% -ResultFile "%RES%"
+if errorlevel 1 (
+    echo  Setup cannot go on until what is marked MISSING above is there.
+    echo  Check the internet connection and run PDFSearch-SETUP.bat again.
+    del "%RES%" 2>nul
+    if not defined UNATT pause
+    exit /b 1
 )
-echo  Using Python: !PY!
-
-rem ---- 2. environment ----------------------------------------------------------
-echo.
-echo  Building the Python environment (a minute or two) ...
-"!PY!" -m venv .venv || (echo  Could not create the environment. & pause & exit /b 1)
-".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
-".venv\Scripts\python.exe" -m pip install --quiet -r tools\PDFSearch-requirements.txt || (echo  Package installation failed. Check the internet connection and run PDFSearch-SETUP.bat again. & pause & exit /b 1)
+set "PY="
+set "TESS="
+if exist "%RES%" for /f "usebackq tokens=1,* delims==" %%A in ("%RES%") do set "%%A=%%B"
+del "%RES%" 2>nul
 
 rem ---- 3. PDF folder -----------------------------------------------------------
 echo.
+if not defined UNATT goto askfolder
+set "PDFDIR=%PDFSEARCH_SETUP_PDFS%"
+set "PDFDIR=!PDFDIR:"=!"
+if not exist "!PDFDIR!\" (echo  PDFSEARCH_SETUP_PDFS names a folder that does not exist: !PDFDIR! & exit /b 1)
+goto havefolder
 :askfolder
 set "PDFDIR="
 set /p "PDFDIR=  Folder holding the PDFs to index (subfolders are included): "
 if not defined PDFDIR goto askfolder
 set "PDFDIR=!PDFDIR:"=!"
 if not exist "!PDFDIR!\" (echo  That folder does not exist. & goto askfolder)
+:havefolder
 set "PDFDIRJ=!PDFDIR:\=/!"
 
 rem ---- where to keep the index ---------------------------------------------
@@ -80,6 +111,19 @@ echo %~dp0| findstr /i "%SYNCED%" >nul && set "PROGSYNC=1"
 echo.
 echo  The index file will be large (roughly 10-20%% of the collection size) and is
 echo  rewritten on every update, so it may not live in OneDrive, Google Drive or similar.
+if not defined UNATT goto askdb
+set "DBDIR=%PDFSEARCH_SETUP_INDEX%"
+if not defined DBDIR if defined PROGSYNC (echo  The program folder is synced: set PDFSEARCH_SETUP_INDEX to a folder that is not. & exit /b 1)
+if not defined DBDIR (
+    set "DBJ=index/index.db"
+    goto dbdone
+)
+set "DBDIR=!DBDIR:"=!"
+echo !DBDIR!| findstr /i "%SYNCED%" >nul && (echo  PDFSEARCH_SETUP_INDEX names a synced folder. & exit /b 1)
+if not exist "!DBDIR!\" mkdir "!DBDIR!" 2>nul
+if not exist "!DBDIR!\" (echo  Could not create !DBDIR! & exit /b 1)
+set "DBJ=!DBDIR:\=/!/index.db"
+goto dbdone
 :askdb
 set "DBDIR="
 if defined PROGSYNC (
@@ -100,20 +144,7 @@ if not exist "!DBDIR!\" (echo  Could not create that folder. & goto askdb)
 set "DBJ=!DBDIR:\=/!/index.db"
 :dbdone
 
-rem ---- 4. Tesseract ------------------------------------------------------------
-set "TESS="
-if exist "%ProgramFiles%\Tesseract-OCR\tesseract.exe" set "TESS=%ProgramFiles%\Tesseract-OCR"
-if exist "%LocalAppData%\Programs\Tesseract-OCR\tesseract.exe" set "TESS=%LocalAppData%\Programs\Tesseract-OCR"
-if not defined TESS (
-    echo.
-    echo  Tesseract OCR lets PDFSearch read scanned PDFs that have no text layer.
-    choice /c YN /n /m "  Install Tesseract OCR now? [Y/N] "
-    if not errorlevel 2 (
-        winget install --id UB-Mannheim.TesseractOCR -e --accept-source-agreements --accept-package-agreements
-        if exist "%ProgramFiles%\Tesseract-OCR\tesseract.exe" set "TESS=%ProgramFiles%\Tesseract-OCR"
-        if exist "%LocalAppData%\Programs\Tesseract-OCR\tesseract.exe" set "TESS=%LocalAppData%\Programs\Tesseract-OCR"
-    )
-)
+rem ---- Tesseract: found or installed above, or left out -------------------------
 set "TESSJ="
 if defined TESS set "TESSJ=!TESS:\=/!"
 
@@ -154,14 +185,6 @@ echo  Setup complete. PDFSearch opens in a window of its own; press "Update inde
 echo  index. More folders can be added on its Settings page.
 echo  (On later days just use the desktop shortcut.)
 echo.
-pause
-call "%~dp0PDFSearch-RUN.bat"
-exit /b 0
-
-:findpython
-set "PY="
-for %%P in ("%LocalAppData%\Programs\Python\Python313\python.exe" "%LocalAppData%\Programs\Python\Python312\python.exe" "%LocalAppData%\Programs\Python\Python311\python.exe" "%ProgramFiles%\Python313\python.exe" "%ProgramFiles%\Python312\python.exe" "%ProgramFiles%\Python311\python.exe") do (
-    if not defined PY if exist "%%~P" set "PY=%%~P"
-)
-if not defined PY for /f "delims=" %%P in ('where python 2^>nul') do if not defined PY if /i not "%%~dpP"=="%LocalAppData%\Microsoft\WindowsApps\" set "PY=%%~P"
+if not defined UNATT pause
+if not defined PDFSEARCH_SETUP_NOSTART call "%~dp0PDFSearch-RUN.bat"
 exit /b 0

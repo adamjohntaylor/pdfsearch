@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set here = 'index' %}
+{% block title %}Index – PDFSearch{% endblock %}
+{% block main_class %} class="narrow"{% endblock %}
+{% block body %}
+{% from "base.html" import info, popup, index_button with context %}
+{#- The index: how it stands, how its last update went, and the three buttons. A page of its own since 1.13.0;
+    before that a section of the Settings page. #}
+{% set state = 'working' if indexing.running or busy_elsewhere else ('empty' if not stats.docs else ('unfinished' if stats.rebuild_incomplete else 'ready')) %}
+<h1 class="with-pill">{{ W('index.page.heading') }}{{ info('i-index', 'index.page') }}<span class="pill {{ 'ok' if state == 'ready' else 'warn' }}" id="index-state">{{ W('index.page.' ~ state ~ '.label') }}</span></h1>
+<p class="lede">{{ W('index.page.sub-heading') }}</p>
+
+<section class="card" id="index">
+<p>{{ '{:,}'.format(stats.docs) }} documents, {{ '{:,}'.format(stats.pages) }} pages{% if stats.issues %}; {{ stats.issues }} with <a href="{{ url_for('issues_page') }}">issues</a>{% endif %}.</p>
+{% if busy_elsewhere %}<div class="notice">The automatic update is running at this moment ({{ busy_elsewhere }}).</div>{% endif %}
+{% if stats.rebuild_incomplete and not indexing.running %}<div class="notice">A rebuild started at {{ stats.rebuild_incomplete }} did not finish. Press <strong>{{ W('index.update.button') }}</strong> to carry on from where it stopped.</div>{% endif %}
+<p class="small muted" id="last-run">{% if run %}Last worked on {{ run.at }}: {{ run.name }}, {{ 'by the automatic update or a command window' if run.by == 'schedule' else 'from these pages' }}.
+  {% if run.stopped %}It was stopped; what had been read was kept.{% else %}{{ '{:,}'.format(run.added) }} added, {{ '{:,}'.format(run.updated) }} read again, {{ '{:,}'.format(run.removed) }} removed, {{ '{:,}'.format(run.skipped) }} unchanged{% if run.failed %}, {{ run.failed }} could not be read{% endif %}.{% endif %}
+  {% if run.removal_skipped %}<strong>Not reached: {{ run.missing_roots|join('; ') or 'no files were found' }}</strong>; what the index held was kept.{% endif %}{% else %}Last updated {{ stats.last_indexed }}.{% endif %}</p>
+{% if not indexing.running %}<div class="acts-row">{{ index_button('update', 'index', 'primary') }}{{ index_button('ocr', 'index') }}
+  <button type="button" data-dialog="ask-rebuild">{{ W('index.rebuild.button') }}</button></div>{% endif %}
+<details class="more"><summary>{{ W('index.page.where.label') }}</summary>
+<table class="list"><tr><td>Index</td><td class="path"><code>{{ stats.db_path }}</code></td></tr><tr><td>Program</td><td class="path"><code>{{ stats.program_dir }}</code></td></tr><tr><td>Version</td><td>{{ version }}; what changed is in <code>docs\CHANGELOG.md</code></td></tr></table></details>
+</section>
+<dialog id="ask-rebuild"><div class="head"><span>{{ W('index.rebuild.question-title') }}</span><button type="button" class="x" data-shut aria-label="{{ Wt('common.close.button') }}">&times;</button></div>
+{{ W('index.rebuild.question', docs='{:,}'.format(stats.docs), pages='{:,}'.format(stats.pages)) }}
+<form method="post" action="{{ url_for('reindex') }}" class="sure"><input type="hidden" name="from" value="index"><input type="hidden" name="rebuild" value="1"><button type="button" data-shut autofocus>{{ W('common.cancel.button') }}</button><button class="danger">{{ W('index.rebuild-yes.button') }}</button></form></dialog>
+{{ popup('i-index', 'index.page') }}
+{% endblock %}

@@ -52,6 +52,7 @@ FILES = [
     "tools/auto-index.bat",
     "tools/install-auto-update-task.bat",
     "tools/install-desktop-shortcut.bat",
+    "tools/install-components.ps1",          # called by PDFSearch-SETUP.bat: checks for and installs the components
     "tools/set-folder-icon.bat",             # called by PDFSearch-RUN.bat: the folder's icon in Explorer
     "tools/minimise-window.ps1",             # used by PDFSearch-RUN.bat console --min
     "tools/diagnose-issues.py",              # Help names it

@@ -15,6 +15,20 @@
   --accent:#c3a2ea;--accent-dark:#d6bdf3;--accent-soft:#35264a;--on-accent:#24143a;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;
   --doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#625009;--code:#ffffff14;--snip:#d5cddd;
   --lift:0 4px 18px #0008;--veil:#000a;color-scheme:dark}}
+/* The other themes (1.13.0), chosen on the Settings page and kept as pdfsearch.theme; base.html puts the name on <html>
+   before anything is drawn. Each was derived from the plum one above: every colour keeps its luminance, so every
+   contrast holds, and takes the theme's hue; --pen and --mark were then chosen by hand. A new token above needs a
+   value in each of these. */
+:root[data-theme="midnight"]{--fg:#1b1f2a;--muted:#5b606c;--faint:#686e7b;--bg:#fafafc;--panel:#f0f2f7;--chip:#e4e7ee;--border:#dfe2e9;--line:#bfc4d0;--band:#202c4a;--band-2:#2e3c5e;--band-line:#505e81;--on-band:#f2f5fb;--on-band-soft:#bbc5da;--pen:#fbbf24;--on-pen:#182136;--accent:#385290;--accent-dark:#253d73;--accent-soft:#e8edf8;--mark:#fde2a0;--code:#202c4a10;--snip:#313642;--lift:0 4px 18px #121b2f1f;--veil:#121b2f80}
+@media (prefers-color-scheme:dark){:root[data-theme="midnight"]{--fg:#e6e9f0;--muted:#9fa6b6;--faint:#8a91a1;--bg:#12151b;--surface:#191c24;--panel:#21242d;--chip:#2b303c;--border:#292e3a;--line:#434a5a;--band:#182136;--band-2:#25304a;--band-line:#424e6a;--accent:#98b0e8;--accent-dark:#b5c7f2;--accent-soft:#232d44;--on-accent:#121c33;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;--doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#6f4a0a;--code:#ffffff14;--snip:#cbd0dc;--lift:0 4px 18px #0008;--veil:#000a}}
+:root[data-theme="forest"]{--fg:#16221c;--muted:#54645c;--faint:#607169;--bg:#f8fbfa;--panel:#ecf4f0;--chip:#ddeae4;--border:#d8e5df;--line:#b4c9bf;--band:#153325;--band-2:#214333;--band-line:#3f6754;--on-band:#eaf8f1;--on-band-soft:#a4ceba;--pen:#c6e94b;--on-pen:#11251c;--accent:#245e43;--accent-dark:#174731;--accent-soft:#d6f3e6;--mark:#e2f3a6;--code:#15332510;--snip:#2b3933;--lift:0 4px 18px #0c1f161f;--veil:#0c1f1680}
+@media (prefers-color-scheme:dark){:root[data-theme="forest"]{--fg:#dfece6;--muted:#92aca0;--faint:#7e978b;--bg:#0f1613;--surface:#151e1a;--panel:#1c2722;--chip:#25342d;--border:#23312b;--line:#3a4e45;--band:#11251c;--band-2:#1b3629;--band-line:#355546;--accent:#2dc880;--accent-dark:#51df9d;--accent-soft:#1a3227;--on-accent:#0b2016;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;--doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#485808;--code:#ffffff14;--snip:#c1d5cb;--lift:0 4px 18px #0008;--veil:#000a}}
+:root[data-theme="claret"]{--fg:#2b1b1f;--muted:#6d5c60;--faint:#7c696d;--bg:#fcfafa;--panel:#f7f1f2;--chip:#efe4e7;--border:#eadfe2;--line:#d1c0c4;--band:#4a1f29;--band-2:#5e2e39;--band-line:#82515c;--on-band:#fbf3f4;--on-band-soft:#dbbdc4;--pen:#ffb38a;--on-pen:#36181f;--accent:#8d374b;--accent-dark:#702436;--accent-soft:#f9e9ed;--mark:#ffdcc7;--code:#4a1f2910;--snip:#433236;--lift:0 4px 18px #2f12191f;--veil:#2f121980}
+@media (prefers-color-scheme:dark){:root[data-theme="claret"]{--fg:#f1e6e9;--muted:#b7a0a6;--faint:#a28b91;--bg:#1b1214;--surface:#25191c;--panel:#2e2124;--chip:#3d2c30;--border:#3a2a2e;--line:#5b4349;--band:#36181f;--band-2:#4a252e;--band-line:#6c434d;--accent:#e89aac;--accent-dark:#f2b8c5;--accent-soft:#45232b;--on-accent:#331119;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;--doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#7f410c;--code:#ffffff14;--snip:#dcccd0;--lift:0 4px 18px #0008;--veil:#000a}}
+:root[data-theme="lagoon"]{--fg:#162123;--muted:#556365;--faint:#617073;--bg:#f9fbfb;--panel:#edf3f4;--chip:#dee9eb;--border:#d9e4e5;--line:#b6c7ca;--band:#173135;--band-2:#224246;--band-line:#41646a;--on-band:#ebf7f8;--on-band-soft:#a9cbd0;--pen:#ff9e8f;--on-pen:#112427;--accent:#265b63;--accent-dark:#18454c;--accent-soft:#daf1f4;--mark:#ffd9d2;--code:#17313510;--snip:#2c383a;--lift:0 4px 18px #0d1e211f;--veil:#0d1e2180}
+@media (prefers-color-scheme:dark){:root[data-theme="lagoon"]{--fg:#e0ebed;--muted:#94aaad;--faint:#809598;--bg:#0f1617;--surface:#151e1f;--panel:#1d2628;--chip:#263335;--border:#243032;--line:#3b4d4f;--band:#112427;--band-2:#1c3438;--band-line:#375358;--accent:#3fc0d4;--accent-dark:#71d6e5;--accent-soft:#1b3134;--on-accent:#0c1f22;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;--doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#7a2f22;--code:#ffffff14;--snip:#c2d3d6;--lift:0 4px 18px #0008;--veil:#000a}}
+:root[data-theme="graphite"]{--fg:#1e1f21;--muted:#5f6062;--faint:#6c6e6f;--bg:#fafafb;--surface:#ffffff;--panel:#f2f2f3;--chip:#e6e7e8;--border:#e1e2e3;--line:#c3c4c6;--band:#2b2d31;--band-2:#3a3d41;--band-line:#5c5f63;--on-band:#f4f5f5;--on-band-soft:#c2c5c8;--pen:#fce111;--on-pen:#202124;--accent:#45556c;--accent-dark:#324054;--accent-soft:#e9edf3;--mark:#fded76;--code:#2b2d3110;--snip:#353638;--lift:0 4px 18px #1a1c1e1f;--veil:#1a1c1e80}
+@media (prefers-color-scheme:dark){:root[data-theme="graphite"]{--fg:#e8e9ea;--muted:#a4a6a8;--faint:#909193;--bg:#141515;--surface:#1c1c1d;--panel:#242526;--chip:#2f3032;--border:#2d2e30;--line:#484a4c;--band:#202124;--band-2:#2e3134;--band-line:#4c4f52;--accent:#9eb2cd;--accent-dark:#bac8dd;--accent-soft:#272e36;--on-accent:#1b1c1f;--ok:#84d3a5;--ok-soft:#1a3226;--ok-line:#3a9c69;--doing:#f0c274;--doing-soft:#3a2b13;--doing-line:#d08a1c;--bad:#f3a09a;--bad-soft:#41201f;--mark:#5c5208;--code:#ffffff14;--snip:#cfd0d2;--lift:0 4px 18px #00000088;--veil:#000000aa}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 /* The - and + at the top (from Qualcite 6.3.0): the size is the page's own, and leaves the pane's frame alone, whose
@@ -72,7 +86,7 @@ main.narrow{max-width:900px}
 .card{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--band-2);border-radius:var(--r);padding:16px 20px;margin:0 0 16px}
 .sheet{margin:0 0 18px}
 .card>h2,.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.card>h2 .pill{margin-left:auto}
+.card>h2 .pill,.card>summary .pill{margin-left:auto}
 .card>p{margin:8px 0}
 .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:3px;padding:2px 10px;color:var(--muted);background:var(--chip);white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--doing-soft);color:var(--doing)}
@@ -208,6 +222,17 @@ td.nowrap{white-space:nowrap}
 .row-in{display:flex;gap:10px}.row-in input{flex:1;min-width:0}
 label.check{display:flex;gap:8px;align-items:center;margin:12px 0 0;cursor:pointer}
 .setrow{display:grid;grid-template-columns:15ch minmax(0,26ch);gap:8px 14px;align-items:center;margin-top:10px}
+details.card>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;border-radius:3px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"";flex:none;width:7px;height:7px;margin:0 6px 0 2px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}
+details.card[open]>summary::before{transform:translateY(-2px) rotate(45deg)}
+details.card>summary h2{margin:0}
+details.card[open]>summary{margin-bottom:10px}
+h1.with-pill{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1.with-pill .pill{margin-left:auto}
+.fold-all{margin:-8px 0 14px;font-size:13px;color:var(--faint)}
+.help .fold-all{margin:0 0 14px}
+.card>p.to-top{margin:14px 0 0;text-align:right;font-size:13px}
 details.more{margin-top:14px;font-size:13px}details.more summary{cursor:pointer;color:var(--accent)}
 details.more table td:first-child{color:var(--muted);white-space:nowrap}
 .dot{font-size:12px}.dot.error-dot{color:var(--bad)}.dot.warn-dot{color:var(--doing)}

@@ -15,8 +15,10 @@ address bar); closing the window stops it.
 
 Unzip the release (or copy the program folder) on the new PC (anywhere outside OneDrive or another
 synced folder, e.g. `D:\Users\<you>\Utilities\pdfSearch`) and double-click
-**`PDFSearch-SETUP.bat`**. It installs Python 3.13 if needed, builds the
-program's private Python environment, asks which folder holds your PDFs and
+**`PDFSearch-SETUP.bat`**. It checks for the open-source components PDFSearch
+runs on and installs the ones that are missing (Python 3.13; Flask and PyMuPDF
+in the program's private Python environment; Tesseract OCR if you want it),
+shows a table of what it found, asks which folder holds your PDFs and
 where to keep the index, offers to install Tesseract OCR, writes
 `config\config.json`, puts a PDFSearch shortcut on the desktop, registers the
 automatic index updates and starts PDFSearch. `docs\INSTALL-ON-A-NEW-PC.txt`

@@ -221,7 +221,7 @@ def _reindex(rebuild: bool, ocr: bool):
 
 def back_to(page: str | None):
     """Where a button of the index sends the reader: the page it was pressed on."""
-    return redirect(url_for("settings_page", _anchor="index") if page == "settings" else url_for("home"))
+    return redirect(url_for("index_page") if page == "index" else url_for("home"))
 
 
 @app.post("/reindex")
@@ -457,7 +457,13 @@ def root_rows() -> list[dict]:
 
 @app.get("/settings")
 def settings_page():
-    return render_template("settings.html", roots=root_rows(), run=last_run(), ocr=settings.ocr_state(CFG),
+    return render_template("settings.html", roots=root_rows(), ocr=settings.ocr_state(CFG))
+
+
+@app.get("/index")
+def index_page():
+    """The index: how it stands, its last update, and the buttons (1.13.0; a section of Settings before)."""
+    return render_template("the_index.html", run=last_run(),
                            busy_elsewhere="" if INDEX_STATE["running"] else lock_holder(CFG["db_path"]))
 
 

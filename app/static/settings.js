@@ -4,7 +4,10 @@
 $$('[data-keep]').forEach(function (s) {
   var v = kept(s.dataset.keep);
   if (v && $$('option', s).some(function (o) { return o.value === v; })) s.value = v;
-  s.addEventListener('change', function () { keep(s.dataset.keep, s.value); toast('Saved'); });
+  s.addEventListener('change', function () {
+    keep(s.dataset.keep, s.value); toast('Saved');
+    if (s.id === 'set-theme') { if (s.value === 'plum') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = s.value; }
+  });
 });
 
 /* ---- the collection */

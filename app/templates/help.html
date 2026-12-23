@@ -4,14 +4,17 @@
 {% block title %}Help – PDFSearch{% endblock %}
 {% block main_class %} class="narrow"{% endblock %}
 {% block body %}
+{% from "base.html" import fold_all, to_top with context %}
 <div class="help">
 <h1>{{ top }}</h1>
 <p class="lede">{{ lede }}</p>
 <nav class="card toc" aria-label="Contents">{% for id, heading, text in sections %}<a href="#{{ id }}">{{ heading }}</a> {% endfor %}</nav>
+{{ fold_all() }}
 {% for id, heading, text in sections %}
-<section class="card" id="{{ id }}"><h2>{{ heading }}</h2>
+<details class="card" id="{{ id }}"><summary><h2>{{ heading }}</h2></summary>
 {{ text }}
-</section>
+{{ to_top() }}
+</details>
 {% endfor %}
 </div>
 {% endblock %}
