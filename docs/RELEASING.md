@@ -9,7 +9,7 @@ development files. The repository keeps everything.
 repository later stays out until it is added to that list on purpose.
 
 - **In:** `app/`, `images/`, `mac/`, `PDFSearch-RUN.bat`, `PDFSearch-SETUP.bat`, `LICENSE`, `config/config.example.json`; in `docs/` the
-  README, the installation note, the changelog, the how-tos and the licences; in `tools/` the scripts Setup and the
+  README, the installation note, the changelog, the how-tos and the licences; in `tools/` the scripts Setup, the start and the
   automatic updates use, and `diagnose-issues.py`.
 - **Out:** `CLAUDE.md`, `CLAUDE-log.md`, `tests/`, `server/`, `.github/`, git's own files; `PDFSearch-PUSH.bat`,
   `-UPDATE.bat`, `-CLONE.cmd`, `-DEPLOY.bat`; the test and one-off tools and the mirror to the VM; `docs/DESIGN.md`,

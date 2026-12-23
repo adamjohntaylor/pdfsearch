@@ -10,4 +10,4 @@ saying what the change was. MAJOR.MINOR.PATCH:
 Read by app.py (page footer, console banner, /status) and by anything
 else that needs to say which build it is: ``from version import __version__``.
 """
-__version__ = "1.12.1"
+__version__ = "1.12.2"

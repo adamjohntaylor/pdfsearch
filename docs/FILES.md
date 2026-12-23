@@ -35,6 +35,7 @@ pdfSearch\
   LICENSE                      GNU AGPL v3.0
   config\                      config.json (local) and config.example.json
   index\                       index.db (+ -wal, -shm), index.lock while indexing, auto-index.log (local)
+  desktop.ini                  the folder's icon in Explorer; made by tools\set-folder-icon.bat (local)
   .gitignore, .gitattributes   git housekeeping
   app\                         the program (its words in app\ui\, its look in app\static\)
   images\                      the Windows icon
@@ -115,6 +116,7 @@ pdfSearch\
 | `install-sync-task.bat` | Registers "PDFSearch sync PDFs to VM 2-hourly" (from 08:00, interactive, `sync-pdfs.bat`). Run on **one** machine only — the one that holds the collection. Removal command in its header. |
 | `minimise-window.ps1` | Run in the background by `PDFSearch-RUN.bat console --min` once the window title is set: waits up to 10 s for the "PDF SEARCH SERVER" window and minimises it (`-Force`), because Windows Terminal ignores both `start /min` and a shortcut's "Run: Minimized". It waits for the window to be visible, checks that the minimise stuck (Windows Terminal re-shows the window while starting) and retries for up to 15 s; `-Log` appends a trace to `%TEMP%\pdfsearch-minimise.log`. Without `-Force` it acts only when its own console is minimised, which only the classic console reports. |
 | `install-desktop-shortcut.bat` | Puts (or replaces) `PDFSearch.lnk` on this user's desktop — wherever Windows says the desktop is, OneDrive-redirected or not — pointing at `PDFSearch-RUN.bat` with the program folder as working directory; with PDFSearch's icon; `/console` makes a shortcut to the console start, `/min` the same with that window minimised. Called by `PDFSearch-SETUP.bat` (`/quiet`); double-click it on its own after the program folder moves or the launcher is renamed. No administrator rights needed. |
+| `set-folder-icon.bat` | (1.12.2) Gives the program folder PDFSearch's icon in Explorer: writes `desktop.ini` in the program folder (hidden, system; not in git) naming `images\PDFSearch.ico` by a relative path, and marks the folder read-only so that Windows reads it. Called by `PDFSearch-RUN.bat` (`/quiet`) when there is no `desktop.ini`; double-click it to put the icon back. No administrator rights needed. |
 | `install-auto-update-task.bat` | Registers (or replaces) the jobs that run `auto-index.bat`: "PDFSearch update 2-hourly" (from 08:00, interactive; a plain `schtasks` job that standard users may create) and "PDFSearch update at logon" (5 minutes after logon), the latter tried three ways because a managed PC refuses `schtasks /SC ONLOGON` to a standard user: `schtasks`, then `Register-ScheduledTask -AtLogOn` scoped to the user, then a shortcut `PDFSearch update at logon.lnk` in the user's Startup folder (`cmd /c timeout 300 & auto-index.bat`, minimised). Prints which route it used; `/quiet` suppresses the pause (used by setup); exit code 0/1/2 = both / 2-hourly only / neither. Run once per machine, and again if the program folder moves. Removal commands are in its header. |
 | `PDFSearch-requirements.txt` | The packages pip installs into `.venv` (Flask, PyMuPDF, …). Referenced by the run, setup and index scripts as `tools\PDFSearch-requirements.txt`. |
 | `pull.ps1` | The PowerShell behind `PDFSearch-UPDATE.bat`: works in the program folder, refuses to run over uncommitted local edits (push or discard them first), fetches, reports the incoming commits, then `git pull --ff-only` (or `--rebase` if this copy also has unpushed commits), says which version it went from and to and reminds you to restart the server (1.11.0), says when this copy holds commits GitHub lacks, warns when `tools\PDFSearch-requirements.txt` changed so the `.venv` can be refreshed with `PDFSearch-SETUP.bat`, and waits for Enter. |
@@ -127,7 +129,7 @@ pdfSearch\
 | `tests\test_app.py` | (1.12.0) The checks of everything round the engine: who may ask, the pages, the words, the settings, the index job, the window (with a stand-in for Edge, not on Windows), the release list. |
 | `tests\browser_check.py` | (1.12.0) Drives the pages in Chromium: the pane, the keys, the sizes, four widths, contrast in light and dark. Needs Playwright. |
 | `tests\window_on_windows.py` | (1.12.0) Starts the release copy with `PDFSearch-RUN.bat` on GitHub's Windows machine and closes its window. |
-| `images\PDFSearch.ico` | The icon for Windows (16 to 256 px), used by the desktop shortcut. |
+| `images\PDFSearch.ico` | The icon for Windows (16 to 256 px), used by the desktop shortcut and, through `desktop.ini`, for the program folder in Explorer. |
 | `.github\workflows\release.yml` | Tests, builds and publishes a release when `app\version.py` changes on `main`. |
 
 ## `docs\` — notes and licences

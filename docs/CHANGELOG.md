@@ -6,6 +6,14 @@ Bump it with every change that is pushed and add a line here.
 MAJOR.MINOR.PATCH: MAJOR = the index must be rebuilt or the config rewritten;
 MINOR = a new feature; PATCH = a fix or a cosmetic change.
 
+## 1.12.2 — 23 December 2026
+
+- **The program folder has PDFSearch's icon in Explorer, on every computer.** `PDFSearch-RUN.bat` calls the new
+  `tools\set-folder-icon.bat` when the folder has no `desktop.ini`: it writes one naming `images\PDFSearch.ico` by a path
+  relative to the folder, and marks the folder read-only, which is what makes Windows read it (files in it can still be
+  changed). `desktop.ini` stays out of git, since Windows rewrites it; run the script by hand to put the icon back. The
+  release carries the script. Nothing in how the program works has changed.
+
 ## 1.12.1 — 23 December 2026
 
 - **PDFSearch has a licence: the GNU Affero General Public License v3.0** (chosen by Adam), the one PyMuPDF is used under.

@@ -37,6 +37,8 @@ if errorlevel 1 (
 )
 
 :ready
+rem The folder's icon in Explorer: desktop.ini is made on each computer, not kept in git (1.12.2).
+if not exist desktop.ini if exist "tools\set-folder-icon.bat" call "tools\set-folder-icon.bat" /quiet
 if defined CONSOLE goto console
 start "" ".venv\Scripts\pythonw.exe" -B app\app.py --window
 exit /b 0
